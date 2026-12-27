@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FoRG</title>
+  <style>
+    /* Tactical Dark Theme Tokens */
+    :root {
+      --bg: #0b0f19;
+      --card: #131a29;
+      --card-hover: #182135;
+      --border: #243047;
+      --accent: #f59e0b;
+      --accent-glow: rgba(245, 158, 11, 0.16);
+      --text: #f8fafc;
+      --muted: #8b9bb4;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--bg);
+      background-image: radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.08), transparent 55%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1.25rem;
+    }
+
+    .hub {
+      width: 100%;
+      max-width: 560px;
+    }
+
+    /* Header */
+    .hub-header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .hub-title {
+      font-size: clamp(2.25rem, 6vw, 3rem);
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: var(--text);
+      line-height: 1.1;
+    }
+
+    .hub-accent-bar {
+      width: 48px;
+      height: 3px;
+      margin: 0.85rem auto 0;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+
+    /* Link List */
+    .link-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .link-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1.1rem 1.25rem;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      color: var(--text);
+      text-decoration: none;
+      transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .link-card:hover,
+    .link-card:focus-visible {
+      background: var(--card-hover);
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), 0 0 0 1px var(--accent-glow);
+      outline: none;
+    }
+
+    .link-card:active {
+      transform: translateY(0);
+    }
+
+    .link-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .link-name {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .link-path {
+      font-size: 0.78rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .link-icon {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      color: var(--accent);
+      opacity: 0.85;
+      transition: transform 0.16s ease, opacity 0.16s ease;
+    }
+
+    .link-card:hover .link-icon,
+    .link-card:focus-visible .link-icon {
+      opacity: 1;
+      transform: translateX(3px);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2rem;
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="hub">
+    <header class="hub-header">
+      <h1 class="hub-title">FoRG</h1>
+      <div class="hub-accent-bar" aria-hidden="true"></div>
+    </header>
+
+    <ul id="linkList" class="link-list" aria-label="FoRG Links"></ul>
+  </main>
+
+  <script>
+    /**
+     * =========================================================================
+     * FoRG HUB LINKS
+     * =========================================================================
+     * Add, edit, or reorder objects below.
+     * - Relative paths (e.g. "train-schedule.html") open in the same tab.
+     * - Absolute URLs (starting with "http://" or "https://") open in a new tab.
+     */
+    const LINKS = [
+      { name: "FoRG Train", path: "train-schedule.html" },
+      // Examples (uncomment to use):
+      // { name: "Alliance Guide", path: "guides/index.html" },
+      // { name: "Discord", path: "https://discord.gg/example" },
+    ];
+
+    // Inline SVG Icons (Zero external dependencies)
+    const ICON_ARROW = `
+      <svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 12h14"></path>
+        <path d="m12 5 7 7-7 7"></path>
+      </svg>`;
+
+    const ICON_EXTERNAL = `
+      <svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+        <polyline points="15 3 21 3 21 9"></polyline>
+        <line x1="10" y1="14" x2="21" y2="3"></line>
+      </svg>`;
+
+    /**
+     * Checks whether a path is an absolute HTTP(S) URL.
+     */
+    function isAbsoluteUrl(path) {
+      return /^https?:\/\//i.test(String(path || "").trim());
+    }
+
+    /**
+     * Formats a clean subtitle preview for each link.
+     */
+    function formatPreview(path, external) {
+      const clean = String(path || "").trim();
+      if (!external) return clean;
+      try {
+        const url = new URL(clean);
+        return url.hostname.replace(/^www\./, "");
+      } catch (e) {
+        return clean;
+      }
+    }
+
+    /**
+     * Renders the LINKS array into the page.
+     */
+    function renderLinks() {
+      const listEl = document.getElementById("linkList");
+      if (!listEl) return;
+
+      if (!Array.isArray(LINKS) || LINKS.length === 0) {
+        listEl.innerHTML = `<li class="empty-state">No links configured yet.</li>`;
+        return;
+      }
+
+      const fragment = document.createDocumentFragment();
+
+      LINKS.forEach((item) => {
+        if (!item || !item.name || !item.path) return;
+
+        const external = isAbsoluteUrl(item.path);
+        const li = document.createElement("li");
+        const a = document.createElement("a");
+
+        a.className = "link-card";
+        a.href = item.path;
+        if (external) {
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+        }
+
+        const meta = document.createElement("div");
+        meta.className = "link-meta";
+
+        const nameEl = document.createElement("span");
+        nameEl.className = "link-name";
+        nameEl.textContent = item.name;
+
+        const pathEl = document.createElement("span");
+        pathEl.className = "link-path";
+        pathEl.textContent = formatPreview(item.path, external);
+
+        meta.appendChild(nameEl);
+        meta.appendChild(pathEl);
+        a.appendChild(meta);
+        a.insertAdjacentHTML("beforeend", external ? ICON_EXTERNAL : ICON_ARROW);
+
+        li.appendChild(a);
+        fragment.appendChild(li);
+      });
+
+      listEl.appendChild(fragment);
+    }
+
+    document.addEventListener("DOMContentLoaded", renderLinks);
+  </script>
+</body>
+</html>
