@@ -134,6 +134,44 @@
     </div>
   </div>
 
+  <!-- Edit Member Modal -->
+  <div id="editMemberModal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) window.App.closeModal('editMemberModal')">
+    <div class="w-full max-w-md bg-[#0f172a] border border-[#1e293b] rounded-2xl p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold text-white">Edit Member</h2>
+        <button onclick="window.App.closeModal('editMemberModal')" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form onsubmit="window.App.saveEditMember(event)" class="space-y-3">
+        <div>
+          <label for="editMemberName" class="block text-xs font-semibold text-slate-300 mb-1">Commander Name</label>
+          <input id="editMemberName" type="text" required class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-sm font-semibold text-white focus:outline-none focus:border-amber-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="editMemberRole" class="block text-xs font-semibold text-slate-300 mb-1">Role</label>
+            <select id="editMemberRole" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-sm font-semibold text-white focus:outline-none focus:border-amber-500">
+              <option value="R3">R3</option>
+              <option value="R4">R4</option>
+            </select>
+          </div>
+          <div>
+            <label for="editMemberBday" class="block text-xs font-semibold text-slate-300 mb-1">Birthday (MM-DD)</label>
+            <input id="editMemberBday" type="text" placeholder="MM-DD" maxlength="5" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-sm text-white focus:outline-none focus:border-amber-500" />
+          </div>
+        </div>
+        <label class="flex items-center gap-2.5 pt-1 cursor-pointer select-none">
+          <input id="editMemberActive" type="checkbox" class="w-4 h-4 accent-amber-500 cursor-pointer" />
+          <span class="text-xs font-semibold text-slate-300">Active (included in train rotations)</span>
+        </label>
+        <div id="editMemberError" class="hidden p-2.5 rounded-xl bg-red-950/70 border border-red-800/70 text-xs text-red-200"></div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="window.App.closeModal('editMemberModal')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#0b0f19] border border-[#1e293b] text-slate-300 hover:text-white">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Delete Member Confirmation Modal -->
   <div id="deleteMemberModal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-[#0f172a] border border-red-900/60 rounded-2xl p-6 shadow-2xl space-y-4">
@@ -1423,6 +1461,7 @@
         rosterSearch: '',
         rosterRoleFilter: 'ALL',
         rosterSort: 'name', // 'name' (A-Z ascending, default) | 'added' (insertion order ascending)
+        pendingEditMemberId: null,
         pendingDeleteMemberId: null,
         rebuildWarning: null,
         generatedImages: [],
@@ -2215,26 +2254,26 @@
 
           let rows = filtered.map(({ member: m, addedIdx }) => `
             <tr class="border-t border-[#1e293b] hover:bg-slate-800/30">
-              <td class="px-3 py-2 w-14">
+              <td class="px-3 py-2.5 w-14">
                 <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#0b0f19] border border-[#1e293b] text-slate-400">#${addedIdx}</span>
               </td>
-              <td class="px-3 py-2">
-                <input type="text" value="${this.escapeAttr(m.name)}" onchange="window.App.updateMemberField('${m.id}', 'name', this.value)" class="w-full min-w-[140px] px-2.5 py-1.5 rounded-lg bg-[#0b0f19] border border-[#1e293b] text-xs font-semibold text-white focus:outline-none focus:border-amber-500" />
+              <td class="px-3 py-2.5">
+                <span class="text-xs font-semibold text-white">${this.escapeHtml(m.name)}</span>
               </td>
-              <td class="px-3 py-2">
-                <select onchange="window.App.updateMemberField('${m.id}', 'role', this.value)" class="px-2.5 py-1.5 rounded-lg bg-[#0b0f19] border border-[#1e293b] text-xs font-semibold text-white">
-                  <option value="R4" ${m.role === 'R4' ? 'selected' : ''}>R4</option>
-                  <option value="R3" ${m.role === 'R3' ? 'selected' : ''}>R3</option>
-                </select>
+              <td class="px-3 py-2.5">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold ${m.role === 'R4' ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' : 'bg-slate-800 text-slate-300 border border-[#334155]'}">${m.role}</span>
               </td>
-              <td class="px-3 py-2">
-                <input type="text" placeholder="MM-DD" maxlength="5" value="${this.escapeAttr(m.birthday)}" onchange="window.App.updateMemberField('${m.id}', 'birthday', this.value)" class="w-24 px-2.5 py-1.5 rounded-lg bg-[#0b0f19] border border-[#1e293b] text-xs text-slate-200 focus:outline-none focus:border-amber-500" />
+              <td class="px-3 py-2.5">
+                <span class="text-xs text-slate-300">${m.birthday ? this.escapeHtml(m.birthday) : '<span class="text-slate-600">&mdash;</span>'}</span>
               </td>
-              <td class="px-3 py-2 text-center">
-                <input type="checkbox" ${m.active ? 'checked' : ''} onchange="window.App.updateMemberField('${m.id}', 'active', this.checked)" class="w-4 h-4 accent-amber-500 cursor-pointer" />
+              <td class="px-3 py-2.5 text-center">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${m.active ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-slate-800 text-slate-400 border border-slate-700'}">${m.active ? 'Active' : 'Inactive'}</span>
               </td>
-              <td class="px-3 py-2 text-right">
-                <button onclick="window.App.promptDeleteMember('${m.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-red-950/60 border border-red-900/60 text-red-300 hover:bg-red-900/60">Delete</button>
+              <td class="px-3 py-2.5 text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-1.5">
+                  <button type="button" onclick="window.App.openEditMember('${m.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#0b0f19] border border-[#334155] text-slate-200 hover:border-amber-500/50 hover:text-amber-300">Edit</button>
+                  <button type="button" onclick="window.App.promptDeleteMember('${m.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-red-950/60 border border-red-900/60 text-red-300 hover:bg-red-900/60">Delete</button>
+                </div>
               </td>
             </tr>`).join('');
 
@@ -2301,12 +2340,28 @@
         setRosterRoleFilter(val) { this.rosterRoleFilter = val; this.renderRosterView(); },
         setRosterSort(mode) { this.rosterSort = mode === 'added' ? 'added' : 'name'; this.renderRosterView(); },
 
+        isDuplicateMemberName(name, excludeId = null) {
+          const normalized = String(name || '').trim().toLowerCase();
+          if (!normalized) return false;
+          return this.state.members.some(
+            m => m.id !== excludeId && m.name.trim().toLowerCase() === normalized
+          );
+        },
+
         addMember(event) {
           event.preventDefault();
           const name = (document.getElementById('newMemberName').value || '').trim();
           const role = sanitizeRole(document.getElementById('newMemberRole').value, 'R3');
           const bday = (document.getElementById('newMemberBday').value || '').trim();
           if (!name) return;
+
+          if (this.isDuplicateMemberName(name)) {
+            this.showLimitPrompt(
+              'Duplicate Member Name',
+              `A member named "${name}" already exists in the roster. Member names must be unique (case-insensitive).`
+            );
+            return;
+          }
 
           const totalMembers = this.state.members.length;
           if (totalMembers >= MAX_MEMBERS) {
@@ -2343,36 +2398,67 @@
           this.renderRosterView();
         },
 
-        updateMemberField(id, field, value) {
+        openEditMember(id) {
           const m = this.state.members.find(x => x.id === id);
           if (!m) return;
-          if (field === 'birthday' && value && !/^\d{2}-\d{2}$/.test(value.trim())) {
-            this.toast('Birthday must be MM-DD (e.g. 04-15).', 'error');
-            this.renderRosterView();
-            return;
-          }
-          if (field === 'role') {
-            const nextRole = sanitizeRole(value, 'R3');
-            if (nextRole === 'R4' && m.role !== 'R4') {
-              const currentR4Count = this.state.members.filter(x => x.role === 'R4').length;
-              if (currentR4Count >= MAX_R4_MEMBERS) {
-                this.showLimitPrompt(
-                  'Maximum R4 Officers Reached',
-                  `Cannot promote "${m.name}" to R4 because the alliance already has the maximum of ${MAX_R4_MEMBERS} R4 members (${currentR4Count}/${MAX_R4_MEMBERS}). Demote another R4 to R3 or remove an R4 first.`
-                );
-                this.renderRosterView();
-                return;
-              }
+          this.pendingEditMemberId = id;
+          document.getElementById('editMemberName').value = m.name;
+          document.getElementById('editMemberRole').value = m.role;
+          document.getElementById('editMemberBday').value = m.birthday || '';
+          document.getElementById('editMemberActive').checked = m.active !== false;
+          const errEl = document.getElementById('editMemberError');
+          if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+          this.openModal('editMemberModal');
+        },
+
+        saveEditMember(event) {
+          event.preventDefault();
+          const id = this.pendingEditMemberId;
+          const m = this.state.members.find(x => x.id === id);
+          if (!m) return;
+
+          const errEl = document.getElementById('editMemberError');
+          const showErr = (msg) => {
+            if (errEl) {
+              errEl.textContent = msg;
+              errEl.classList.remove('hidden');
             }
-            m.role = nextRole;
-            this.saveState();
-            this.toast(`Updated ${m.name} to ${nextRole}.`, 'info');
-            this.renderRosterView();
+          };
+
+          const name = (document.getElementById('editMemberName').value || '').trim();
+          const nextRole = sanitizeRole(document.getElementById('editMemberRole').value, 'R3');
+          const bday = (document.getElementById('editMemberBday').value || '').trim();
+          const active = document.getElementById('editMemberActive').checked;
+
+          if (!name) {
+            showErr('Commander name cannot be empty.');
             return;
           }
-          m[field] = typeof value === 'string' ? value.trim() : value;
+          if (this.isDuplicateMemberName(name, id)) {
+            showErr(`A member named "${name}" already exists. Member names must be unique.`);
+            return;
+          }
+          if (bday && !/^\d{2}-\d{2}$/.test(bday)) {
+            showErr('Birthday must be in MM-DD format (e.g. 04-15).');
+            return;
+          }
+          if (nextRole === 'R4' && m.role !== 'R4') {
+            const currentR4Count = this.state.members.filter(x => x.role === 'R4').length;
+            if (currentR4Count >= MAX_R4_MEMBERS) {
+              showErr(`Cannot promote "${name}" to R4: the alliance already has ${MAX_R4_MEMBERS}/${MAX_R4_MEMBERS} R4 members. Demote or remove an R4 first.`);
+              return;
+            }
+          }
+
+          m.name = name;
+          m.role = nextRole;
+          m.birthday = bday;
+          m.active = active;
+          this.pendingEditMemberId = null;
+          this.closeModal('editMemberModal');
           this.saveState();
-          this.toast('Member updated.', 'info');
+          this.toast(`Updated ${m.name}.`, 'success');
+          this.renderRosterView();
         },
 
         promptDeleteMember(id) {
@@ -2969,6 +3055,21 @@ service cloud.firestore {
                 this.showLimitPrompt(
                   'Backup Exceeds R4 Limit',
                   `This backup contains ${importedR4Count} R4 members, which exceeds the maximum of ${MAX_R4_MEMBERS} R4s. Please adjust R4 roles before importing.`
+                );
+                event.target.value = '';
+                return;
+              }
+              const seenNames = new Set();
+              const duplicateNames = [];
+              parsed.members.forEach(m => {
+                const key = m.name.trim().toLowerCase();
+                if (seenNames.has(key)) duplicateNames.push(m.name);
+                else seenNames.add(key);
+              });
+              if (duplicateNames.length > 0) {
+                this.showLimitPrompt(
+                  'Backup Contains Duplicate Names',
+                  `Member names must be unique. Duplicate name(s) found in backup: ${duplicateNames.slice(0, 5).join(', ')}.`
                 );
                 event.target.value = '';
                 return;
