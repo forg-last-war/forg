@@ -29,7 +29,6 @@
       color: #f8fafc;
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
     }
-    /* Custom subtle scrollbars */
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: #0b0f19; }
     ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 999px; }
@@ -44,17 +43,17 @@
       color: #f8fafc;
     }
     .seg-active-reason {
-      background: rgba(245, 158, 11, 0.2);
+      background: rgba(245, 158, 11, 0.22);
       color: #fbbf24;
     }
   </style>
 </head>
 <body class="min-h-screen bg-[#0b0f19] text-slate-100 antialiased selection:bg-amber-500/30 selection:text-amber-200">
 
-  <!-- Fallback Error Banner (hidden unless init fails) -->
+  <!-- Fatal Init Error Fallback -->
   <div id="fatalErrorBanner" class="hidden max-w-3xl mx-auto mt-6 p-4 rounded-xl bg-red-950/80 border border-red-700 text-red-200 text-sm"></div>
 
-  <!-- Top Header -->
+  <!-- Sticky Header -->
   <header class="sticky top-0 z-30 bg-[#0b0f19]/90 backdrop-blur border-b border-[#1e293b]">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
@@ -86,7 +85,7 @@
         Schedule
       </button>
       <button data-tab="roster" onclick="window.App.setTab('roster')" class="nav-tab r4-only hidden px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#1e293b] bg-[#0f172a] text-slate-300 hover:text-white transition-all whitespace-nowrap">
-        Roster
+        Members
       </button>
       <button data-tab="template" onclick="window.App.setTab('template')" class="nav-tab r4-only hidden px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[#1e293b] bg-[#0f172a] text-slate-300 hover:text-white transition-all whitespace-nowrap">
         Template &amp; Settings
@@ -97,12 +96,9 @@
     </div>
   </header>
 
-  <!-- Main Content Container -->
+  <!-- Main Content -->
   <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-    <!-- Global Warning / Reminder Banners -->
     <div id="globalBanners" class="space-y-3"></div>
-
-    <!-- Tab Views -->
     <section id="view-schedule" class="tab-view space-y-5"></section>
     <section id="view-roster" class="tab-view hidden space-y-5"></section>
     <section id="view-template" class="tab-view hidden space-y-5"></section>
@@ -148,7 +144,7 @@
       <div class="p-3 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-xs text-slate-400 space-y-1">
         <p>&bull; Past days and historical weeks remain untouched (name snapshots preserved).</p>
         <p>&bull; Today and future days of the active published week (and any active draft) will automatically rebuild.</p>
-        <p>&bull; Any rotation pointers on this member will advance cleanly.</p>
+        <p>&bull; Any rotation pointers or deferred queues referencing this member will advance cleanly.</p>
       </div>
       <div class="flex justify-end gap-2 pt-2">
         <button onclick="window.App.closeModal('deleteMemberModal')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#0b0f19] border border-[#1e293b] text-slate-300 hover:text-white">Cancel</button>
@@ -164,7 +160,7 @@
         <h2 class="text-lg font-bold text-red-400">Reset All Local Data?</h2>
         <button onclick="window.App.closeModal('resetModal')" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
       </div>
-      <p class="text-sm text-slate-300">This will clear the roster, published weeks, draft, and custom settings in Local Test Mode. You can export a JSON backup first.</p>
+      <p class="text-sm text-slate-300">This will clear the roster, published weeks, draft, rotation pointers, and custom settings in Local Test Mode.</p>
       <div class="flex justify-end gap-2 pt-2">
         <button onclick="window.App.closeModal('resetModal')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#0b0f19] border border-[#1e293b] text-slate-300 hover:text-white">Cancel</button>
         <button onclick="window.App.confirmResetAll()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-red-600 hover:bg-red-500 text-white">Reset Everything</button>
@@ -178,7 +174,7 @@
       <div class="px-5 py-4 border-b border-[#1e293b] flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="imagesModalTitle" class="text-base sm:text-lg font-bold text-white">Daily Train Images (1080&times;1920)</h2>
-          <p id="imagesModalSubtitle" class="text-xs text-slate-400">High-resolution PNG cards ready for Discord or alliance chat.</p>
+          <p class="text-xs text-slate-400">High-resolution PNG cards ready for Discord or alliance chat.</p>
         </div>
         <div class="flex items-center gap-2">
           <button id="downloadAllImagesBtn" onclick="window.App.downloadAllGeneratedImages()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors">
@@ -209,7 +205,7 @@
       'use strict';
 
       /* =====================================================================
-         1. FIREBASE CONFIGURATION (Replace placeholders for Firebase Live)
+         1. FIREBASE CONFIG & CONSTANTS
          ===================================================================== */
       const FIREBASE_CONFIG = {
         apiKey: "YOUR_FIREBASE_API_KEY",
@@ -220,34 +216,47 @@
         appId: "YOUR_APP_ID"
       };
 
-      const STORAGE_KEY = 'forg_train_state_v3';
+      const STORAGE_KEY = 'forg_train_state_v4';
       const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
       const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
       const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+      // Strict Role & Reason Constants (NO "ANY")
+      const VALID_ROLES = ['R4', 'R3'];
       const CONDUCTOR_REASONS = ['DICE'];
       const VIP_REASONS = ['VS', 'Donations', 'DICE'];
       const BIRTHDAY_REASON = 'Happy birthday';
-      const MAX_HISTORY_WEEKS = 4; // Active/Upcoming + 3 historical weeks
+      const MAX_HISTORY_WEEKS = 4; // Active/Upcoming + 3 past
       const PASSENGERS_PER_TRAIN = 28; // 14 per column
 
+      function deepClone(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
       /* =====================================================================
-         2. STRICT SLOT SANITIZER (Role vs. Reason Mutual Exclusivity)
+         2. SLOT & TEMPLATE SANITIZATION (R4/R3 ONLY, UNIQUE REASONS)
          ===================================================================== */
-      function sanitizeSlot(slot, slotType = 'vip', fallbackRole = 'ANY') {
+      function sanitizeRole(role, fallback = 'R3') {
+        return role === 'R4' ? 'R4' : (role === 'R3' ? 'R3' : fallback);
+      }
+
+      function sanitizeSlot(slot, slotType = 'vip', fallbackRole = 'R3', allowUnset = false) {
         if (!slot || typeof slot !== 'object') {
-          return { mode: 'role', role: fallbackRole, reason: '' };
+          return allowUnset
+            ? { mode: 'unset', role: '', reason: '' }
+            : { mode: 'role', role: fallbackRole, reason: '' };
         }
-        const mode = slot.mode === 'reason' ? 'reason' : 'role';
-        if (mode === 'reason') {
+        if (slot.mode === 'unset' && allowUnset) {
+          return { mode: 'unset', role: '', reason: '' };
+        }
+        if (slot.mode === 'reason') {
           if (slotType === 'conductor') {
             return { mode: 'reason', role: '', reason: 'DICE' };
           }
           const cleanReason = VIP_REASONS.includes(slot.reason) ? slot.reason : 'VS';
           return { mode: 'reason', role: '', reason: cleanReason };
         }
-        const validRoles = ['R4', 'R3', 'ANY'];
-        const cleanRole = validRoles.includes(slot.role) ? slot.role : fallbackRole;
-        return { mode: 'role', role: cleanRole, reason: '' };
+        return { mode: 'role', role: sanitizeRole(slot.role, fallbackRole), reason: '' };
       }
 
       function createDefaultTemplate() {
@@ -255,16 +264,176 @@
         for (let d = 0; d < 7; d++) {
           tpl[d] = {
             train1: {
-              conductor: sanitizeSlot({ mode: 'role', role: d === 0 ? 'R4' : 'ANY' }, 'conductor'),
-              vip: sanitizeSlot(d === 1 ? { mode: 'reason', reason: 'VS' } : { mode: 'role', role: 'ANY' }, 'vip')
+              conductor: d === 3
+                ? { mode: 'reason', role: '', reason: 'DICE' }
+                : { mode: 'role', role: 'R4', reason: '' },
+              vip: d === 0
+                ? { mode: 'reason', role: '', reason: 'VS' }
+                : { mode: 'role', role: d % 2 === 0 ? 'R4' : 'R3', reason: '' }
             },
             train2: {
-              conductor: sanitizeSlot({ mode: 'role', role: 'ANY' }, 'conductor'),
-              vip: sanitizeSlot(d === 0 ? { mode: 'reason', reason: 'Donations' } : { mode: 'role', role: 'ANY' }, 'vip')
+              conductor: { mode: 'role', role: 'R3', reason: '' },
+              vip: d === 0
+                ? { mode: 'reason', role: '', reason: 'Donations' }
+                : d === 3
+                  ? { mode: 'reason', role: '', reason: 'DICE' }
+                  : { mode: 'role', role: 'R3', reason: '' }
             }
           };
         }
         return tpl;
+      }
+
+      function sanitizeTemplate(rawTemplate, allowUnset = false) {
+        const defaults = createDefaultTemplate();
+        const clean = {};
+        let usedConductorDice = false;
+        const usedVipReasons = new Set();
+
+        for (let d = 0; d < 7; d++) {
+          const src = rawTemplate && (rawTemplate[d] || rawTemplate[String(d)]);
+          clean[d] = {};
+          ['train1', 'train2'].forEach(tk => {
+            const srcTrain = src && src[tk];
+            const defTrain = defaults[d][tk];
+
+            let cond = sanitizeSlot(srcTrain ? srcTrain.conductor : defTrain.conductor, 'conductor', 'R4', allowUnset);
+            if (cond.mode === 'reason') {
+              if (usedConductorDice) {
+                cond = allowUnset ? { mode: 'unset', role: '', reason: '' } : { mode: 'role', role: 'R4', reason: '' };
+              } else {
+                usedConductorDice = true;
+              }
+            }
+
+            let vip = sanitizeSlot(srcTrain ? srcTrain.vip : defTrain.vip, 'vip', 'R3', allowUnset);
+            if (vip.mode === 'reason') {
+              if (usedVipReasons.has(vip.reason)) {
+                vip = allowUnset ? { mode: 'unset', role: '', reason: '' } : { mode: 'role', role: 'R3', reason: '' };
+              } else {
+                usedVipReasons.add(vip.reason);
+              }
+            }
+
+            clean[d][tk] = { conductor: cond, vip };
+          });
+        }
+
+        // Enforce mandatory presence of all 4 unique reasons on persisted templates
+        if (!allowUnset) {
+          if (!usedConductorDice) {
+            clean[3].train1.conductor = { mode: 'reason', role: '', reason: 'DICE' };
+          }
+          const vipFallbacks = {
+            VS: [0, 'train1'],
+            Donations: [0, 'train2'],
+            DICE: [3, 'train2']
+          };
+          VIP_REASONS.forEach(r => {
+            if (!usedVipReasons.has(r)) {
+              const [fd, ftk] = vipFallbacks[r];
+              if (clean[fd][ftk].vip.mode !== 'reason') {
+                clean[fd][ftk].vip = { mode: 'reason', role: '', reason: r };
+                usedVipReasons.add(r);
+              } else {
+                outer: for (let d = 0; d < 7; d++) {
+                  for (const tk of ['train1', 'train2']) {
+                    if (clean[d][tk].vip.mode !== 'reason') {
+                      clean[d][tk].vip = { mode: 'reason', role: '', reason: r };
+                      usedVipReasons.add(r);
+                      break outer;
+                    }
+                  }
+                }
+              }
+            }
+          });
+        }
+        return clean;
+      }
+
+      function getTemplateReasonUsage(template) {
+        const usage = {
+          conductor: { DICE: null },
+          vip: { VS: null, Donations: null, DICE: null }
+        };
+        for (let d = 0; d < 7; d++) {
+          const dayTpl = template[d];
+          if (!dayTpl) continue;
+          ['train1', 'train2'].forEach(tk => {
+            const tNum = tk === 'train1' ? '1' : '2';
+            const label = `${DAY_SHORT[d]} T${tNum}`;
+            const cond = dayTpl[tk] && dayTpl[tk].conductor;
+            const vip = dayTpl[tk] && dayTpl[tk].vip;
+            if (cond && cond.mode === 'reason' && cond.reason === 'DICE' && !usage.conductor.DICE) {
+              usage.conductor.DICE = { dow: d, trainKey: tk, label };
+            }
+            if (vip && vip.mode === 'reason' && Object.prototype.hasOwnProperty.call(usage.vip, vip.reason) && !usage.vip[vip.reason]) {
+              usage.vip[vip.reason] = { dow: d, trainKey: tk, label };
+            }
+          });
+        }
+        return usage;
+      }
+
+      function countInvalidTemplateSlots(template) {
+        let invalid = 0;
+        for (let d = 0; d < 7; d++) {
+          const dayTpl = template[d];
+          if (!dayTpl) { invalid += 4; continue; }
+          ['train1', 'train2'].forEach(tk => {
+            const c = dayTpl[tk] && dayTpl[tk].conductor;
+            const v = dayTpl[tk] && dayTpl[tk].vip;
+            const cValid = c && ((c.mode === 'role' && VALID_ROLES.includes(c.role)) || (c.mode === 'reason' && c.reason === 'DICE'));
+            const vValid = v && ((v.mode === 'role' && VALID_ROLES.includes(v.role)) || (v.mode === 'reason' && VIP_REASONS.includes(v.reason)));
+            if (!cValid) invalid++;
+            if (!vValid) invalid++;
+          });
+        }
+        return invalid;
+      }
+
+      function getMissingRequiredReasons(template) {
+        const usage = getTemplateReasonUsage(template);
+        const missing = [];
+        if (!usage.conductor.DICE) missing.push('Conductor DICE');
+        VIP_REASONS.forEach(r => {
+          if (!usage.vip[r]) missing.push(`VIP ${r}`);
+        });
+        return missing;
+      }
+
+      function getUniqueReasonSlotsInOrder(template, listCreationDay) {
+        const orderedDays = Array.from({ length: 7 }, (_, i) => (listCreationDay + i) % 7);
+        const list = [];
+        orderedDays.forEach(dow => {
+          ['train1', 'train2'].forEach(tk => {
+            const tNum = tk === 'train1' ? '1' : '2';
+            const cond = template[dow][tk].conductor;
+            if (cond.mode === 'reason') {
+              list.push({
+                key: `conductor_${cond.reason}`,
+                slotType: 'conductor',
+                reason: cond.reason,
+                dow,
+                trainKey: tk,
+                label: `Conductor — ${cond.reason} (${DAY_SHORT[dow]} T${tNum})`
+              });
+            }
+            const vip = template[dow][tk].vip;
+            if (vip.mode === 'reason') {
+              list.push({
+                key: `vip_${vip.reason}`,
+                slotType: 'vip',
+                reason: vip.reason,
+                dow,
+                trainKey: tk,
+                label: `VIP — ${vip.reason} (${DAY_SHORT[dow]} T${tNum})`
+              });
+            }
+          });
+        });
+        return list;
       }
 
       function createDefaultState() {
@@ -276,16 +445,17 @@
           },
           template: createDefaultTemplate(),
           members: [],
-          rotations: {
-            conductorR4Id: null,
-            conductorR3Id: null,
-            conductorAnyId: null,
-            vipR4Id: null,
-            vipR3Id: null,
-            vipAnyId: null,
-            passengerId: null
+          // Exactly 5 Independent Rotation Queues (ID-based, rename-safe)
+          rotationPointers: {
+            passenger: null,
+            conductorR4: null,
+            conductorR3: null,
+            vipR4: null,
+            vipR3: null
           },
-          publishedWeeks: [], // Newest first, max 4
+          deferredVips: [],       // [{ memberId, reason, role, originDate }]
+          deferredPassengers: [], // [{ memberId, originDate }]
+          publishedWeeks: [],     // Newest first, max 4
           draftWeek: null
         };
       }
@@ -301,23 +471,7 @@
           if (/^\d{2}:\d{2}$/.test(raw.settings.train2Utc || '')) base.settings.train2Utc = raw.settings.train2Utc;
         }
 
-        if (raw.template && typeof raw.template === 'object') {
-          for (let d = 0; d < 7; d++) {
-            const src = raw.template[d] || raw.template[String(d)];
-            if (src) {
-              base.template[d] = {
-                train1: {
-                  conductor: sanitizeSlot(src.train1 && src.train1.conductor, 'conductor', 'ANY'),
-                  vip: sanitizeSlot(src.train1 && src.train1.vip, 'vip', 'ANY')
-                },
-                train2: {
-                  conductor: sanitizeSlot(src.train2 && src.train2.conductor, 'conductor', 'ANY'),
-                  vip: sanitizeSlot(src.train2 && src.train2.vip, 'vip', 'ANY')
-                }
-              };
-            }
-          }
-        }
+        base.template = sanitizeTemplate(raw.template || base.template, false);
 
         if (Array.isArray(raw.members)) {
           base.members = raw.members
@@ -325,17 +479,40 @@
             .map(m => ({
               id: String(m.id),
               name: String(m.name).trim(),
-              role: m.role === 'R4' ? 'R4' : 'R3',
+              role: sanitizeRole(m.role, 'R3'),
               birthday: /^\d{2}-\d{2}$/.test(m.birthday || '') ? m.birthday : '',
               active: m.active !== false,
               lastBirthdayAwardedYear: Number.isInteger(m.lastBirthdayAwardedYear) ? m.lastBirthdayAwardedYear : null
             }));
         }
 
-        if (raw.rotations && typeof raw.rotations === 'object') {
-          Object.keys(base.rotations).forEach(k => {
-            base.rotations[k] = raw.rotations[k] ? String(raw.rotations[k]) : null;
-          });
+        const ptrSrc = raw.rotationPointers || raw.rotations || {};
+        base.rotationPointers = {
+          passenger: ptrSrc.passenger || ptrSrc.passengerId || null,
+          conductorR4: ptrSrc.conductorR4 || ptrSrc.conductorR4Id || null,
+          conductorR3: ptrSrc.conductorR3 || ptrSrc.conductorR3Id || null,
+          vipR4: ptrSrc.vipR4 || ptrSrc.vipR4Id || null,
+          vipR3: ptrSrc.vipR3 || ptrSrc.vipR3Id || null
+        };
+
+        if (Array.isArray(raw.deferredVips)) {
+          base.deferredVips = raw.deferredVips.filter(x => x && x.memberId).map(x => ({
+            memberId: String(x.memberId),
+            reason: x.reason ? String(x.reason) : '',
+            role: sanitizeRole(x.role, 'R3'),
+            originDate: x.originDate ? String(x.originDate) : '',
+            originTrain: x.originTrain ? String(x.originTrain) : '',
+            isBirthday: Boolean(x.isBirthday),
+            birthdayAwardedYear: Number.isInteger(x.birthdayAwardedYear) ? x.birthdayAwardedYear : null
+          }));
+        }
+
+        if (Array.isArray(raw.deferredPassengers)) {
+          base.deferredPassengers = raw.deferredPassengers.filter(x => x && x.memberId).map(x => ({
+            memberId: String(x.memberId),
+            originDate: x.originDate ? String(x.originDate) : '',
+            originTrain: x.originTrain ? String(x.originTrain) : ''
+          }));
         }
 
         if (Array.isArray(raw.publishedWeeks)) {
@@ -353,16 +530,12 @@
          3. TIME & DATE UTILITIES (Server Time = UTC-2)
          ===================================================================== */
       function getServerNow() {
-        const now = new Date();
-        return new Date(now.getTime() - 2 * 60 * 60 * 1000);
+        return new Date(Date.now() - 2 * 60 * 60 * 1000);
       }
 
       function getServerTodayIso() {
         const s = getServerNow();
-        const y = s.getUTCFullYear();
-        const m = String(s.getUTCMonth() + 1).padStart(2, '0');
-        const d = String(s.getUTCDate()).padStart(2, '0');
-        return `${y}-${m}-${d}`;
+        return `${s.getUTCFullYear()}-${String(s.getUTCMonth() + 1).padStart(2, '0')}-${String(s.getUTCDate()).padStart(2, '0')}`;
       }
 
       function parseIsoToUtcDate(iso) {
@@ -373,10 +546,7 @@
       function addDaysIso(iso, days) {
         const dt = parseIsoToUtcDate(iso);
         dt.setUTCDate(dt.getUTCDate() + days);
-        const y = dt.getUTCFullYear();
-        const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
-        const d = String(dt.getUTCDate()).padStart(2, '0');
-        return `${y}-${m}-${d}`;
+        return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
       }
 
       function getDayOfWeekFromIso(iso) {
@@ -400,9 +570,7 @@
       function utcTimeToServerTime(utcHHMM) {
         const [h, m] = (utcHHMM || '14:00').split(':').map(Number);
         const total = ((h * 60 + m) - 120 + 1440) % 1440;
-        const sh = String(Math.floor(total / 60)).padStart(2, '0');
-        const sm = String(total % 60).padStart(2, '0');
-        return `${sh}:${sm}`;
+        return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
       }
 
       function utcTimeToServerCompact(utcHHMM) {
@@ -440,222 +608,399 @@
       }
 
       /* =====================================================================
-         4. ROTATION & SCHEDULE ENGINE (ID-Based, Independent, Birthday Override)
+         4. FIVE-QUEUE ROTATION & CONFLICT-SHIFTING ENGINE
          ===================================================================== */
-      function getEligibleMembers(members, roleFilter) {
-        return members.filter(m => m.active && (roleFilter === 'ANY' || m.role === roleFilter));
+      // Strictly preserves insertion order (order added) for all 5 rotation queues
+      function getRotationPool(members, roleFilter) {
+        return members.filter(m => m.active && (!roleFilter || m.role === roleFilter));
       }
 
-      function pickFromRotation(members, roleFilter, pointerId, excludeIdsSet) {
-        const pool = getEligibleMembers(members, roleFilter);
-        if (pool.length === 0) return { member: null, nextPointerId: null };
+      // Alphabetical (A-Z) helper strictly for UI member selection dropdowns
+      function getAlphabeticalPool(members, roleFilter) {
+        return members
+          .filter(m => m.active && (!roleFilter || m.role === roleFilter))
+          .slice()
+          .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+      }
 
+      function pickFromRoleQueue(pool, pointerId, excludeSet) {
+        if (pool.length === 0) return { member: null, nextPointerId: null };
         let startIdx = 0;
         if (pointerId) {
-          const found = pool.findIndex(m => m.id === pointerId);
-          if (found !== -1) startIdx = found;
+          const idx = pool.findIndex(m => m.id === pointerId);
+          if (idx !== -1) startIdx = idx;
         }
-
         let chosenIdx = -1;
         for (let i = 0; i < pool.length; i++) {
           const idx = (startIdx + i) % pool.length;
-          if (!excludeIdsSet || !excludeIdsSet.has(pool[idx].id)) {
+          if (!excludeSet || !excludeSet.has(pool[idx].id)) {
             chosenIdx = idx;
             break;
           }
         }
         if (chosenIdx === -1) chosenIdx = startIdx;
-
         const chosen = pool[chosenIdx];
         const nextMember = pool[(chosenIdx + 1) % pool.length];
         return { member: chosen, nextPointerId: nextMember ? nextMember.id : null };
       }
 
-      function pickPassengers(members, pointerId, count, excludeIdsSet) {
-        const pool = members.filter(m => m.active);
-        if (pool.length === 0) return { passengers: [], nextPointerId: null };
-
-        let startIdx = 0;
-        if (pointerId) {
-          const found = pool.findIndex(m => m.id === pointerId);
-          if (found !== -1) startIdx = found;
-        }
-
-        const chosen = [];
-        const used = new Set(excludeIdsSet || []);
-        let cursor = startIdx;
-        let checked = 0;
-
-        while (chosen.length < count && checked < pool.length) {
-          const cand = pool[cursor];
-          if (!used.has(cand.id)) {
-            chosen.push(cand);
-            used.add(cand.id);
-          }
-          cursor = (cursor + 1) % pool.length;
-          checked++;
-        }
-
-        const nextMember = pool[cursor];
-        return { passengers: chosen, nextPointerId: nextMember ? nextMember.id : null };
-      }
-
-      function findBirthdayCandidatesForWeek(members, startIso, alreadyUsedIds) {
-        const weekStartDt = parseIsoToUtcDate(startIso);
+      function findBirthdaysForWeek(members, startIso) {
         const weekEndDt = parseIsoToUtcDate(addDaysIso(startIso, 6));
         const lookbackStartDt = parseIsoToUtcDate(addDaysIso(startIso, -28));
-        const weekYear = weekStartDt.getUTCFullYear();
+        const weekYear = parseIsoToUtcDate(startIso).getUTCFullYear();
+        const list = [];
 
-        const candidates = [];
         for (const m of members) {
-          if (!m.active || !m.birthday || alreadyUsedIds.has(m.id)) continue;
+          if (!m.active || !m.birthday) continue;
           const [mm, dd] = m.birthday.split('-').map(Number);
           if (!mm || !dd) continue;
-
-          // Check current year and adjacent year for Dec/Jan boundary
           for (const yr of [weekYear - 1, weekYear, weekYear + 1]) {
             const bdayDt = new Date(Date.UTC(yr, mm - 1, dd));
             if (bdayDt >= lookbackStartDt && bdayDt <= weekEndDt) {
               if (m.lastBirthdayAwardedYear !== yr) {
-                candidates.push({ member: m, bdayYear: yr, bdayTime: bdayDt.getTime() });
+                list.push({
+                  member: m,
+                  bdayYear: yr,
+                  bdayIso: `${yr}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`,
+                  bdayTime: bdayDt.getTime()
+                });
               }
               break;
             }
           }
         }
-        candidates.sort((a, b) => a.bdayTime - b.bdayTime);
-        return candidates;
+        list.sort((a, b) => a.bdayTime - b.bdayTime);
+        return list;
       }
 
-      function buildTrainFromTemplate(trainTpl, members, rotState, bdayQueue, existingManualTrain) {
-        const condSlot = sanitizeSlot(trainTpl.conductor, 'conductor', 'ANY');
-        const vipSlot = sanitizeSlot(trainTpl.vip, 'vip', 'ANY');
-        const exclude = new Set();
-
-        // 1. Conductor
-        let conductorId = null;
-        let conductorName = '';
-        let conductorTag = '';
-
-        if (condSlot.mode === 'reason') {
-          conductorTag = condSlot.reason;
-          if (existingManualTrain && existingManualTrain.conductorId) {
-            const found = members.find(m => m.id === existingManualTrain.conductorId && m.active);
-            if (found) {
-              conductorId = found.id;
-              conductorName = found.name;
-              exclude.add(found.id);
-            }
-          }
-        } else {
-          const ptrKey = condSlot.role === 'R4' ? 'conductorR4Id' : condSlot.role === 'R3' ? 'conductorR3Id' : 'conductorAnyId';
-          const res = pickFromRotation(members, condSlot.role, rotState[ptrKey], exclude);
-          if (res.member) {
-            conductorId = res.member.id;
-            conductorName = res.member.name;
-            rotState[ptrKey] = res.nextPointerId;
-            exclude.add(res.member.id);
-          }
-        }
-
-        // 2. VIP (Birthday overrides role-based VIP without advancing VIP pointer)
-        let vipId = null;
-        let vipName = '';
-        let vipTag = '';
-        let isBirthdayVip = false;
-        let birthdayAwardedYear = null;
-
-        if (vipSlot.mode === 'reason') {
-          vipTag = vipSlot.reason;
-          if (existingManualTrain && existingManualTrain.vipId) {
-            const found = members.find(m => m.id === existingManualTrain.vipId && m.active && !exclude.has(m.id));
-            if (found) {
-              vipId = found.id;
-              vipName = found.name;
-              exclude.add(found.id);
-            }
-          }
-        } else {
-          // Check birthday queue first
-          const bIdx = bdayQueue.findIndex(b => !exclude.has(b.member.id));
-          if (bIdx !== -1) {
-            const bItem = bdayQueue.splice(bIdx, 1)[0];
-            vipId = bItem.member.id;
-            vipName = bItem.member.name;
-            vipTag = BIRTHDAY_REASON;
-            isBirthdayVip = true;
-            birthdayAwardedYear = bItem.bdayYear;
-            exclude.add(bItem.member.id);
-          } else {
-            const ptrKey = vipSlot.role === 'R4' ? 'vipR4Id' : vipSlot.role === 'R3' ? 'vipR3Id' : 'vipAnyId';
-            const res = pickFromRotation(members, vipSlot.role, rotState[ptrKey], exclude);
-            if (res.member) {
-              vipId = res.member.id;
-              vipName = res.member.name;
-              rotState[ptrKey] = res.nextPointerId;
-              exclude.add(res.member.id);
-            }
-          }
-        }
-
-        // 3. Passengers
-        const pRes = pickPassengers(members, rotState.passengerId, PASSENGERS_PER_TRAIN, exclude);
-        rotState.passengerId = pRes.nextPointerId;
-
-        return {
-          conductorSlot: condSlot,
-          conductorId,
-          conductorName,
-          conductorTag,
-          vipSlot,
-          vipId,
-          vipName,
-          vipTag,
-          isBirthdayVip,
-          birthdayAwardedYear,
-          passengerIds: pRes.passengers.map(p => p.id),
-          passengerNames: pRes.passengers.map(p => p.name)
-        };
+      function getMemberById(members, id) {
+        return id ? members.find(m => m.id === id && m.active) || null : null;
       }
 
-      function generateWeekObject(state, startIso, startingRotations, existingWeekForManualPreserve) {
-        const rot = { ...startingRotations };
-        const usedBdays = new Set();
-        const bdayQueue = findBirthdayCandidatesForWeek(state.members, startIso, usedBdays);
+      /**
+       * Generates a complete 7-day schedule from `startState` ({ pointers, deferredVips, deferredPassengers })
+       * and `reasonAssignments` ({ conductor_DICE: memberId, vip_VS: memberId, vip_Donations: memberId, vip_DICE: memberId }).
+       * Enforces strict TRAIN-LEVEL conflict shifting: Train 1 then Train 2 are processed sequentially each day,
+       * so clashes on Train 1 shift to Train 2 the same day (or the next day's Train 1).
+       */
+      function generateWeekSchedule(state, startIso, startState, reasonAssignments) {
+        const pointers = { ...startState.pointers };
+        const deferredVips = deepClone(startState.deferredVips || []);
+        const deferredPassengers = deepClone(startState.deferredPassengers || []);
+        const assignments = { ...(reasonAssignments || {}) };
+
+        const poolAll = getRotationPool(state.members, null);
+        const poolR4 = getRotationPool(state.members, 'R4');
+        const poolR3 = getRotationPool(state.members, 'R3');
+
+        const bdayQueue = findBirthdaysForWeek(state.members, startIso);
         const days = [];
 
-        for (let i = 0; i < 7; i++) {
-          const dateIso = addDaysIso(startIso, i);
+        const popEligibleDeferredVip = (excludeSet) => {
+          const idx = deferredVips.findIndex(item => {
+            const m = getMemberById(state.members, item.memberId);
+            return m && !excludeSet.has(m.id);
+          });
+          if (idx === -1) return null;
+          const item = deferredVips.splice(idx, 1)[0];
+          return { item, member: getMemberById(state.members, item.memberId) };
+        };
+
+        const fillWithFallbackVip = (fallbackRole, excludeSet) => {
+          // 1. Try an eligible deferred VIP first
+          const def = popEligibleDeferredVip(excludeSet);
+          if (def) {
+            return {
+              id: def.member.id,
+              name: def.member.name,
+              tag: def.item.reason || '',
+              isBirthdayVip: Boolean(def.item.isBirthday),
+              birthdayAwardedYear: def.item.birthdayAwardedYear || null,
+              shiftedFrom: def.item.originDate || '',
+              shiftedFromTrain: def.item.originTrain || ''
+            };
+          }
+          // 2. Otherwise pull from Role VIP rotation (skipping this train's conductor)
+          const pool = fallbackRole === 'R4' ? poolR4 : poolR3;
+          const ptrKey = fallbackRole === 'R4' ? 'vipR4' : 'vipR3';
+          const res = pickFromRoleQueue(pool, pointers[ptrKey], excludeSet);
+          pointers[ptrKey] = res.nextPointerId;
+          return {
+            id: res.member ? res.member.id : null,
+            name: res.member ? res.member.name : '',
+            tag: '',
+            isBirthdayVip: false,
+            birthdayAwardedYear: null,
+            shiftedFrom: '',
+            shiftedFromTrain: ''
+          };
+        };
+
+        for (let dayIdx = 0; dayIdx < 7; dayIdx++) {
+          const dateIso = addDaysIso(startIso, dayIdx);
           const dow = getDayOfWeekFromIso(dateIso);
           const dayTpl = state.template[dow];
-          const dayStartState = { ...rot };
 
-          const existingDay = existingWeekForManualPreserve
-            ? (existingWeekForManualPreserve.days || []).find(d => d.date === dateIso)
-            : null;
+          // Snapshot state at start of day for accurate partial-week rebuilds
+          const dayStartState = {
+            pointers: { ...pointers },
+            deferredVips: deepClone(deferredVips),
+            deferredPassengers: deepClone(deferredPassengers)
+          };
 
-          const train1 = buildTrainFromTemplate(
-            dayTpl.train1,
-            state.members,
-            rot,
-            bdayQueue,
-            existingDay ? existingDay.train1 : null
-          );
-          const train2 = buildTrainFromTemplate(
-            dayTpl.train2,
-            state.members,
-            rot,
-            bdayQueue,
-            existingDay ? existingDay.train2 : null
-          );
+          const builtTrains = {};
+
+          // Process Train 1 then Train 2 sequentially (Train-Level conflict resolution)
+          ['train1', 'train2'].forEach(tk => {
+            /* -------------------------------------------------------------
+               1. CONDUCTOR (This Train)
+               ------------------------------------------------------------- */
+            const condSlot = sanitizeSlot(dayTpl[tk].conductor, 'conductor', 'R4', false);
+            let condMember = null;
+            let condTag = '';
+
+            if (condSlot.mode === 'reason') {
+              condTag = condSlot.reason;
+              condMember = getMemberById(state.members, assignments[`conductor_${condSlot.reason}`]);
+            } else {
+              const pool = condSlot.role === 'R4' ? poolR4 : poolR3;
+              const ptrKey = condSlot.role === 'R4' ? 'conductorR4' : 'conductorR3';
+              const res = pickFromRoleQueue(pool, pointers[ptrKey], null);
+              condMember = res.member;
+              pointers[ptrKey] = res.nextPointerId;
+            }
+
+            const trainConductorId = condMember ? condMember.id : null;
+            const excludeForVip = new Set(trainConductorId ? [trainConductorId] : []);
+
+            /* -------------------------------------------------------------
+               2. VIP (This Train) with Train-Level Conductor-Conflict Shifting
+               ------------------------------------------------------------- */
+            const vipSlot = sanitizeSlot(dayTpl[tk].vip, 'vip', 'R3', false);
+            let vipRes = null;
+
+            if (vipSlot.mode === 'reason') {
+              const assignedMember = getMemberById(state.members, assignments[`vip_${vipSlot.reason}`]);
+              if (assignedMember) {
+                if (trainConductorId === assignedMember.id) {
+                  // Conflict on THIS train -> defer with reason to next eligible train (e.g. Train 2 same day)
+                  deferredVips.push({
+                    memberId: assignedMember.id,
+                    reason: vipSlot.reason,
+                    role: assignedMember.role,
+                    originDate: dateIso,
+                    originTrain: tk,
+                    isBirthday: false,
+                    birthdayAwardedYear: null
+                  });
+                  vipRes = fillWithFallbackVip('R3', excludeForVip);
+                } else {
+                  vipRes = {
+                    id: assignedMember.id,
+                    name: assignedMember.name,
+                    tag: vipSlot.reason,
+                    isBirthdayVip: false,
+                    birthdayAwardedYear: null,
+                    shiftedFrom: '',
+                    shiftedFromTrain: ''
+                  };
+                }
+              } else {
+                vipRes = {
+                  id: null,
+                  name: '',
+                  tag: vipSlot.reason,
+                  isBirthdayVip: false,
+                  birthdayAwardedYear: null,
+                  shiftedFrom: '',
+                  shiftedFromTrain: ''
+                };
+              }
+            } else {
+              // Role-based VIP slot:
+              // Priority 1: Eligible Deferred VIP (not Conductor on THIS train)
+              const def = popEligibleDeferredVip(excludeForVip);
+              if (def) {
+                vipRes = {
+                  id: def.member.id,
+                  name: def.member.name,
+                  tag: def.item.reason || '',
+                  isBirthdayVip: Boolean(def.item.isBirthday),
+                  birthdayAwardedYear: def.item.birthdayAwardedYear || null,
+                  shiftedFrom: def.item.originDate || '',
+                  shiftedFromTrain: def.item.originTrain || ''
+                };
+              } else {
+                // Priority 2: Birthday VIP (for today or missed in 4-week lookback)
+                const bIdx = bdayQueue.findIndex(b => b.bdayIso <= dateIso);
+                if (bIdx !== -1) {
+                  const bItem = bdayQueue.splice(bIdx, 1)[0];
+                  if (trainConductorId === bItem.member.id) {
+                    // Birthday member is Conductor on THIS train -> defer to Train 2 same day (or next day)
+                    deferredVips.push({
+                      memberId: bItem.member.id,
+                      reason: BIRTHDAY_REASON,
+                      role: bItem.member.role,
+                      originDate: dateIso,
+                      originTrain: tk,
+                      isBirthday: true,
+                      birthdayAwardedYear: bItem.bdayYear
+                    });
+                    vipRes = fillWithFallbackVip(vipSlot.role, excludeForVip);
+                  } else {
+                    vipRes = {
+                      id: bItem.member.id,
+                      name: bItem.member.name,
+                      tag: BIRTHDAY_REASON,
+                      isBirthdayVip: true,
+                      birthdayAwardedYear: bItem.bdayYear,
+                      shiftedFrom: '',
+                      shiftedFromTrain: ''
+                    };
+                  }
+                } else {
+                  // Priority 3: Standard Role VIP rotation (R4 or R3)
+                  const pool = vipSlot.role === 'R4' ? poolR4 : poolR3;
+                  const ptrKey = vipSlot.role === 'R4' ? 'vipR4' : 'vipR3';
+                  if (pool.length === 0) {
+                    vipRes = { id: null, name: '', tag: '', isBirthdayVip: false, birthdayAwardedYear: null, shiftedFrom: '', shiftedFromTrain: '' };
+                  } else {
+                    let startIdx = 0;
+                    if (pointers[ptrKey]) {
+                      const found = pool.findIndex(m => m.id === pointers[ptrKey]);
+                      if (found !== -1) startIdx = found;
+                    }
+                    const candidate = pool[startIdx];
+                    pointers[ptrKey] = pool[(startIdx + 1) % pool.length].id;
+
+                    if (trainConductorId === candidate.id) {
+                      // Role VIP is Conductor on THIS train -> defer to next eligible train
+                      deferredVips.push({
+                        memberId: candidate.id,
+                        reason: '',
+                        role: vipSlot.role,
+                        originDate: dateIso,
+                        originTrain: tk,
+                        isBirthday: false,
+                        birthdayAwardedYear: null
+                      });
+                      vipRes = fillWithFallbackVip(vipSlot.role, excludeForVip);
+                    } else {
+                      vipRes = {
+                        id: candidate.id,
+                        name: candidate.name,
+                        tag: '',
+                        isBirthdayVip: false,
+                        birthdayAwardedYear: null,
+                        shiftedFrom: '',
+                        shiftedFromTrain: ''
+                      };
+                    }
+                  }
+                }
+              }
+            }
+
+            /* -------------------------------------------------------------
+               3. PASSENGERS (This Train) with Train-Level Conflict Shifting
+               ------------------------------------------------------------- */
+            const occupiedIds = new Set();
+            if (trainConductorId) occupiedIds.add(trainConductorId);
+            if (vipRes.id) occupiedIds.add(vipRes.id);
+
+            const ridingThisTrain = new Set();
+            const seats = [];
+            const seatCap = Math.min(PASSENGERS_PER_TRAIN, poolAll.length);
+
+            // 1. Place eligible deferredPassengers first (not Conductor/VIP on THIS train)
+            for (let i = 0; i < deferredPassengers.length && seats.length < seatCap; ) {
+              const item = deferredPassengers[i];
+              const m = getMemberById(state.members, item.memberId);
+              if (!m) {
+                deferredPassengers.splice(i, 1);
+                continue;
+              }
+              if (!occupiedIds.has(m.id) && !ridingThisTrain.has(m.id)) {
+                seats.push(m);
+                ridingThisTrain.add(m.id);
+                deferredPassengers.splice(i, 1);
+              } else {
+                i++;
+              }
+            }
+
+            // 2. Fill remaining seats from main Passenger queue
+            if (poolAll.length > 0 && seats.length < seatCap) {
+              let cursor = 0;
+              if (pointers.passenger) {
+                const found = poolAll.findIndex(m => m.id === pointers.passenger);
+                if (found !== -1) cursor = found;
+              }
+
+              let checked = 0;
+              while (seats.length < seatCap && checked < poolAll.length) {
+                const cand = poolAll[cursor];
+                cursor = (cursor + 1) % poolAll.length;
+                checked++;
+
+                if (ridingThisTrain.has(cand.id)) {
+                  continue;
+                }
+                if (occupiedIds.has(cand.id)) {
+                  // Conductor or VIP on THIS train -> defer to next train (e.g. Train 2 same day)
+                  if (!deferredPassengers.some(dp => dp.memberId === cand.id)) {
+                    deferredPassengers.push({ memberId: cand.id, originDate: dateIso, originTrain: tk });
+                  }
+                  continue;
+                }
+                seats.push(cand);
+                ridingThisTrain.add(cand.id);
+              }
+
+              pointers.passenger = poolAll[cursor].id;
+            }
+
+            builtTrains[tk] = {
+              conductorSlot: condSlot,
+              conductorId: trainConductorId,
+              conductorName: condMember ? condMember.name : '',
+              conductorTag: condTag,
+              vipSlot: vipSlot,
+              vipId: vipRes.id,
+              vipName: vipRes.name,
+              vipTag: vipRes.tag,
+              isBirthdayVip: vipRes.isBirthdayVip,
+              birthdayAwardedYear: vipRes.birthdayAwardedYear,
+              vipShiftedFrom: vipRes.shiftedFrom,
+              vipShiftedFromTrain: vipRes.shiftedFromTrain,
+              passengerIds: seats.map(p => p.id),
+              passengerNames: seats.map(p => p.name)
+            };
+          });
 
           days.push({
             date: dateIso,
             dayOfWeek: dow,
             dayStartState,
-            train1,
-            train2
+            train1: builtTrains.train1,
+            train2: builtTrains.train2
           });
+        }
+
+        // Carry over any remaining unplaced birthdays from this week into deferredVips for next week
+        while (bdayQueue.length > 0) {
+          const bItem = bdayQueue.shift();
+          if (!deferredVips.some(d => d.memberId === bItem.member.id && d.isBirthday)) {
+            deferredVips.push({
+              memberId: bItem.member.id,
+              reason: BIRTHDAY_REASON,
+              role: bItem.member.role,
+              originDate: bItem.bdayIso,
+              originTrain: '',
+              isBirthday: true,
+              birthdayAwardedYear: bItem.bdayYear
+            });
+          }
         }
 
         return {
@@ -664,52 +1009,138 @@
           endDate: addDaysIso(startIso, 6),
           train1Utc: state.settings.train1Utc,
           train2Utc: state.settings.train2Utc,
+          weekStartState: deepClone(startState),
+          reasonAssignments: assignments,
           days,
-          endRotations: { ...rot }
+          endState: {
+            pointers: { ...pointers },
+            deferredVips: deepClone(deferredVips),
+            deferredPassengers: deepClone(deferredPassengers)
+          }
         };
       }
 
       /* =====================================================================
-         5. HIGH-RES 1080x1920 PNG IMAGE GENERATOR (HTML5 Canvas)
+         5. HIGH-RES 1080x1920 PNG IMAGE GENERATOR
          ===================================================================== */
+      function formatMmDdShort(mmdd) {
+        if (!mmdd || !/^\d{2}-\d{2}$/.test(mmdd)) return '';
+        const [mm, dd] = mmdd.split('-').map(Number);
+        return `${MONTH_SHORT[(mm - 1) % 12]} ${dd}`;
+      }
+
+      function getWaitingBirthdayVipsForDay(weekObj, dayIdx, members) {
+        const awardedIds = new Set();
+        const awardedNames = new Set();
+        const memberMap = new Map((members || []).map(m => [m.id, m]));
+
+        // 1. Collect everyone already awarded Birthday VIP on days 0..dayIdx
+        for (let i = 0; i <= dayIdx && i < weekObj.days.length; i++) {
+          const d = weekObj.days[i];
+          [d.train1, d.train2].forEach(t => {
+            if (t && (t.isBirthdayVip || t.vipTag === BIRTHDAY_REASON)) {
+              if (t.vipId) awardedIds.add(t.vipId);
+              if (t.vipName) awardedNames.add(t.vipName);
+            }
+          });
+        }
+
+        const waitingMap = new Map();
+        const addWaiting = (key, entry) => {
+          if (!key) return;
+          if (entry.id && awardedIds.has(entry.id)) return;
+          if (entry.name && awardedNames.has(entry.name)) return;
+          if (!waitingMap.has(key)) {
+            waitingMap.set(key, entry);
+          }
+        };
+
+        // 2. Birthday VIPs scheduled on a later day (j > dayIdx) of the current week
+        for (let j = dayIdx + 1; j < weekObj.days.length; j++) {
+          const d = weekObj.days[j];
+          const dayShort = DAY_SHORT[d.dayOfWeek];
+          [['train1', 'T1'], ['train2', 'T2']].forEach(([tk, tLabel]) => {
+            const t = d[tk];
+            if (t && (t.isBirthdayVip || t.vipTag === BIRTHDAY_REASON) && (t.vipId || t.vipName)) {
+              const m = t.vipId ? memberMap.get(t.vipId) : null;
+              const bdayStr = m && m.birthday ? formatMmDdShort(m.birthday) : formatMmDdShort(d.date.slice(5));
+              addWaiting(t.vipId || t.vipName, {
+                id: t.vipId || null,
+                name: t.vipName || (m ? m.name : 'Unknown'),
+                birthday: bdayStr,
+                status: `→ ${dayShort} ${tLabel}`,
+                isNextWeek: false,
+                sortOrder: j * 10 + (tk === 'train1' ? 1 : 2)
+              });
+            }
+          });
+        }
+
+        // 3. Birthday VIPs still pending in deferredVips at the end of the week (Next Week)
+        const endDeferred = (weekObj.endState && weekObj.endState.deferredVips) || [];
+        endDeferred.forEach((item, idx) => {
+          if (item && (item.isBirthday || item.reason === BIRTHDAY_REASON)) {
+            const m = memberMap.get(item.memberId);
+            const name = m ? m.name : item.memberId;
+            const bdayStr = m && m.birthday
+              ? formatMmDdShort(m.birthday)
+              : (item.originDate ? formatMmDdShort(item.originDate.slice(5)) : '');
+            addWaiting(item.memberId || name, {
+              id: item.memberId || null,
+              name,
+              birthday: bdayStr,
+              status: 'Next Week',
+              isNextWeek: true,
+              sortOrder: 100 + idx
+            });
+          }
+        });
+
+        // 4. Active members whose birthday (MM-DD) falls on a later day (j > dayIdx) of this week
+        for (let j = dayIdx + 1; j < weekObj.days.length; j++) {
+          const d = weekObj.days[j];
+          const mmdd = d.date.slice(5);
+          (members || []).forEach(m => {
+            if (m.active && m.birthday === mmdd) {
+              addWaiting(m.id, {
+                id: m.id,
+                name: m.name,
+                birthday: formatMmDdShort(m.birthday),
+                status: 'Next Week',
+                isNextWeek: true,
+                sortOrder: 200 + j
+              });
+            }
+          });
+        }
+
+        return Array.from(waitingMap.values()).sort((a, b) => a.sortOrder - b.sortOrder);
+      }
+
       function drawRoundedRect(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
         ctx.beginPath();
-        ctx.moveTo(x + r, y);
-        ctx.lineTo(x + w - r, y);
-        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-        ctx.lineTo(x + w, y + h - r);
-        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-        ctx.lineTo(x + r, y + h);
-        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-        ctx.lineTo(x, y + r);
-        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
         ctx.closePath();
       }
 
-      function renderDayToCanvasDataUrl(dayObj, weekObj) {
-        const canvas = document.createElement('canvas');
-        canvas.width = 1080;
-        canvas.height = 1920;
-        const ctx = canvas.getContext('2d');
-
-        // Background
-        ctx.fillStyle = '#070a12';
-        ctx.fillRect(0, 0, 1080, 1920);
-
-        const dateLabel = formatLongDate(dayObj.date);
-        const t1Time = `${utcTimeToServerCompact(weekObj.train1Utc)} Server Time (approx)`;
-        const t2Time = `${utcTimeToServerCompact(weekObj.train2Utc)} Server Time (approx)`;
-
-        drawTrainCard(ctx, 28, 28, 1024, 916, 'TRAIN 1', t1Time, '#6d28d9', '#4c1d95', dateLabel, dayObj.train1);
-        drawTrainCard(ctx, 28, 976, 1024, 916, 'TRAIN 2', t2Time, '#059669', '#065f46', dateLabel, dayObj.train2);
-
-        return canvas.toDataURL('image/png');
+      function truncateCanvasText(ctx, text, maxWidth) {
+        const str = String(text || '');
+        if (ctx.measureText(str).width <= maxWidth) return str;
+        let trimmed = str;
+        while (trimmed.length > 1 && ctx.measureText(trimmed + '…').width > maxWidth) {
+          trimmed = trimmed.slice(0, -1);
+        }
+        return trimmed + '…';
       }
 
-      function drawTrainCard(ctx, x, y, w, h, title, timeLabel, accentLight, accentDark, dateLabel, train) {
-        const sidebarW = 200;
-
-        // Card container
+      function drawTrainCard(ctx, x, y, w, h, title, timeLabel, accentLight, accentDark, dateLabel, train, compact = false) {
+        const sidebarW = compact ? 132 : 200;
+        const padX = compact ? 20 : 32;
         ctx.save();
         drawRoundedRect(ctx, x, y, w, h, 24);
         ctx.fillStyle = '#0f172a';
@@ -719,66 +1150,67 @@
         ctx.stroke();
         ctx.clip();
 
-        // Left vertical gradient sidebar
         const grad = ctx.createLinearGradient(x, y, x, y + h);
         grad.addColorStop(0, accentLight);
         grad.addColorStop(1, accentDark);
         ctx.fillStyle = grad;
         ctx.fillRect(x, y, sidebarW, h);
 
-        // Rotated sidebar text
         ctx.save();
         ctx.translate(x + sidebarW / 2, y + h / 2);
         ctx.rotate(-Math.PI / 2);
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = '#ffffff';
-        ctx.font = '900 84px Inter, sans-serif';
-        ctx.fillText(title, 0, -24);
+        ctx.font = compact ? '900 66px Inter, sans-serif' : '900 84px Inter, sans-serif';
+        ctx.fillText(title, 0, compact ? -18 : -24);
         ctx.fillStyle = 'rgba(255,255,255,0.88)';
-        ctx.font = '600 28px Inter, sans-serif';
-        ctx.fillText(timeLabel, 0, 48);
+        ctx.font = compact ? '600 22px Inter, sans-serif' : '600 28px Inter, sans-serif';
+        ctx.fillText(timeLabel, 0, compact ? 36 : 48);
         ctx.restore();
 
-        // Right panel content
-        const px = x + sidebarW + 32;
-        const pw = w - sidebarW - 64;
+        const px = x + sidebarW + padX;
+        const pw = w - sidebarW - padX * 2;
 
-        // Date header
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
-        ctx.fillStyle = '#fb923c';
-        ctx.font = '800 38px Inter, sans-serif';
-        ctx.fillText(dateLabel, px + pw / 2, y + 26);
+        let curY = y + (compact ? 20 : 26);
+        if (!compact && dateLabel) {
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillStyle = '#fb923c';
+          ctx.font = '800 38px Inter, sans-serif';
+          ctx.fillText(dateLabel, px + pw / 2, curY);
+          curY = y + 84;
+        }
 
-        // Conductor Box
-        const condY = y + 84;
-        drawRoundedRect(ctx, px, condY, pw, 98, 16);
+        const condH = compact ? 86 : 98;
+        drawRoundedRect(ctx, px, curY, pw, condH, 16);
         ctx.fillStyle = '#172033';
         ctx.fill();
         ctx.lineWidth = 2;
         ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
         ctx.stroke();
 
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
         ctx.fillStyle = '#fbbf24';
-        ctx.font = '700 22px Inter, sans-serif';
-        const condHeader = train.conductorTag ? `CONDUCTOR  •  ${train.conductorTag.toUpperCase()}` : 'CONDUCTOR';
-        ctx.fillText(condHeader, px + pw / 2, condY + 14);
+        ctx.font = compact ? '700 19px Inter, sans-serif' : '700 22px Inter, sans-serif';
+        ctx.fillText(train.conductorTag ? `CONDUCTOR  •  ${train.conductorTag.toUpperCase()}` : 'CONDUCTOR', px + pw / 2, curY + (compact ? 12 : 14));
 
         ctx.fillStyle = '#ffffff';
-        ctx.font = '800 36px Inter, sans-serif';
-        ctx.fillText(train.conductorName || '— Unassigned —', px + pw / 2, condY + 46);
+        ctx.font = compact ? '800 30px Inter, sans-serif' : '800 36px Inter, sans-serif';
+        ctx.fillText(truncateCanvasText(ctx, train.conductorName || '— Unassigned —', pw - 24), px + pw / 2, curY + (compact ? 42 : 46));
 
-        // Passengers Header
-        const passHeaderY = condY + 116;
+        const passHeaderY = curY + condH + (compact ? 14 : 18);
         ctx.fillStyle = '#94a3b8';
-        ctx.font = '700 22px Inter, sans-serif';
+        ctx.font = compact ? '700 19px Inter, sans-serif' : '700 22px Inter, sans-serif';
         ctx.fillText('PASSENGERS', px + pw / 2, passHeaderY);
 
-        // 2-Column Zebra-Striped Passengers Grid (14 rows x 2 cols)
-        const gridY = passHeaderY + 34;
-        const rowH = 38;
-        const colW = (pw - 16) / 2;
+        const vipH = compact ? 70 : 74;
+        const vipY = y + h - vipH - (compact ? 18 : 24);
+        const gridY = passHeaderY + (compact ? 28 : 34);
+        const availGridH = vipY - gridY - 12;
+        const rowH = Math.min(38, Math.floor(availGridH / 14));
+        const colW = (pw - 14) / 2;
         const names = train.passengerNames || [];
 
         ctx.textAlign = 'left';
@@ -791,17 +1223,12 @@
             ctx.fill();
           }
           ctx.fillStyle = '#e2e8f0';
-          ctx.font = '600 24px Inter, sans-serif';
-
-          const leftName = names[r] || '';
-          const rightName = names[r + 14] || '';
-          if (leftName) ctx.fillText(truncateCanvasText(ctx, leftName, colW - 24), px + 14, ry + rowH / 2);
-          if (rightName) ctx.fillText(truncateCanvasText(ctx, rightName, colW - 24), px + colW + 24, ry + rowH / 2);
+          ctx.font = compact ? '600 20px Inter, sans-serif' : '600 24px Inter, sans-serif';
+          if (names[r]) ctx.fillText(truncateCanvasText(ctx, names[r], colW - 18), px + 12, ry + rowH / 2);
+          if (names[r + 14]) ctx.fillText(truncateCanvasText(ctx, names[r + 14], colW - 18), px + colW + 18, ry + rowH / 2);
         }
 
-        // VIP Footer Bar
-        const vipY = y + h - 98;
-        drawRoundedRect(ctx, px, vipY, pw, 74, 16);
+        drawRoundedRect(ctx, px, vipY, pw, vipH, 16);
         ctx.fillStyle = train.isBirthdayVip ? 'rgba(245, 158, 11, 0.22)' : 'rgba(245, 158, 11, 0.14)';
         ctx.fill();
         ctx.lineWidth = 2;
@@ -811,42 +1238,170 @@
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = '#fbbf24';
-        ctx.font = '800 26px Inter, sans-serif';
+        ctx.font = compact ? '800 20px Inter, sans-serif' : '800 26px Inter, sans-serif';
         const vipLabel = train.isBirthdayVip
           ? 'VIP  🎂 HAPPY BIRTHDAY'
           : train.vipTag
             ? `VIP  •  ${train.vipTag.toUpperCase()}`
             : 'VIP';
-        ctx.fillText(vipLabel, px + 22, vipY + 37);
+        ctx.fillText(vipLabel, px + 18, vipY + vipH / 2);
 
         ctx.textAlign = 'right';
         ctx.fillStyle = '#ffffff';
-        ctx.font = '800 32px Inter, sans-serif';
-        ctx.fillText(truncateCanvasText(ctx, train.vipName || '— Unassigned —', pw * 0.55), px + pw - 22, vipY + 37);
+        ctx.font = compact ? '800 26px Inter, sans-serif' : '800 32px Inter, sans-serif';
+        ctx.fillText(truncateCanvasText(ctx, train.vipName || '— Unassigned —', pw * 0.48), px + pw - 18, vipY + vipH / 2);
+        ctx.restore();
+      }
+
+      function drawWaitingBirthdaysPanel(ctx, x, y, w, h, waitingList) {
+        ctx.save();
+        drawRoundedRect(ctx, x, y, w, h, 24);
+        ctx.fillStyle = '#0f172a';
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.55)';
+        ctx.stroke();
+        ctx.clip();
+
+        // Warm gold header glow
+        const headerH = 112;
+        const hGrad = ctx.createLinearGradient(x, y, x, y + headerH);
+        hGrad.addColorStop(0, 'rgba(245, 158, 11, 0.26)');
+        hGrad.addColorStop(1, 'rgba(15, 23, 42, 0.0)');
+        ctx.fillStyle = hGrad;
+        ctx.fillRect(x, y, w, headerH);
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = '900 24px Inter, sans-serif';
+        ctx.fillText('🎂 BIRTHDAY VIP', x + w / 2, y + 26);
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '700 16px Inter, sans-serif';
+        ctx.fillText(`NOT YET AWARDED (${waitingList.length})`, x + w / 2, y + 62);
+
+        // Divider
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.25)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x + 20, y + headerH - 8);
+        ctx.lineTo(x + w - 20, y + headerH - 8);
+        ctx.stroke();
+
+        // Dynamic row sizing
+        const listTop = y + headerH + 8;
+        const listBottom = y + h - 20;
+        const availH = listBottom - listTop;
+        const maxCap = 18;
+        const overflowCount = waitingList.length > maxCap ? waitingList.length - (maxCap - 1) : 0;
+        const visibleItems = overflowCount > 0 ? waitingList.slice(0, maxCap - 1) : waitingList;
+        const totalSlots = visibleItems.length + (overflowCount > 0 ? 1 : 0);
+
+        const gap = totalSlots > 12 ? 8 : 12;
+        const rowH = Math.min(96, Math.max(70, Math.floor((availH - gap * Math.max(0, totalSlots - 1)) / Math.max(1, totalSlots))));
+
+        visibleItems.forEach((item, idx) => {
+          const ry = listTop + idx * (rowH + gap);
+          const rx = x + 16;
+          const rw = w - 32;
+
+          drawRoundedRect(ctx, rx, ry, rw, rowH, 14);
+          ctx.fillStyle = '#172033';
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = item.isNextWeek ? 'rgba(245, 158, 11, 0.35)' : 'rgba(16, 185, 129, 0.35)';
+          ctx.stroke();
+
+          // Member Name
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+          ctx.fillStyle = '#ffffff';
+          ctx.font = rowH < 80 ? '800 19px Inter, sans-serif' : '800 22px Inter, sans-serif';
+          ctx.fillText(truncateCanvasText(ctx, item.name, rw - 24), rx + 12, ry + 11);
+
+          // Birthday date + Status badge
+          const subY = ry + rowH - 28;
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '600 15px Inter, sans-serif';
+          ctx.fillText(item.birthday ? `B-day ${item.birthday}` : 'Birthday VIP', rx + 12, subY);
+
+          ctx.textAlign = 'right';
+          ctx.fillStyle = item.isNextWeek ? '#fbbf24' : '#34d399';
+          ctx.font = '800 15px Inter, sans-serif';
+          ctx.fillText(item.status, rx + rw - 12, subY);
+        });
+
+        if (overflowCount > 0) {
+          const ry = listTop + visibleItems.length * (rowH + gap);
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = '800 20px Inter, sans-serif';
+          ctx.fillText(`+${overflowCount} more waiting`, x + w / 2, ry + rowH / 2);
+        }
 
         ctx.restore();
       }
 
-      function truncateCanvasText(ctx, text, maxW) {
-        if (ctx.measureText(text).width <= maxW) return text;
-        let t = text;
-        while (t.length > 1 && ctx.measureText(t + '…').width > maxW) {
-          t = t.slice(0, -1);
+      function renderDayToCanvasDataUrl(dayObj, weekObj, dayIdx, members) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1080;
+        canvas.height = 1920;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#070a12';
+        ctx.fillRect(0, 0, 1080, 1920);
+
+        const dateLabel = formatLongDate(dayObj.date);
+        const t1Time = `${utcTimeToServerCompact(weekObj.train1Utc)} Server Time (approx)`;
+        const t2Time = `${utcTimeToServerCompact(weekObj.train2Utc)} Server Time (approx)`;
+        const waitingBirthdays = getWaitingBirthdayVipsForDay(weekObj, dayIdx, members);
+
+        if (waitingBirthdays.length === 0) {
+          // Full-width Train 1 & Train 2 cards (exclude right-side section completely)
+          drawTrainCard(ctx, 36, 28, 1008, 916, 'TRAIN 1', t1Time, '#6d28d9', '#4c1d95', dateLabel, dayObj.train1, false);
+          drawTrainCard(ctx, 36, 976, 1008, 916, 'TRAIN 2', t2Time, '#059669', '#065f46', dateLabel, dayObj.train2, false);
+        } else {
+          // Full-width top header
+          drawRoundedRect(ctx, 28, 24, 1024, 72, 18);
+          ctx.fillStyle = '#0f172a';
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#1e293b';
+          ctx.stroke();
+
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#fb923c';
+          ctx.font = '900 36px Inter, sans-serif';
+          ctx.fillText(`FoRG TRAIN  •  ${dateLabel}`, 540, 60);
+
+          // Left Column (~736px wide): Train 1 & Train 2
+          drawTrainCard(ctx, 28, 114, 736, 878, 'TRAIN 1', t1Time, '#6d28d9', '#4c1d95', '', dayObj.train1, true);
+          drawTrainCard(ctx, 28, 1014, 736, 878, 'TRAIN 2', t2Time, '#059669', '#065f46', '', dayObj.train2, true);
+
+          // Right Column (~272px wide, 16px gap): Waiting Birthday VIP panel
+          drawWaitingBirthdaysPanel(ctx, 780, 114, 272, 1778, waitingBirthdays);
         }
-        return t + '…';
+
+        return canvas.toDataURL('image/png');
       }
 
       /* =====================================================================
-         6. MAIN APPLICATION CONTROLLER (window.App)
+         6. APPLICATION CONTROLLER (window.App)
          ===================================================================== */
       const App = {
         state: createDefaultState(),
+        settingsDraft: null,
+        templateDraft: null,
+        isTemplateDirty: false,
         isFirebaseLive: false,
         isAdmin: false,
         activeTab: 'schedule',
-        selectedWeekIndex: 0, // 0 = newest published, or 'draft'
+        selectedWeekIndex: 0,
         rosterSearch: '',
         rosterRoleFilter: 'ALL',
+        rosterSort: 'name', // 'name' (A-Z ascending, default) | 'added' (insertion order ascending)
         pendingDeleteMemberId: null,
         rebuildWarning: null,
         generatedImages: [],
@@ -860,6 +1415,7 @@
               !FIREBASE_CONFIG.projectId.startsWith('YOUR_')
             );
             this.loadLocalState();
+            this.syncTemplateDraftFromState();
             this.updateModeBadge();
             this.updateServerClock();
             setInterval(() => this.updateServerClock(), 30000);
@@ -890,6 +1446,12 @@
           } catch (e) {
             this.toast('Failed to save to local storage.', 'error');
           }
+        },
+
+        syncTemplateDraftFromState() {
+          this.settingsDraft = deepClone(this.state.settings);
+          this.templateDraft = deepClone(this.state.template);
+          this.isTemplateDirty = false;
         },
 
         updateModeBadge() {
@@ -940,6 +1502,9 @@
 
         setTab(tab) {
           if (tab !== 'schedule' && !this.isAdmin) return;
+          if (tab === 'template' && !this.isTemplateDirty) {
+            this.syncTemplateDraftFromState();
+          }
           this.activeTab = tab;
           this.renderAll();
         },
@@ -970,9 +1535,7 @@
           setTimeout(() => div.remove(), 3800);
         },
 
-        /* ----- RENDER ORCHESTRATOR ----- */
         renderAll() {
-          // Header button & R4 tabs
           const authBtn = document.getElementById('authToggleBtn');
           if (authBtn) {
             authBtn.textContent = this.isAdmin ? 'Exit R4 Admin Mode' : 'Enter R4 Admin Mode';
@@ -981,17 +1544,9 @@
               : 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all bg-[#0f172a] border-[#1e293b] text-slate-200 hover:border-amber-500/50 hover:text-amber-300';
           }
 
-          document.querySelectorAll('.r4-only').forEach(el => {
-            el.classList.toggle('hidden', !this.isAdmin);
-          });
-
-          document.querySelectorAll('.nav-tab').forEach(btn => {
-            btn.classList.toggle('tab-active', btn.dataset.tab === this.activeTab);
-          });
-
-          document.querySelectorAll('.tab-view').forEach(sec => {
-            sec.classList.toggle('hidden', sec.id !== `view-${this.activeTab}`);
-          });
+          document.querySelectorAll('.r4-only').forEach(el => el.classList.toggle('hidden', !this.isAdmin));
+          document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.toggle('tab-active', btn.dataset.tab === this.activeTab));
+          document.querySelectorAll('.tab-view').forEach(sec => sec.classList.toggle('hidden', sec.id !== `view-${this.activeTab}`));
 
           this.renderBanners();
           if (this.activeTab === 'schedule') this.renderScheduleView();
@@ -1005,7 +1560,6 @@
           if (!box) return;
           let html = '';
 
-          // Rebuild warning banner
           if (this.rebuildWarning) {
             html += `
               <div class="p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-between gap-3 text-xs text-amber-200">
@@ -1014,7 +1568,6 @@
               </div>`;
           }
 
-          // List Creation Day reminder for R4s
           if (this.isAdmin) {
             const todayIso = getServerTodayIso();
             const isLcdToday = getDayOfWeekFromIso(todayIso) === this.state.settings.listCreationDay;
@@ -1039,7 +1592,7 @@
         },
 
         /* ===================================================================
-           7. SCHEDULE TAB (Week Selector, Draft Editor, Published View)
+           7. SCHEDULE TAB (Top-Level Unique Reason Pickers, Draft & History)
            =================================================================== */
         renderScheduleView() {
           const el = document.getElementById('view-schedule');
@@ -1050,12 +1603,10 @@
           const nextRange = formatWeekRange(nextStart);
           const hasDraft = Boolean(this.state.draftWeek);
 
-          // Top Action Bar
           let topBar = `
             <div class="flex flex-wrap items-center justify-between gap-3 bg-[#0f172a] border border-[#1e293b] rounded-2xl p-4">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-400 mr-1">Weeks:</span>
-          `;
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400 mr-1">Weeks:</span>`;
 
           if (hasDraft && this.isAdmin) {
             const active = this.selectedWeekIndex === 'draft';
@@ -1108,11 +1659,16 @@
               <button onclick="window.App.openWeekImagesModal(${this.selectedWeekIndex})" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-purple-600/25 border border-purple-500/40 text-purple-200 hover:bg-purple-600/40">
                 Daily Images (7 PNGs)
               </button>`;
+          } else if (this.selectedWeekIndex === 'draft' && hasDraft && this.isAdmin) {
+            topBar += `
+              <button onclick="window.App.openWeekImagesModal('draft')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-purple-600/25 border border-purple-500/40 text-purple-200 hover:bg-purple-600/40">
+                Preview Draft Images (7 PNGs)
+              </button>`;
           }
 
           topBar += `</div></div>`;
 
-          // Determine which week to display
+          // Pick active week object
           let weekObj = null;
           let isDraftView = false;
           if (this.selectedWeekIndex === 'draft' && this.state.draftWeek && this.isAdmin) {
@@ -1138,10 +1694,45 @@
             return;
           }
 
-          // Render 7 Days
-          const activeMembers = this.state.members.filter(m => m.active);
-          let daysHtml = `<div class="grid grid-cols-1 gap-4">`;
+          // Top-Level Weekly Unique Reason Assignments Card (shown when editing Draft)
+          let topLevelCard = '';
+          if (isDraftView) {
+            const uniqueSlots = getUniqueReasonSlotsInOrder(this.state.template, this.state.settings.listCreationDay);
+            const sortedMembers = getAlphabeticalPool(this.state.members, null);
+            const currentAssignments = weekObj.reasonAssignments || {};
 
+            if (uniqueSlots.length > 0) {
+              const fieldsHtml = uniqueSlots.map(u => {
+                const selectedId = currentAssignments[u.key] || '';
+                const opts = `<option value="">— Select Member —</option>` + sortedMembers.map(m =>
+                  `<option value="${m.id}" ${m.id === selectedId ? 'selected' : ''}>${this.escapeHtml(m.name)} (${m.role})</option>`
+                ).join('');
+                return `
+                  <div class="p-3 rounded-xl bg-[#0b0f19] border border-[#1e293b] space-y-1.5">
+                    <label class="block text-xs font-bold ${u.slotType === 'conductor' ? 'text-purple-300' : 'text-amber-300'}">${this.escapeHtml(u.label)}</label>
+                    <select onchange="window.App.updateDraftReasonAssignment('${u.key}', this.value)" class="w-full px-2.5 py-2 rounded-lg bg-[#0f172a] border border-[#334155] text-xs font-semibold text-white focus:outline-none focus:border-amber-500">
+                      ${opts}
+                    </select>
+                  </div>`;
+              }).join('');
+
+              topLevelCard = `
+                <div class="bg-[#0f172a] border border-amber-500/40 rounded-2xl p-4 space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 class="text-sm font-extrabold text-amber-400">Weekly Unique Reason Assignments</h2>
+                      <p class="text-xs text-slate-400">Train-level conflict shifting: clashes on Train 1 shift to Train 2 the same day, or the next day's Train 1.</p>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    ${fieldsHtml}
+                  </div>
+                </div>`;
+            }
+          }
+
+          // 7-Day Grid
+          let daysHtml = `<div class="grid grid-cols-1 gap-4">`;
           weekObj.days.forEach((day, dIdx) => {
             const isToday = day.date === todayIso;
             daysHtml += `
@@ -1155,49 +1746,33 @@
                   ${!isDraftView ? `<button onclick="window.App.openSingleDayImage(${this.selectedWeekIndex}, ${dIdx})" class="text-xs font-semibold text-slate-300 hover:text-amber-300 px-2.5 py-1 rounded-lg bg-[#0f172a] border border-[#1e293b]">PNG Image</button>` : ''}
                 </div>
                 <div class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-[#1e293b]">
-                  ${this.renderTrainBlock(day.train1, 'Train 1', utcTimeToServerCompact(weekObj.train1Utc), 'purple', isDraftView, dIdx, 'train1', activeMembers)}
-                  ${this.renderTrainBlock(day.train2, 'Train 2', utcTimeToServerCompact(weekObj.train2Utc), 'emerald', isDraftView, dIdx, 'train2', activeMembers)}
+                  ${this.renderTrainBlock(day.train1, 'Train 1', utcTimeToServerCompact(weekObj.train1Utc), 'purple')}
+                  ${this.renderTrainBlock(day.train2, 'Train 2', utcTimeToServerCompact(weekObj.train2Utc), 'emerald')}
                 </div>
               </div>`;
           });
-
           daysHtml += `</div>`;
-          el.innerHTML = topBar + daysHtml;
+
+          el.innerHTML = topBar + topLevelCard + daysHtml;
         },
 
-        renderTrainBlock(train, label, timeStr, color, isDraft, dayIdx, trainKey, activeMembers) {
+        renderTrainBlock(train, label, timeStr, color) {
           const accentText = color === 'purple' ? 'text-purple-400' : 'text-emerald-400';
           const accentBar = color === 'purple' ? 'bg-purple-600' : 'bg-emerald-600';
 
-          const renderSlotControl = (roleType, currentId, currentName, tag, isBday) => {
-            const badge = isBday
-              ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-300 border border-amber-500/40">🎂 ${BIRTHDAY_REASON}</span>`
-              : tag
-                ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">${this.escapeHtml(tag)}</span>`
-                : '';
+          const condBadge = train.conductorTag
+            ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">${this.escapeHtml(train.conductorTag)}</span>`
+            : `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">${train.conductorSlot && train.conductorSlot.role ? train.conductorSlot.role : ''}</span>`;
 
-            if (!isDraft) {
-              return `
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-sm font-bold text-white truncate">${this.escapeHtml(currentName || '— Unassigned —')}</span>
-                  ${badge}
-                </div>`;
-            }
-
-            let opts = `<option value="">— Unassigned —</option>`;
-            activeMembers.forEach(m => {
-              const sel = m.id === currentId ? 'selected' : '';
-              opts += `<option value="${m.id}" ${sel}>${this.escapeHtml(m.name)} (${m.role})</option>`;
-            });
-
-            return `
-              <div class="flex items-center gap-2">
-                <select onchange="window.App.updateDraftSlot(${dayIdx}, '${trainKey}', '${roleType}', this.value)" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-[#0b0f19] border border-[#334155] text-xs font-semibold text-white focus:outline-none focus:border-amber-500">
-                  ${opts}
-                </select>
-                ${badge}
-              </div>`;
-          };
+          const vipBadge = train.isBirthdayVip
+            ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-300 border border-amber-500/40">🎂 ${BIRTHDAY_REASON}</span>`
+            : train.vipTag
+              ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">${this.escapeHtml(train.vipTag)}</span>`
+              : `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">${train.vipSlot && train.vipSlot.role ? train.vipSlot.role : ''}</span>`;
+          const shiftedTrainLabel = train.vipShiftedFromTrain === 'train1' ? ' T1' : (train.vipShiftedFromTrain === 'train2' ? ' T2' : '');
+          const shiftedBadge = train.vipShiftedFrom
+            ? `<div class="text-[10px] font-medium text-indigo-300 mt-1">Shifted from ${DAY_SHORT[getDayOfWeekFromIso(train.vipShiftedFrom)]}${shiftedTrainLabel} — Conductor conflict</div>`
+            : '';
 
           const passengers = train.passengerNames || [];
           const pHtml = passengers.length
@@ -1217,11 +1792,18 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div class="p-2.5 rounded-xl bg-[#0b0f19] border border-[#1e293b] space-y-1">
                   <div class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Conductor</div>
-                  ${renderSlotControl('conductor', train.conductorId, train.conductorName, train.conductorTag, false)}
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-sm font-bold text-white truncate">${this.escapeHtml(train.conductorName || '— Unassigned —')}</span>
+                    ${condBadge}
+                  </div>
                 </div>
                 <div class="p-2.5 rounded-xl bg-[#0b0f19] border border-amber-500/30 space-y-1">
                   <div class="text-[10px] font-bold uppercase tracking-wider text-amber-400">VIP</div>
-                  ${renderSlotControl('vip', train.vipId, train.vipName, train.vipTag, train.isBirthdayVip)}
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-sm font-bold text-white truncate">${this.escapeHtml(train.vipName || '— Unassigned —')}</span>
+                    ${vipBadge}
+                  </div>
+                  ${shiftedBadge}
                 </div>
               </div>
 
@@ -1245,46 +1827,57 @@
             return;
           }
           const startIso = getNextUpcomingCycleStartIso(this.state);
-          this.state.draftWeek = generateWeekObject(this.state, startIso, this.state.rotations, null);
+          const startState = {
+            pointers: { ...this.state.rotationPointers },
+            deferredVips: deepClone(this.state.deferredVips),
+            deferredPassengers: deepClone(this.state.deferredPassengers)
+          };
+          this.state.draftWeek = generateWeekSchedule(this.state, startIso, startState, {});
           this.selectedWeekIndex = 'draft';
           this.saveState();
-          this.toast(`Draft generated for ${formatWeekRange(startIso)}.`, 'success');
+          this.toast(`Draft generated for ${formatWeekRange(startIso)}. Assign unique reasons at the top if needed.`, 'success');
           this.renderAll();
         },
 
-        updateDraftSlot(dayIdx, trainKey, roleType, memberId) {
+        updateDraftReasonAssignment(reasonKey, memberId) {
           if (!this.state.draftWeek) return;
-          const train = this.state.draftWeek.days[dayIdx][trainKey];
-          const member = this.state.members.find(m => m.id === memberId) || null;
+          const nextAssignments = { ...(this.state.draftWeek.reasonAssignments || {}) };
+          if (memberId) nextAssignments[reasonKey] = memberId;
+          else delete nextAssignments[reasonKey];
 
-          // Prevent same member as both Conductor and VIP on same train
-          if (roleType === 'conductor') {
-            if (member && train.vipId === member.id) {
-              this.toast(`${member.name} is already VIP on this train. Cleared VIP slot to prevent duplicate.`, 'warning');
-              train.vipId = null;
-              train.vipName = '';
-            }
-            train.conductorId = member ? member.id : null;
-            train.conductorName = member ? member.name : '';
-          } else {
-            if (member && train.conductorId === member.id) {
-              this.toast(`${member.name} is already Conductor on this train. Cleared Conductor slot to prevent duplicate.`, 'warning');
-              train.conductorId = null;
-              train.conductorName = '';
-            }
-            train.vipId = member ? member.id : null;
-            train.vipName = member ? member.name : '';
-          }
-
+          const baseStart = this.state.draftWeek.weekStartState || {
+            pointers: { ...this.state.rotationPointers },
+            deferredVips: deepClone(this.state.deferredVips),
+            deferredPassengers: deepClone(this.state.deferredPassengers)
+          };
+          this.state.draftWeek = generateWeekSchedule(this.state, this.state.draftWeek.startDate, baseStart, nextAssignments);
           this.saveState();
           this.renderScheduleView();
+        },
+
+        rebuildDraftFromCurrentPointers() {
+          if (!this.state.draftWeek) return;
+          const startState = {
+            pointers: { ...this.state.rotationPointers },
+            deferredVips: deepClone(this.state.deferredVips),
+            deferredPassengers: deepClone(this.state.deferredPassengers)
+          };
+          this.state.draftWeek = generateWeekSchedule(
+            this.state,
+            this.state.draftWeek.startDate,
+            startState,
+            this.state.draftWeek.reasonAssignments || {}
+          );
+          this.saveState();
+          this.toast('Active draft rebuilt from updated rotation pointers.', 'success');
+          this.renderAll();
         },
 
         publishDraft() {
           if (!this.state.draftWeek) return;
           const published = this.state.draftWeek;
 
-          // Mark birthday awards on members
+          // Mark birthday awards
           published.days.forEach(d => {
             [d.train1, d.train2].forEach(t => {
               if (t.isBirthdayVip && t.vipId && t.birthdayAwardedYear) {
@@ -1294,12 +1887,13 @@
             });
           });
 
-          // Commit rotation pointers
-          if (published.endRotations) {
-            this.state.rotations = { ...published.endRotations };
+          // Commit endState pointers and deferred queues
+          if (published.endState) {
+            this.state.rotationPointers = { ...published.endState.pointers };
+            this.state.deferredVips = deepClone(published.endState.deferredVips || []);
+            this.state.deferredPassengers = deepClone(published.endState.deferredPassengers || []);
           }
 
-          // Insert newest-first, keep max 4 weeks
           this.state.publishedWeeks = [
             published,
             ...this.state.publishedWeeks.filter(w => w.startDate !== published.startDate)
@@ -1322,60 +1916,87 @@
         },
 
         /* ===================================================================
-           8. DAILY IMAGE GENERATOR MODAL ACTIONS
+           8. DAILY TRAIN IMAGES MODAL (1080x1920 PNG)
            =================================================================== */
-        openWeekImagesModal(weekIdx) {
-          const week = this.state.publishedWeeks[weekIdx];
-          if (!week) return;
-          this.generatedImages = week.days.map(day => ({
-            date: day.date,
-            label: formatLongDate(day.date),
-            filename: `FoRG_Train_${day.date}.png`,
-            dataUrl: renderDayToCanvasDataUrl(day, week)
+        openWeekImagesModal(weekRef) {
+          const weekObj = weekRef === 'draft'
+            ? this.state.draftWeek
+            : this.state.publishedWeeks[weekRef];
+          if (!weekObj || !Array.isArray(weekObj.days)) return;
+
+          this.generatedImages = weekObj.days.map((dayObj, dIdx) => ({
+            date: dayObj.date,
+            label: formatLongDate(dayObj.date),
+            filename: `FoRG_Train_${dayObj.date}.png`,
+            dataUrl: renderDayToCanvasDataUrl(dayObj, weekObj, dIdx, this.state.members)
           }));
-          this.showImagesModal(`Daily Train Images (${formatWeekRange(week.startDate)})`, true);
-        },
 
-        openSingleDayImage(weekIdx, dayIdx) {
-          const week = this.state.publishedWeeks[weekIdx];
-          if (!week || !week.days[dayIdx]) return;
-          const day = week.days[dayIdx];
-          this.generatedImages = [{
-            date: day.date,
-            label: formatLongDate(day.date),
-            filename: `FoRG_Train_${day.date}.png`,
-            dataUrl: renderDayToCanvasDataUrl(day, week)
-          }];
-          this.showImagesModal(`Train Image — ${formatLongDate(day.date)}`, false);
-        },
+          const titleEl = document.getElementById('imagesModalTitle');
+          if (titleEl) {
+            titleEl.textContent = `Daily Train Images — ${formatWeekRange(weekObj.startDate)} (1080×1920)`;
+          }
+          const dlAllBtn = document.getElementById('downloadAllImagesBtn');
+          if (dlAllBtn) dlAllBtn.classList.remove('hidden');
 
-        showImagesModal(title, showDownloadAll) {
-          document.getElementById('imagesModalTitle').textContent = title;
-          document.getElementById('downloadAllImagesBtn').classList.toggle('hidden', !showDownloadAll);
-          const grid = document.getElementById('imagesGrid');
-          grid.innerHTML = this.generatedImages.map((img, i) => `
-            <div class="bg-[#0b0f19] border border-[#1e293b] rounded-xl p-3 flex flex-col gap-2.5">
-              <div class="text-xs font-bold text-amber-400 text-center">${this.escapeHtml(img.label)}</div>
-              <img src="${img.dataUrl}" alt="${this.escapeHtml(img.label)}" onclick="window.App.openZoom(${i})" class="w-full aspect-[9/16] object-contain rounded-lg border border-[#1e293b] cursor-zoom-in hover:border-amber-500/50 transition-colors" />
-              <div class="grid grid-cols-3 gap-1.5">
-                <button onclick="window.App.downloadImage(${i})" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950">Download</button>
-                <button onclick="window.App.copyImage(${i})" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-[#0f172a] border border-[#1e293b] text-slate-200 hover:text-white">Copy</button>
-                <button onclick="window.App.openZoom(${i})" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-[#0f172a] border border-[#1e293b] text-slate-200 hover:text-white">Zoom</button>
-              </div>
-            </div>
-          `).join('');
+          this.renderImagesGrid();
           this.openModal('imagesModal');
         },
 
-        openZoom(idx) {
+        openSingleDayImage(weekRef, dayIdx) {
+          const weekObj = weekRef === 'draft'
+            ? this.state.draftWeek
+            : this.state.publishedWeeks[weekRef];
+          if (!weekObj || !weekObj.days || !weekObj.days[dayIdx]) return;
+
+          const dayObj = weekObj.days[dayIdx];
+          this.generatedImages = [{
+            date: dayObj.date,
+            label: formatLongDate(dayObj.date),
+            filename: `FoRG_Train_${dayObj.date}.png`,
+            dataUrl: renderDayToCanvasDataUrl(dayObj, weekObj, dayIdx, this.state.members)
+          }];
+
+          const titleEl = document.getElementById('imagesModalTitle');
+          if (titleEl) {
+            titleEl.textContent = `Train Image — ${formatLongDate(dayObj.date)} (1080×1920)`;
+          }
+          const dlAllBtn = document.getElementById('downloadAllImagesBtn');
+          if (dlAllBtn) dlAllBtn.classList.add('hidden');
+
+          this.renderImagesGrid();
+          this.openModal('imagesModal');
+        },
+
+        renderImagesGrid() {
+          const grid = document.getElementById('imagesGrid');
+          if (!grid) return;
+          grid.innerHTML = this.generatedImages.map((img, idx) => `
+            <div class="bg-[#0b0f19] border border-[#1e293b] rounded-xl overflow-hidden flex flex-col">
+              <div class="px-3 py-2 border-b border-[#1e293b] flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-amber-300 truncate">${this.escapeHtml(img.label)}</span>
+                <button type="button" onclick="window.App.zoomGeneratedImage(${idx})" class="text-[11px] font-semibold text-slate-300 hover:text-white px-2 py-0.5 rounded bg-[#0f172a] border border-[#334155]">Zoom</button>
+              </div>
+              <div class="p-2 flex justify-center bg-[#070a12]">
+                <img src="${img.dataUrl}" alt="${this.escapeAttr(img.label)}" onclick="window.App.zoomGeneratedImage(${idx})" class="w-full max-w-[240px] h-auto rounded-lg cursor-zoom-in border border-[#1e293b]" />
+              </div>
+              <div class="p-2.5 border-t border-[#1e293b] grid grid-cols-2 gap-2">
+                <button type="button" onclick="window.App.copyGeneratedImage(${idx})" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[#0f172a] border border-[#334155] text-slate-200 hover:border-amber-500/50">Copy Image</button>
+                <button type="button" onclick="window.App.downloadGeneratedImage(${idx})" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-amber-500 hover:bg-amber-400 text-slate-950">Download PNG</button>
+              </div>
+            </div>`).join('');
+        },
+
+        zoomGeneratedImage(idx) {
           const img = this.generatedImages[idx];
           if (!img) return;
-          document.getElementById('zoomTitle').textContent = img.label;
-          document.getElementById('zoomImg').src = img.dataUrl;
+          const zoomImg = document.getElementById('zoomImg');
+          const zoomTitle = document.getElementById('zoomTitle');
+          if (zoomImg) zoomImg.src = img.dataUrl;
+          if (zoomTitle) zoomTitle.textContent = `${img.label} (1080×1920)`;
           this.openModal('zoomModal');
         },
 
-        downloadImage(idx) {
+        downloadGeneratedImage(idx) {
           const img = this.generatedImages[idx];
           if (!img) return;
           const a = document.createElement('a');
@@ -1387,27 +2008,30 @@
         },
 
         downloadAllGeneratedImages() {
-          this.generatedImages.forEach((_, idx) => {
-            setTimeout(() => this.downloadImage(idx), idx * 220);
+          this.generatedImages.forEach((img, i) => {
+            setTimeout(() => this.downloadGeneratedImage(i), i * 180);
           });
           this.toast(`Downloading ${this.generatedImages.length} PNG images...`, 'success');
         },
 
-        async copyImage(idx) {
+        async copyGeneratedImage(idx) {
           const img = this.generatedImages[idx];
           if (!img) return;
           try {
+            if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
+              throw new Error('Clipboard image copy not supported in this browser.');
+            }
             const res = await fetch(img.dataUrl);
             const blob = await res.blob();
             await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-            this.toast(`Copied ${img.label} image to clipboard.`, 'success');
-          } catch (e) {
-            this.toast('Clipboard image copy blocked by browser; use Download PNG instead.', 'warning');
+            this.toast(`Copied ${img.label} PNG to clipboard.`, 'success');
+          } catch (err) {
+            this.toast('Copy Image not supported here — use Download PNG instead.', 'warning');
           }
         },
 
         /* ===================================================================
-           9. ROSTER TAB (Add, Search/Filter, Inline Edit, Delete & Rebuild)
+           9. MEMBERS TAB (R4/R3 ONLY, Order Added / A-Z Sort, Delete Rebuild)
            =================================================================== */
         renderRosterView() {
           const el = document.getElementById('view-roster');
@@ -1417,14 +2041,24 @@
           const r4Count = this.state.members.filter(m => m.role === 'R4').length;
           const activeCount = this.state.members.filter(m => m.active).length;
 
-          const filtered = this.state.members.filter(m => {
+          // Attach 1-based insertion index before filtering/sorting so queue order is always visible
+          const indexed = this.state.members.map((m, idx) => ({ member: m, addedIdx: idx + 1 }));
+
+          const filtered = indexed.filter(({ member: m }) => {
             const matchesSearch = !this.rosterSearch || m.name.toLowerCase().includes(this.rosterSearch.toLowerCase());
             const matchesRole = this.rosterRoleFilter === 'ALL' || m.role === this.rosterRoleFilter;
             return matchesSearch && matchesRole;
           });
 
-          let rows = filtered.map(m => `
+          if (this.rosterSort === 'name') {
+            filtered.sort((a, b) => a.member.name.localeCompare(b.member.name, undefined, { sensitivity: 'base' }));
+          }
+
+          let rows = filtered.map(({ member: m, addedIdx }) => `
             <tr class="border-t border-[#1e293b] hover:bg-slate-800/30">
+              <td class="px-3 py-2 w-14">
+                <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#0b0f19] border border-[#1e293b] text-slate-400">#${addedIdx}</span>
+              </td>
               <td class="px-3 py-2">
                 <input type="text" value="${this.escapeAttr(m.name)}" onchange="window.App.updateMemberField('${m.id}', 'name', this.value)" class="w-full min-w-[140px] px-2.5 py-1.5 rounded-lg bg-[#0b0f19] border border-[#1e293b] text-xs font-semibold text-white focus:outline-none focus:border-amber-500" />
               </td>
@@ -1443,20 +2077,17 @@
               <td class="px-3 py-2 text-right">
                 <button onclick="window.App.promptDeleteMember('${m.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-red-950/60 border border-red-900/60 text-red-300 hover:bg-red-900/60">Delete</button>
               </td>
-            </tr>
-          `).join('');
+            </tr>`).join('');
 
           if (!rows) {
-            rows = `<tr><td colspan="5" class="px-4 py-8 text-center text-xs text-slate-500">No members match your filter. Add a member above or load the 99-member sample roster in Admin &amp; Setup.</td></tr>`;
+            rows = `<tr><td colspan="6" class="px-4 py-8 text-center text-xs text-slate-500">No members match your filter. Add a member above or load the 99-member sample roster in Admin &amp; Setup.</td></tr>`;
           }
 
           el.innerHTML = `
             <div class="bg-[#0f172a] border border-[#1e293b] rounded-2xl p-4 space-y-4">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 class="text-base font-bold text-white">Alliance Roster</h2>
-                  <p class="text-xs text-slate-400">${total} total members &bull; ${r4Count} R4 &bull; ${activeCount} active (ID-based rename-safe rotations)</p>
-                </div>
+              <div>
+                <h2 class="text-base font-bold text-white">Alliance Members</h2>
+                <p class="text-xs text-slate-400">${total} total members &bull; ${r4Count} R4 &bull; ${activeCount} active &bull; Rotations follow <strong>Order Added (#)</strong></p>
               </div>
 
               <form onsubmit="window.App.addMember(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-1">
@@ -1476,12 +2107,20 @@
                   <option value="R4" ${this.rosterRoleFilter === 'R4' ? 'selected' : ''}>R4 Only</option>
                   <option value="R3" ${this.rosterRoleFilter === 'R3' ? 'selected' : ''}>R3 Only</option>
                 </select>
+                <div class="inline-flex items-center gap-2">
+                  <label for="rosterSortSelect" class="text-xs font-semibold text-slate-400 whitespace-nowrap">Sort by</label>
+                  <select id="rosterSortSelect" onchange="window.App.setRosterSort(this.value)" class="px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-xs font-semibold text-white">
+                    <option value="name" ${this.rosterSort === 'name' ? 'selected' : ''}>Name</option>
+                    <option value="added" ${this.rosterSort === 'added' ? 'selected' : ''}>Added</option>
+                  </select>
+                </div>
               </div>
 
               <div class="overflow-x-auto rounded-xl border border-[#1e293b]">
                 <table class="w-full text-left border-collapse">
                   <thead class="bg-[#0b0f19] text-[11px] uppercase tracking-wider text-slate-400">
                     <tr>
+                      <th class="px-3 py-2.5">#</th>
                       <th class="px-3 py-2.5">Name</th>
                       <th class="px-3 py-2.5">Role</th>
                       <th class="px-3 py-2.5">Birthday</th>
@@ -1495,38 +2134,30 @@
             </div>`;
         },
 
-        setRosterSearch(val) {
-          this.rosterSearch = val;
-          this.renderRosterView();
-        },
-
-        setRosterRoleFilter(val) {
-          this.rosterRoleFilter = val;
-          this.renderRosterView();
-        },
+        setRosterSearch(val) { this.rosterSearch = val; this.renderRosterView(); },
+        setRosterRoleFilter(val) { this.rosterRoleFilter = val; this.renderRosterView(); },
+        setRosterSort(mode) { this.rosterSort = mode === 'added' ? 'added' : 'name'; this.renderRosterView(); },
 
         addMember(event) {
           event.preventDefault();
-          const nameEl = document.getElementById('newMemberName');
-          const roleEl = document.getElementById('newMemberRole');
-          const bdayEl = document.getElementById('newMemberBday');
-          const name = (nameEl.value || '').trim();
-          const bday = (bdayEl.value || '').trim();
+          const name = (document.getElementById('newMemberName').value || '').trim();
+          const role = sanitizeRole(document.getElementById('newMemberRole').value, 'R3');
+          const bday = (document.getElementById('newMemberBday').value || '').trim();
           if (!name) return;
           if (bday && !/^\d{2}-\d{2}$/.test(bday)) {
-            this.toast('Birthday must be in MM-DD format (e.g. 12-29).', 'error');
+            this.toast('Birthday must be MM-DD (e.g. 12-29).', 'error');
             return;
           }
           this.state.members.push({
             id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
             name,
-            role: roleEl.value === 'R4' ? 'R4' : 'R3',
+            role,
             birthday: bday,
             active: true,
             lastBirthdayAwardedYear: null
           });
           this.saveState();
-          this.toast(`Added ${name}.`, 'success');
+          this.toast(`Added ${name} (${role}).`, 'success');
           this.renderRosterView();
         },
 
@@ -1538,7 +2169,7 @@
             this.renderRosterView();
             return;
           }
-          m[field] = typeof value === 'string' ? value.trim() : value;
+          m[field] = field === 'role' ? sanitizeRole(value, 'R3') : (typeof value === 'string' ? value.trim() : value);
           this.saveState();
           this.toast('Member updated.', 'info');
         },
@@ -1557,67 +2188,74 @@
           const m = this.state.members.find(x => x.id === id);
           const deletedName = m ? m.name : 'Member';
 
-          // Advance any rotation pointers currently on this member
-          const advancePointer = (ptrKey, roleFilter) => {
-            if (this.state.rotations[ptrKey] === id) {
-              const pool = getEligibleMembers(this.state.members, roleFilter);
+          const advancePtr = (ptrKey, roleFilter) => {
+            if (this.state.rotationPointers[ptrKey] === id) {
+              const pool = getRotationPool(this.state.members, roleFilter);
               const idx = pool.findIndex(x => x.id === id);
               const remaining = pool.filter(x => x.id !== id);
-              this.state.rotations[ptrKey] = remaining.length ? remaining[idx % remaining.length].id : null;
+              this.state.rotationPointers[ptrKey] = remaining.length ? remaining[idx % remaining.length].id : null;
             }
           };
-          advancePointer('conductorR4Id', 'R4');
-          advancePointer('conductorR3Id', 'R3');
-          advancePointer('conductorAnyId', 'ANY');
-          advancePointer('vipR4Id', 'R4');
-          advancePointer('vipR3Id', 'R3');
-          advancePointer('vipAnyId', 'ANY');
-          advancePointer('passengerId', 'ANY');
+          advancePtr('passenger', null);
+          advancePtr('conductorR4', 'R4');
+          advancePtr('conductorR3', 'R3');
+          advancePtr('vipR4', 'R4');
+          advancePtr('vipR3', 'R3');
 
-          // Remove member
+          this.state.deferredVips = this.state.deferredVips.filter(x => x.memberId !== id);
+          this.state.deferredPassengers = this.state.deferredPassengers.filter(x => x.memberId !== id);
           this.state.members = this.state.members.filter(x => x.id !== id);
 
-          // Rebuild today & future days of active published week (if any)
           const todayIso = getServerTodayIso();
-          let clearedManualSlots = 0;
+          let clearedReasonCount = 0;
 
           if (this.state.publishedWeeks.length > 0) {
             const activeWeek = this.state.publishedWeeks[0];
             if (activeWeek.endDate >= todayIso) {
-              const firstRebuildIdx = activeWeek.days.findIndex(d => d.date >= todayIso);
-              if (firstRebuildIdx !== -1) {
-                const startRot = { ...activeWeek.days[firstRebuildIdx].dayStartState };
-                // Clean deleted ID from startRot
-                Object.keys(startRot).forEach(k => { if (startRot[k] === id) startRot[k] = null; });
+              const firstIdx = activeWeek.days.findIndex(d => d.date >= todayIso);
+              if (firstIdx !== -1) {
+                const startState = deepClone(activeWeek.days[firstIdx].dayStartState);
+                Object.keys(startState.pointers).forEach(k => { if (startState.pointers[k] === id) startState.pointers[k] = null; });
+                startState.deferredVips = (startState.deferredVips || []).filter(x => x.memberId !== id);
+                startState.deferredPassengers = (startState.deferredPassengers || []).filter(x => x.memberId !== id);
 
-                const rebuilt = generateWeekObject(this.state, activeWeek.startDate, startRot, activeWeek);
-                for (let i = firstRebuildIdx; i < 7; i++) {
-                  const oldDay = activeWeek.days[i];
-                  ['train1', 'train2'].forEach(tk => {
-                    if (oldDay[tk].conductorSlot.mode === 'reason' && oldDay[tk].conductorId === id) clearedManualSlots++;
-                    if (oldDay[tk].vipSlot.mode === 'reason' && oldDay[tk].vipId === id) clearedManualSlots++;
-                  });
+                const cleanedAssignments = { ...(activeWeek.reasonAssignments || {}) };
+                Object.keys(cleanedAssignments).forEach(k => {
+                  if (cleanedAssignments[k] === id) { delete cleanedAssignments[k]; clearedReasonCount++; }
+                });
+                activeWeek.reasonAssignments = cleanedAssignments;
+
+                const rebuilt = generateWeekSchedule(this.state, activeWeek.startDate, startState, cleanedAssignments);
+                for (let i = firstIdx; i < 7; i++) {
                   activeWeek.days[i] = rebuilt.days[i];
                 }
-                activeWeek.endRotations = rebuilt.endRotations;
-                this.state.rotations = { ...rebuilt.endRotations };
+                activeWeek.endState = rebuilt.endState;
+                this.state.rotationPointers = { ...rebuilt.endState.pointers };
+                this.state.deferredVips = deepClone(rebuilt.endState.deferredVips);
+                this.state.deferredPassengers = deepClone(rebuilt.endState.deferredPassengers);
               }
             }
           }
 
-          // Rebuild active draft if present
           if (this.state.draftWeek) {
-            this.state.draftWeek = generateWeekObject(this.state, this.state.draftWeek.startDate, this.state.rotations, this.state.draftWeek);
+            const draftAssignments = { ...(this.state.draftWeek.reasonAssignments || {}) };
+            Object.keys(draftAssignments).forEach(k => {
+              if (draftAssignments[k] === id) { delete draftAssignments[k]; clearedReasonCount++; }
+            });
+            const startState = {
+              pointers: { ...this.state.rotationPointers },
+              deferredVips: deepClone(this.state.deferredVips),
+              deferredPassengers: deepClone(this.state.deferredPassengers)
+            };
+            this.state.draftWeek = generateWeekSchedule(this.state, this.state.draftWeek.startDate, startState, draftAssignments);
           }
 
           this.pendingDeleteMemberId = null;
           this.closeModal('deleteMemberModal');
 
-          if (clearedManualSlots > 0) {
-            this.rebuildWarning = `Deleted ${deletedName} and rebuilt upcoming days. ${clearedManualSlots} manual reason slot(s) were cleared and need reassignment.`;
-          } else {
-            this.rebuildWarning = `Deleted ${deletedName} and automatically rebuilt today & future days of the active schedule.`;
-          }
+          this.rebuildWarning = clearedReasonCount > 0
+            ? `Deleted ${deletedName} and rebuilt upcoming days. ${clearedReasonCount} top-level unique reason assignment(s) were cleared and need reassignment.`
+            : `Deleted ${deletedName} and automatically rebuilt today & future days of the active schedule.`;
 
           this.saveState();
           this.toast(`Deleted ${deletedName}.`, 'info');
@@ -1625,25 +2263,106 @@
         },
 
         /* ===================================================================
-           10. TEMPLATE & SETTINGS TAB (Strict Role | Reason Mutual Exclusivity)
+           10. TEMPLATE & SETTINGS TAB (Working Draft, Reassignment, Save,
+               & 5-Queue "Set Next in Line" Migration Tool)
            =================================================================== */
         renderTemplateView() {
           const el = document.getElementById('view-template');
           if (!el) return;
 
-          const lcd = this.state.settings.listCreationDay;
+          if (!this.settingsDraft || !this.templateDraft) this.syncTemplateDraftFromState();
+
+          const lcd = this.settingsDraft.listCreationDay;
           const endDay = (lcd + 6) % 7;
           const orderedDays = Array.from({ length: 7 }, (_, i) => (lcd + i) % 7);
+          const usage = getTemplateReasonUsage(this.templateDraft);
+          const invalidCount = countInvalidTemplateSlots(this.templateDraft);
+          const missingReasons = getMissingRequiredReasons(this.templateDraft);
+          const hasErrors = invalidCount > 0 || missingReasons.length > 0;
+          const canSave = !hasErrors && this.isTemplateDirty;
 
+          // 1. Cycle & Train Time Settings
+          const settingsCard = `
+            <div class="bg-[#0f172a] border border-[#1e293b] rounded-2xl p-5 space-y-4">
+              <h2 class="text-base font-bold text-white">Cycle &amp; Train Time Settings</h2>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="space-y-1.5">
+                  <label class="block text-xs font-semibold text-slate-300">List Creation Day</label>
+                  <select onchange="window.App.updateDraftListCreationDay(this.value)" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-xs font-semibold text-white">
+                    ${DAY_NAMES.map((name, i) => `<option value="${i}" ${lcd === i ? 'selected' : ''}>${name}</option>`).join('')}
+                  </select>
+                  <p class="text-[11px] text-amber-300/90 font-medium">List Creation Day: ${DAY_NAMES[lcd]} &rarr; Generates ${DAY_NAMES[lcd]} &ndash; ${DAY_NAMES[endDay]} (7 days)</p>
+                </div>
+                <div class="space-y-1.5">
+                  <label class="block text-xs font-semibold text-purple-300">Train 1 Time (Your Local Time)</label>
+                  <input type="time" value="${utcTimeToLocalInput(this.settingsDraft.train1Utc)}" onchange="window.App.updateDraftTrainTime('train1Utc', this.value)" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-xs text-white" />
+                  <p class="text-[11px] text-slate-400">Stored UTC: ${this.settingsDraft.train1Utc} &bull; Server (UTC-2): <strong class="text-purple-300">${utcTimeToServerTime(this.settingsDraft.train1Utc)}</strong></p>
+                </div>
+                <div class="space-y-1.5">
+                  <label class="block text-xs font-semibold text-emerald-300">Train 2 Time (Your Local Time)</label>
+                  <input type="time" value="${utcTimeToLocalInput(this.settingsDraft.train2Utc)}" onchange="window.App.updateDraftTrainTime('train2Utc', this.value)" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-xs text-white" />
+                  <p class="text-[11px] text-slate-400">Stored UTC: ${this.settingsDraft.train2Utc} &bull; Server (UTC-2): <strong class="text-emerald-300">${utcTimeToServerTime(this.settingsDraft.train2Utc)}</strong></p>
+                </div>
+              </div>
+            </div>`;
+
+          // 2. Sticky Validation & Save Bar + Unique Reason Assignments Status
+          const renderBadge = (name, info) => info
+            ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-500/15 border border-emerald-500/35 text-emerald-200"><strong class="text-emerald-300">${name}</strong> &rarr; ${info.label}</span>`
+            : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-red-500/15 border border-red-500/45 text-red-300"><strong>${name}</strong> &rarr; Missing (Required)</span>`;
+
+          const errorParts = [];
+          if (invalidCount > 0) errorParts.push(`${invalidCount} unset slot${invalidCount > 1 ? 's' : ''}`);
+          if (missingReasons.length > 0) errorParts.push(`Missing required reasons: ${missingReasons.join(', ')}`);
+
+          const validationBadge = hasErrors
+            ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-red-500/20 border border-red-500/50 text-red-300">Cannot save: ${this.escapeHtml(errorParts.join(' • '))}</span>`
+            : `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 border border-emerald-500/40 text-emerald-300">All 28 slots valid &amp; all 4 unique reasons assigned${this.isTemplateDirty ? ' (unsaved changes)' : ''}</span>`;
+
+          const statusAndSaveBar = `
+            <div class="bg-[#0f172a] border ${hasErrors ? 'border-red-500/50' : 'border-[#1e293b]'} rounded-2xl p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-3">
+                  <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Unique Reason Assignments</span>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-[11px] font-bold text-slate-400">Conductor:</span>
+                    ${renderBadge('DICE', usage.conductor.DICE)}
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-[11px] font-bold text-slate-400">VIP:</span>
+                    ${VIP_REASONS.map(r => renderBadge(r, usage.vip[r])).join('')}
+                  </div>
+                </div>
+              </div>
+              <div class="pt-3 border-t border-[#1e293b] flex flex-wrap items-center justify-between gap-3">
+                ${validationBadge}
+                <div class="flex items-center gap-2">
+                  <button type="button" ${!this.isTemplateDirty ? 'disabled' : ''} onclick="window.App.discardTemplateDraft()" class="px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors ${this.isTemplateDirty ? 'bg-[#0b0f19] border-[#334155] text-slate-200 hover:text-white' : 'bg-[#0b0f19]/50 border-[#1e293b] text-slate-600 cursor-not-allowed'}">
+                    Discard Changes
+                  </button>
+                  <button type="button" ${!canSave ? 'disabled' : ''} onclick="window.App.saveTemplateDraft()" class="px-4 py-2 rounded-xl text-xs font-bold transition-colors ${canSave ? 'bg-amber-500 hover:bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">
+                    Save Template &amp; Settings
+                  </button>
+                </div>
+              </div>
+            </div>`;
+
+          // 3. 7-Day Template Editor (Click to move unique reasons -> previous becomes unset)
           const renderSlotEditor = (dow, trainKey, slotKey, slotObj) => {
-            const s = sanitizeSlot(slotObj, slotKey, 'ANY');
+            const s = sanitizeSlot(slotObj, slotKey, slotKey === 'conductor' ? 'R4' : 'R3', true);
+            const isUnset = s.mode === 'unset';
             const isReason = s.mode === 'reason';
+            const isRole = s.mode === 'role';
 
             let controlHtml = '';
-            if (!isReason) {
+            if (isUnset) {
               controlHtml = `
-                <select onchange="window.App.updateTemplateRole(${dow}, '${trainKey}', '${slotKey}', this.value)" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0b0f19] border border-[#334155] text-xs font-semibold text-white">
-                  <option value="ANY" ${s.role === 'ANY' ? 'selected' : ''}>ANY</option>
+                <div class="px-2.5 py-2 rounded-lg bg-red-950/50 border border-red-500/50 text-[11px] font-bold text-red-300 text-center">
+                  Select Role or Reason
+                </div>`;
+            } else if (isRole) {
+              controlHtml = `
+                <select onchange="window.App.updateDraftSlotRole(${dow}, '${trainKey}', '${slotKey}', this.value)" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0b0f19] border border-[#334155] text-xs font-semibold text-white">
                   <option value="R4" ${s.role === 'R4' ? 'selected' : ''}>R4</option>
                   <option value="R3" ${s.role === 'R3' ? 'selected' : ''}>R3</option>
                 </select>`;
@@ -1651,30 +2370,34 @@
               controlHtml = `
                 <div class="w-full px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/40 text-xs font-bold text-amber-300 flex items-center justify-between">
                   <span>DICE</span>
-                  <span class="text-[10px] font-medium text-amber-400/75">Only Conductor Reason</span>
+                  <span class="text-[10px] font-medium text-amber-400/75">Unique</span>
                 </div>`;
             } else {
               controlHtml = `
-                <select onchange="window.App.updateTemplateReasonSelect(${dow}, '${trainKey}', '${slotKey}', this.value)" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0b0f19] border border-amber-500/40 text-xs font-semibold text-amber-200">
-                  ${VIP_REASONS.map(r => `<option value="${r}" ${s.reason === r ? 'selected' : ''}>${r}</option>`).join('')}
+                <select onchange="window.App.updateDraftSlotReason(${dow}, '${trainKey}', '${slotKey}', this.value)" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0b0f19] border border-amber-500/40 text-xs font-semibold text-amber-200">
+                  ${VIP_REASONS.map(r => {
+                    const usedBy = usage.vip[r];
+                    const movedNote = (usedBy && (usedBy.dow !== dow || usedBy.trainKey !== trainKey)) ? ` (moves from ${usedBy.label})` : '';
+                    return `<option value="${r}" ${s.reason === r ? 'selected' : ''}>${r}${movedNote}</option>`;
+                  }).join('')}
                 </select>`;
             }
 
             return `
-              <div class="p-2.5 rounded-xl bg-[#0b0f19]/70 border border-[#1e293b] space-y-2">
+              <div class="p-2.5 rounded-xl ${isUnset ? 'bg-red-950/20 border-red-500/70' : 'bg-[#0b0f19]/70 border-[#1e293b]'} border space-y-2 transition-colors">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">${slotKey}</span>
+                  <span class="text-[10px] font-bold uppercase tracking-wider ${isUnset ? 'text-red-300' : 'text-slate-400'}">${slotKey}</span>
                   <div class="inline-flex rounded-lg bg-[#0f172a] border border-[#1e293b] p-0.5">
-                    <button type="button" onclick="window.App.setTemplateSlotMode(${dow}, '${trainKey}', '${slotKey}', 'role')" class="px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors ${!isReason ? 'seg-active-role' : 'text-slate-400 hover:text-white'}">Role</button>
-                    <button type="button" onclick="window.App.setTemplateSlotMode(${dow}, '${trainKey}', '${slotKey}', 'reason')" class="px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors ${isReason ? 'seg-active-reason' : 'text-slate-400 hover:text-white'}">Reason</button>
+                    <button type="button" onclick="window.App.setDraftSlotMode(${dow}, '${trainKey}', '${slotKey}', 'role')" class="px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors ${isRole ? 'seg-active-role' : 'text-slate-400 hover:text-white'}">Role</button>
+                    <button type="button" onclick="window.App.setDraftSlotMode(${dow}, '${trainKey}', '${slotKey}', 'reason')" class="px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors ${isReason ? 'seg-active-reason' : 'text-slate-400 hover:text-white'}">Reason</button>
                   </div>
                 </div>
                 ${controlHtml}
               </div>`;
           };
 
-          const rowsHtml = orderedDays.map(dow => {
-            const t = this.state.template[dow];
+          const daysHtml = orderedDays.map(dow => {
+            const t = this.templateDraft[dow];
             return `
               <div class="bg-[#0f172a] border border-[#1e293b] rounded-2xl p-4 space-y-3">
                 <div class="flex items-center justify-between">
@@ -1683,14 +2406,14 @@
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div class="space-y-2">
-                    <div class="text-xs font-bold text-purple-400">Train 1 (${utcTimeToServerTime(this.state.settings.train1Utc)} Server)</div>
+                    <div class="text-xs font-bold text-purple-400">Train 1 (${utcTimeToServerTime(this.settingsDraft.train1Utc)} Server)</div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       ${renderSlotEditor(dow, 'train1', 'conductor', t.train1.conductor)}
                       ${renderSlotEditor(dow, 'train1', 'vip', t.train1.vip)}
                     </div>
                   </div>
                   <div class="space-y-2">
-                    <div class="text-xs font-bold text-emerald-400">Train 2 (${utcTimeToServerTime(this.state.settings.train2Utc)} Server)</div>
+                    <div class="text-xs font-bold text-emerald-400">Train 2 (${utcTimeToServerTime(this.settingsDraft.train2Utc)} Server)</div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       ${renderSlotEditor(dow, 'train2', 'conductor', t.train2.conductor)}
                       ${renderSlotEditor(dow, 'train2', 'vip', t.train2.vip)}
@@ -1700,69 +2423,180 @@
               </div>`;
           }).join('');
 
-          el.innerHTML = `
+          // 4. Rotation Queues — Set Next in Line (5 Queues + Deferred Queues)
+          // Dropdowns are sorted alphabetically (A-Z) while rotation executes in insertion order
+          const poolAll = getAlphabeticalPool(this.state.members, null);
+          const poolR4 = getAlphabeticalPool(this.state.members, 'R4');
+          const poolR3 = getAlphabeticalPool(this.state.members, 'R3');
+
+          const queueDefs = [
+            { key: 'passenger', label: '1. Passenger Queue (All R3 + R4)', pool: poolAll },
+            { key: 'conductorR4', label: '2. Conductor — R4 Queue', pool: poolR4 },
+            { key: 'conductorR3', label: '3. Conductor — R3 Queue', pool: poolR3 },
+            { key: 'vipR4', label: '4. VIP — R4 Queue', pool: poolR4 },
+            { key: 'vipR3', label: '5. VIP — R3 Queue', pool: poolR3 }
+          ];
+
+          const queueFieldsHtml = queueDefs.map(q => {
+            const cur = this.state.rotationPointers[q.key] || '';
+            const opts = `<option value="">— Start of Queue (#1 Added) —</option>` + q.pool.map(m =>
+              `<option value="${m.id}" ${m.id === cur ? 'selected' : ''}>${this.escapeHtml(m.name)} (${m.role})</option>`
+            ).join('');
+            return `
+              <div class="p-3 rounded-xl bg-[#0b0f19] border border-[#1e293b] space-y-1.5">
+                <label class="block text-xs font-bold text-slate-300">${q.label}</label>
+                <select id="ptr_${q.key}" class="w-full px-2.5 py-2 rounded-lg bg-[#0f172a] border border-[#334155] text-xs font-semibold text-white">
+                  ${opts}
+                </select>
+              </div>`;
+          }).join('');
+
+          const defVipList = this.state.deferredVips.map(d => {
+            const m = this.state.members.find(x => x.id === d.memberId);
+            return `${m ? m.name : d.memberId}${d.reason ? ` (${d.reason})` : ''}`;
+          });
+          const defPassList = this.state.deferredPassengers.map(d => {
+            const m = this.state.members.find(x => x.id === d.memberId);
+            return m ? m.name : d.memberId;
+          });
+
+          const migrationCard = `
             <div class="bg-[#0f172a] border border-[#1e293b] rounded-2xl p-5 space-y-4">
-              <h2 class="text-base font-bold text-white">Cycle &amp; Train Time Settings</h2>
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div class="space-y-1.5">
-                  <label class="block text-xs font-semibold text-slate-300">List Creation Day</label>
-                  <select onchange="window.App.updateListCreationDay(this.value)" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-xs font-semibold text-white">
-                    ${DAY_NAMES.map((name, i) => `<option value="${i}" ${lcd === i ? 'selected' : ''}>${name}</option>`).join('')}
-                  </select>
-                  <p class="text-[11px] text-amber-300/90 font-medium">List Creation Day: ${DAY_NAMES[lcd]} &rarr; Generates ${DAY_NAMES[lcd]} &ndash; ${DAY_NAMES[endDay]} (7 days)</p>
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 class="text-base font-bold text-white">Rotation Queues — Set Next in Line</h2>
+                  <p class="text-xs text-slate-400">Migrating from another system? Pick the exact next member in line for each of the 5 insertion-order queues (dropdowns sorted A&ndash;Z).</p>
                 </div>
-                <div class="space-y-1.5">
-                  <label class="block text-xs font-semibold text-purple-300">Train 1 Time (Your Local Time)</label>
-                  <input type="time" value="${utcTimeToLocalInput(this.state.settings.train1Utc)}" onchange="window.App.updateTrainTime('train1Utc', this.value)" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-xs text-white" />
-                  <p class="text-[11px] text-slate-400">Stored UTC: ${this.state.settings.train1Utc} &bull; Server (UTC-2): <strong class="text-purple-300">${utcTimeToServerTime(this.state.settings.train1Utc)}</strong></p>
-                </div>
-                <div class="space-y-1.5">
-                  <label class="block text-xs font-semibold text-emerald-300">Train 2 Time (Your Local Time)</label>
-                  <input type="time" value="${utcTimeToLocalInput(this.state.settings.train2Utc)}" onchange="window.App.updateTrainTime('train2Utc', this.value)" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-xs text-white" />
-                  <p class="text-[11px] text-slate-400">Stored UTC: ${this.state.settings.train2Utc} &bull; Server (UTC-2): <strong class="text-emerald-300">${utcTimeToServerTime(this.state.settings.train2Utc)}</strong></p>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="window.App.saveRotationPointers()" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-500 hover:bg-indigo-400 text-white">
+                    Save Next-in-Line Pointers
+                  </button>
+                  ${this.state.draftWeek ? `<button type="button" onclick="window.App.rebuildDraftFromCurrentPointers()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950">Rebuild Active Draft</button>` : ''}
                 </div>
               </div>
-            </div>
-            <div class="space-y-3">${rowsHtml}</div>`;
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                ${queueFieldsHtml}
+              </div>
+
+              <div class="pt-3 border-t border-[#1e293b] flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div class="space-y-1 text-slate-400">
+                  <div><strong class="text-amber-300">Deferred VIPs (${defVipList.length}):</strong> ${defVipList.length ? this.escapeHtml(defVipList.join(', ')) : 'None'}</div>
+                  <div><strong class="text-indigo-300">Deferred Passengers (${defPassList.length}):</strong> ${defPassList.length ? this.escapeHtml(defPassList.join(', ')) : 'None'}</div>
+                </div>
+                <button type="button" onclick="window.App.clearDeferredQueues()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#0b0f19] border border-[#334155] text-slate-300 hover:text-white">
+                  Clear Deferred Queues
+                </button>
+              </div>
+            </div>`;
+
+          el.innerHTML = settingsCard + statusAndSaveBar + `<div class="space-y-3">${daysHtml}</div>` + migrationCard;
         },
 
-        updateListCreationDay(val) {
-          this.state.settings.listCreationDay = Number(val);
+        updateDraftListCreationDay(val) {
+          this.settingsDraft.listCreationDay = Number(val);
+          this.isTemplateDirty = true;
+          this.renderTemplateView();
+        },
+
+        updateDraftTrainTime(key, localVal) {
+          if (!localVal) return;
+          this.settingsDraft[key] = localInputToUtcTime(localVal);
+          this.isTemplateDirty = true;
+          this.renderTemplateView();
+        },
+
+        setDraftSlotMode(dow, trainKey, slotKey, mode) {
+          const usage = getTemplateReasonUsage(this.templateDraft);
+          if (mode === 'role') {
+            this.templateDraft[dow][trainKey][slotKey] = {
+              mode: 'role',
+              role: slotKey === 'conductor' ? 'R4' : 'R3',
+              reason: ''
+            };
+          } else if (slotKey === 'conductor') {
+            // Move DICE from previous Conductor slot (if any) and mark previous as unset
+            const prev = usage.conductor.DICE;
+            if (prev && (prev.dow !== dow || prev.trainKey !== trainKey)) {
+              this.templateDraft[prev.dow][prev.trainKey].conductor = { mode: 'unset', role: '', reason: '' };
+              this.toast(`Moved Conductor DICE from ${prev.label}. Please select a Role for ${prev.label}.`, 'warning');
+            }
+            this.templateDraft[dow][trainKey].conductor = { mode: 'reason', role: '', reason: 'DICE' };
+          } else {
+            // VIP: pick first unused reason, or move VS if all 3 are used
+            const firstUnused = VIP_REASONS.find(r => !usage.vip[r]);
+            const chosenReason = firstUnused || 'VS';
+            const prev = usage.vip[chosenReason];
+            if (prev && (prev.dow !== dow || prev.trainKey !== trainKey)) {
+              this.templateDraft[prev.dow][prev.trainKey].vip = { mode: 'unset', role: '', reason: '' };
+              this.toast(`Moved VIP ${chosenReason} from ${prev.label}. Please select a Role for ${prev.label}.`, 'warning');
+            }
+            this.templateDraft[dow][trainKey].vip = { mode: 'reason', role: '', reason: chosenReason };
+          }
+          this.isTemplateDirty = true;
+          this.renderTemplateView();
+        },
+
+        updateDraftSlotRole(dow, trainKey, slotKey, role) {
+          this.templateDraft[dow][trainKey][slotKey] = { mode: 'role', role: sanitizeRole(role, 'R3'), reason: '' };
+          this.isTemplateDirty = true;
+          this.renderTemplateView();
+        },
+
+        updateDraftSlotReason(dow, trainKey, slotKey, reason) {
+          if (slotKey !== 'vip' || !VIP_REASONS.includes(reason)) return;
+          const usage = getTemplateReasonUsage(this.templateDraft);
+          const prev = usage.vip[reason];
+          if (prev && (prev.dow !== dow || prev.trainKey !== trainKey)) {
+            this.templateDraft[prev.dow][prev.trainKey].vip = { mode: 'unset', role: '', reason: '' };
+            this.toast(`Moved VIP ${reason} from ${prev.label}. Please select a Role or Reason for ${prev.label}.`, 'warning');
+          }
+          this.templateDraft[dow][trainKey].vip = { mode: 'reason', role: '', reason };
+          this.isTemplateDirty = true;
+          this.renderTemplateView();
+        },
+
+        saveTemplateDraft() {
+          const invalidCount = countInvalidTemplateSlots(this.templateDraft);
+          const missingReasons = getMissingRequiredReasons(this.templateDraft);
+          if (invalidCount > 0 || missingReasons.length > 0) {
+            this.toast('Cannot save: complete all 28 slots and assign all 4 required unique reasons.', 'error');
+            return;
+          }
+          this.state.settings = deepClone(this.settingsDraft);
+          this.state.template = sanitizeTemplate(this.templateDraft, false);
+          this.isTemplateDirty = false;
           this.saveState();
+          this.toast('Template & Settings saved.', 'success');
           this.renderAll();
         },
 
-        updateTrainTime(key, localVal) {
-          if (!localVal) return;
-          this.state.settings[key] = localInputToUtcTime(localVal);
-          this.saveState();
+        discardTemplateDraft() {
+          this.syncTemplateDraftFromState();
+          this.toast('Unsaved template changes discarded.', 'info');
           this.renderTemplateView();
         },
 
-        setTemplateSlotMode(dow, trainKey, slotKey, mode) {
-          if (mode === 'reason') {
-            const defaultReason = slotKey === 'conductor' ? 'DICE' : 'VS';
-            this.state.template[dow][trainKey][slotKey] = sanitizeSlot({ mode: 'reason', reason: defaultReason }, slotKey);
-          } else {
-            this.state.template[dow][trainKey][slotKey] = sanitizeSlot({ mode: 'role', role: 'ANY' }, slotKey);
-          }
+        saveRotationPointers() {
+          ['passenger', 'conductorR4', 'conductorR3', 'vipR4', 'vipR3'].forEach(k => {
+            const sel = document.getElementById(`ptr_${k}`);
+            if (sel) this.state.rotationPointers[k] = sel.value || null;
+          });
           this.saveState();
+          this.toast('Next-in-line rotation pointers saved.', 'success');
           this.renderTemplateView();
         },
 
-        updateTemplateRole(dow, trainKey, slotKey, role) {
-          this.state.template[dow][trainKey][slotKey] = sanitizeSlot({ mode: 'role', role }, slotKey);
+        clearDeferredQueues() {
+          this.state.deferredVips = [];
+          this.state.deferredPassengers = [];
           this.saveState();
-        },
-
-        updateTemplateReasonSelect(dow, trainKey, slotKey, val) {
-          this.state.template[dow][trainKey][slotKey] = sanitizeSlot({ mode: 'reason', reason: val }, slotKey);
-          this.saveState();
+          this.toast('Cleared deferred VIP and Passenger queues.', 'info');
           this.renderTemplateView();
         },
 
         /* ===================================================================
-           11. ADMIN & SETUP TAB (Sample Roster, Backup, GitHub + Firebase Guide)
+           11. ADMIN & SETUP TAB (Sample Roster 99, Backup, GitHub + Firebase)
            =================================================================== */
         renderAdminView() {
           const el = document.getElementById('view-admin');
@@ -1793,7 +2627,6 @@ service cloud.firestore {
 
           el.innerHTML = `
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-              <!-- Tools & Backup -->
               <div class="bg-[#0f172a] border border-[#1e293b] rounded-2xl p-5 space-y-4">
                 <h2 class="text-base font-bold text-white">Testing &amp; Data Management</h2>
                 <div class="flex flex-wrap gap-2.5">
@@ -1814,7 +2647,6 @@ service cloud.firestore {
                 <p class="text-xs text-slate-400">The 99-member sample roster includes 11 R4 officers, 88 R3 members, and 6 birthdays (4 in the upcoming cycle + 2 in the 4-week lookback window).</p>
               </div>
 
-              <!-- Security Note -->
               <div class="bg-[#0f172a] border border-[#1e293b] rounded-2xl p-5 space-y-3">
                 <h2 class="text-base font-bold text-amber-400">GitHub Organization Vanity URL</h2>
                 <p class="text-xs text-slate-300 leading-relaxed">
@@ -1823,7 +2655,6 @@ service cloud.firestore {
               </div>
             </div>
 
-            <!-- Complete Firebase Security Guide -->
             <div class="bg-[#0f172a] border border-[#1e293b] rounded-2xl p-5 space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -1834,14 +2665,12 @@ service cloud.firestore {
                   Copy Firestore Rules
                 </button>
               </div>
-
               <ol class="list-decimal list-inside space-y-2 text-xs text-slate-300 leading-relaxed">
                 <li><strong>Create Firebase Project (Free Spark Plan):</strong> Register a Web App and paste <code class="text-amber-300">FIREBASE_CONFIG</code> into <code class="text-amber-300">train-schedule.html</code>.</li>
                 <li><strong>Configure Authentication:</strong> Enable <strong>Email/Password</strong>, turn on <strong>Email enumeration protection</strong>, add your GitHub Pages domain under <strong>Authorized domains</strong>, and add each R4 under <strong>Users</strong>.</li>
                 <li><strong>Lock Down Firestore Rules (Server-Side):</strong> Paste the rules below into <strong>Firestore Database &rarr; Rules</strong> in the Firebase Console and click <strong>Publish</strong>.</li>
                 <li><strong>Restrict Browser API Key:</strong> In <strong>Google Cloud Console &rarr; APIs &amp; Services &rarr; Credentials</strong>, restrict your Firebase Browser API key to your GitHub Pages website (<code class="text-amber-300">https://&lt;org&gt;.github.io/*</code>).</li>
               </ol>
-
               <pre id="firestoreRulesCode" class="p-4 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-xs text-emerald-300 overflow-x-auto font-mono">${this.escapeHtml(firestoreRules)}</pre>
             </div>`;
         },
@@ -1861,31 +2690,38 @@ service cloud.firestore {
         loadSampleRoster99() {
           const upcomingStart = getNextUpcomingCycleStartIso(this.state);
           const mmdd = (iso) => iso.slice(5);
+          // 15 birthdays across the upcoming 7-day cycle (heavy on early days so birthday VIPs spill over & wait)
+          const bdayOffsets = [0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6];
 
-          const bdayOffsets = [0, 2, 4, 6, -10, -20]; // 4 in upcoming week, 2 in 4-week lookback
-          const prefixes = ['Iron', 'Shadow', 'Viper', 'Frost', 'Blaze', 'Nova', 'Ghost', 'Titan', 'Storm', 'Apex', 'Wolf'];
-          const suffixes = ['Strike', 'Guard', 'Fury', 'Hawk', 'Claw', 'Fang', 'Shield', 'Blade', 'Pulse', 'Core'];
+          // 99 distinct, realistic alliance commander names in non-alphabetical insertion order
+          const sampleNames = [
+            'Kragor', 'Zephira', 'Bramble', 'Vexen', 'Nyxia', 'Tormund', 'Sable', 'Drakkar', 'Oryn', 'Maverick',
+            'Quill', 'Riven', 'Jorvik', 'Elowen', 'Cinder', 'Fenris', 'Lyra', 'Aegis', 'Haldor', 'Wraith',
+            'Valkor', 'Kestrel', 'Daxen', 'Yara', 'Talon', 'Bastian', 'Soren', 'Isolde', 'Garruk', 'Zane',
+            'Mira', 'Thane', 'Corvus', 'Elara', 'Ragnar', 'Vesper', 'Kaelen', 'Orla', 'Darius', 'Freyja',
+            'Nolan', 'Talia', 'Bram', 'Xander', 'Sybil', 'Gideon', 'Rowan', 'Cassian', 'Freya', 'Lucian',
+            'Astrid', 'Magnus', 'Selene', 'Alaric', 'Maeve', 'Stellan', 'Tessa', 'Ulric', 'Nadia', 'Evander',
+            'Briar', 'Cyrus', 'Elena', 'Leif', 'Zara', 'Dante', 'Kira', 'Torin', 'Vera', 'Sander',
+            'Aurelia', 'Ronan', 'Linnea', 'Borek', 'Maren', 'Jaxon', 'Sylvia', 'Kieran', 'Runa', 'Vance',
+            'Lydia', 'Odin', 'Clara', 'Hakon', 'Tove', 'Garrick', 'Signe', 'declan', 'Ingrid', 'Caleb',
+            'Petra', 'Eirik', 'Hanna', 'Milo', 'Sasha', 'Bjorn', 'Nora', 'Viggo', 'Liv'
+          ].map(n => n.charAt(0).toUpperCase() + n.slice(1));
 
-          const members = [];
-          for (let i = 0; i < 99; i++) {
-            const isR4 = i < 11;
-            const name = isR4
-              ? `R4_${prefixes[i % prefixes.length]}${i + 1}`
-              : `${prefixes[i % prefixes.length]}${suffixes[Math.floor(i / 11) % suffixes.length]}${i + 1}`;
-            const birthday = i < bdayOffsets.length ? mmdd(addDaysIso(upcomingStart, bdayOffsets[i])) : '';
-            members.push({
-              id: `sample_${i + 1}`,
-              name,
-              role: isR4 ? 'R4' : 'R3',
-              birthday,
-              active: true,
-              lastBirthdayAwardedYear: null
-            });
-          }
+          // Distribute 11 R4 officers naturally across the insertion order
+          const r4Indices = new Set([0, 4, 11, 18, 26, 35, 44, 53, 64, 77, 89]);
+
+          const members = sampleNames.map((name, i) => ({
+            id: `sample_${i + 1}`,
+            name,
+            role: r4Indices.has(i) ? 'R4' : 'R3',
+            birthday: i < bdayOffsets.length ? mmdd(addDaysIso(upcomingStart, bdayOffsets[i])) : '',
+            active: true,
+            lastBirthdayAwardedYear: null
+          }));
 
           this.state.members = members;
           this.saveState();
-          this.toast('Loaded 99-member sample roster (11 R4, 88 R3, 6 birthdays).', 'success');
+          this.toast('Loaded 99 randomized members (11 R4, 88 R3, 15 birthdays across upcoming cycle).', 'success');
           this.renderAll();
         },
 
@@ -1908,8 +2744,8 @@ service cloud.firestore {
           const reader = new FileReader();
           reader.onload = () => {
             try {
-              const parsed = JSON.parse(reader.result);
-              this.state = sanitizeState(parsed);
+              this.state = sanitizeState(JSON.parse(reader.result));
+              this.syncTemplateDraftFromState();
               this.saveState();
               this.toast('Backup imported and sanitized.', 'success');
               this.renderAll();
@@ -1922,6 +2758,7 @@ service cloud.firestore {
 
         confirmResetAll() {
           this.state = createDefaultState();
+          this.syncTemplateDraftFromState();
           this.selectedWeekIndex = 0;
           this.rebuildWarning = null;
           this.saveState();
@@ -1930,13 +2767,8 @@ service cloud.firestore {
           this.renderAll();
         },
 
-        /* ----- HELPERS ----- */
         escapeHtml(str) {
-          return String(str || '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
+          return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         },
         escapeAttr(str) {
           return this.escapeHtml(str).replace(/'/g, '&#39;');
