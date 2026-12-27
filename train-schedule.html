@@ -224,20 +224,25 @@
       const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
       const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
       const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      const REASON_PRESETS = ['VS', 'Donations', 'DICE', 'Event'];
+      const CONDUCTOR_REASONS = ['DICE'];
+      const VIP_REASONS = ['VS', 'Donations', 'DICE'];
+      const BIRTHDAY_REASON = 'Happy birthday';
       const MAX_HISTORY_WEEKS = 4; // Active/Upcoming + 3 historical weeks
       const PASSENGERS_PER_TRAIN = 28; // 14 per column
 
       /* =====================================================================
          2. STRICT SLOT SANITIZER (Role vs. Reason Mutual Exclusivity)
          ===================================================================== */
-      function sanitizeSlot(slot, fallbackRole = 'ANY') {
+      function sanitizeSlot(slot, slotType = 'vip', fallbackRole = 'ANY') {
         if (!slot || typeof slot !== 'object') {
           return { mode: 'role', role: fallbackRole, reason: '' };
         }
         const mode = slot.mode === 'reason' ? 'reason' : 'role';
         if (mode === 'reason') {
-          const cleanReason = String(slot.reason || 'VS').trim() || 'VS';
+          if (slotType === 'conductor') {
+            return { mode: 'reason', role: '', reason: 'DICE' };
+          }
+          const cleanReason = VIP_REASONS.includes(slot.reason) ? slot.reason : 'VS';
           return { mode: 'reason', role: '', reason: cleanReason };
         }
         const validRoles = ['R4', 'R3', 'ANY'];
@@ -250,12 +255,12 @@
         for (let d = 0; d < 7; d++) {
           tpl[d] = {
             train1: {
-              conductor: sanitizeSlot({ mode: 'role', role: d === 0 ? 'R4' : 'ANY' }),
-              vip: sanitizeSlot(d === 1 ? { mode: 'reason', reason: 'VS' } : { mode: 'role', role: 'ANY' })
+              conductor: sanitizeSlot({ mode: 'role', role: d === 0 ? 'R4' : 'ANY' }, 'conductor'),
+              vip: sanitizeSlot(d === 1 ? { mode: 'reason', reason: 'VS' } : { mode: 'role', role: 'ANY' }, 'vip')
             },
             train2: {
-              conductor: sanitizeSlot({ mode: 'role', role: 'ANY' }),
-              vip: sanitizeSlot(d === 0 ? { mode: 'reason', reason: 'Donations' } : { mode: 'role', role: 'ANY' })
+              conductor: sanitizeSlot({ mode: 'role', role: 'ANY' }, 'conductor'),
+              vip: sanitizeSlot(d === 0 ? { mode: 'reason', reason: 'Donations' } : { mode: 'role', role: 'ANY' }, 'vip')
             }
           };
         }
@@ -302,12 +307,12 @@
             if (src) {
               base.template[d] = {
                 train1: {
-                  conductor: sanitizeSlot(src.train1 && src.train1.conductor, 'ANY'),
-                  vip: sanitizeSlot(src.train1 && src.train1.vip, 'ANY')
+                  conductor: sanitizeSlot(src.train1 && src.train1.conductor, 'conductor', 'ANY'),
+                  vip: sanitizeSlot(src.train1 && src.train1.vip, 'vip', 'ANY')
                 },
                 train2: {
-                  conductor: sanitizeSlot(src.train2 && src.train2.conductor, 'ANY'),
-                  vip: sanitizeSlot(src.train2 && src.train2.vip, 'ANY')
+                  conductor: sanitizeSlot(src.train2 && src.train2.conductor, 'conductor', 'ANY'),
+                  vip: sanitizeSlot(src.train2 && src.train2.vip, 'vip', 'ANY')
                 }
               };
             }
@@ -523,8 +528,8 @@
       }
 
       function buildTrainFromTemplate(trainTpl, members, rotState, bdayQueue, existingManualTrain) {
-        const condSlot = sanitizeSlot(trainTpl.conductor, 'ANY');
-        const vipSlot = sanitizeSlot(trainTpl.vip, 'ANY');
+        const condSlot = sanitizeSlot(trainTpl.conductor, 'conductor', 'ANY');
+        const vipSlot = sanitizeSlot(trainTpl.vip, 'vip', 'ANY');
         const exclude = new Set();
 
         // 1. Conductor
@@ -577,7 +582,7 @@
             const bItem = bdayQueue.splice(bIdx, 1)[0];
             vipId = bItem.member.id;
             vipName = bItem.member.name;
-            vipTag = 'Birthday';
+            vipTag = BIRTHDAY_REASON;
             isBirthdayVip = true;
             birthdayAwardedYear = bItem.bdayYear;
             exclude.add(bItem.member.id);
@@ -808,7 +813,7 @@
         ctx.fillStyle = '#fbbf24';
         ctx.font = '800 26px Inter, sans-serif';
         const vipLabel = train.isBirthdayVip
-          ? 'VIP  🎂 BIRTHDAY'
+          ? 'VIP  🎂 HAPPY BIRTHDAY'
           : train.vipTag
             ? `VIP  •  ${train.vipTag.toUpperCase()}`
             : 'VIP';
@@ -1166,7 +1171,7 @@
 
           const renderSlotControl = (roleType, currentId, currentName, tag, isBday) => {
             const badge = isBday
-              ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-300 border border-amber-500/40">🎂 Birthday</span>`
+              ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-300 border border-amber-500/40">🎂 ${BIRTHDAY_REASON}</span>`
               : tag
                 ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">${this.escapeHtml(tag)}</span>`
                 : '';
@@ -1631,9 +1636,8 @@
           const orderedDays = Array.from({ length: 7 }, (_, i) => (lcd + i) % 7);
 
           const renderSlotEditor = (dow, trainKey, slotKey, slotObj) => {
-            const s = sanitizeSlot(slotObj, 'ANY');
+            const s = sanitizeSlot(slotObj, slotKey, 'ANY');
             const isReason = s.mode === 'reason';
-            const isPreset = REASON_PRESETS.includes(s.reason);
 
             let controlHtml = '';
             if (!isReason) {
@@ -1643,15 +1647,17 @@
                   <option value="R4" ${s.role === 'R4' ? 'selected' : ''}>R4</option>
                   <option value="R3" ${s.role === 'R3' ? 'selected' : ''}>R3</option>
                 </select>`;
+            } else if (slotKey === 'conductor') {
+              controlHtml = `
+                <div class="w-full px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/40 text-xs font-bold text-amber-300 flex items-center justify-between">
+                  <span>DICE</span>
+                  <span class="text-[10px] font-medium text-amber-400/75">Only Conductor Reason</span>
+                </div>`;
             } else {
               controlHtml = `
-                <div class="space-y-1.5">
-                  <select onchange="window.App.updateTemplateReasonSelect(${dow}, '${trainKey}', '${slotKey}', this.value)" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0b0f19] border border-amber-500/40 text-xs font-semibold text-amber-200">
-                    ${REASON_PRESETS.map(r => `<option value="${r}" ${s.reason === r ? 'selected' : ''}>${r}</option>`).join('')}
-                    <option value="__CUSTOM__" ${!isPreset ? 'selected' : ''}>Custom...</option>
-                  </select>
-                  ${!isPreset ? `<input type="text" value="${this.escapeAttr(s.reason)}" placeholder="Custom reason..." onchange="window.App.updateTemplateReasonCustom(${dow}, '${trainKey}', '${slotKey}', this.value)" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0b0f19] border border-amber-500/40 text-xs text-white focus:outline-none focus:border-amber-400" />` : ''}
-                </div>`;
+                <select onchange="window.App.updateTemplateReasonSelect(${dow}, '${trainKey}', '${slotKey}', this.value)" class="w-full px-2.5 py-1.5 rounded-lg bg-[#0b0f19] border border-amber-500/40 text-xs font-semibold text-amber-200">
+                  ${VIP_REASONS.map(r => `<option value="${r}" ${s.reason === r ? 'selected' : ''}>${r}</option>`).join('')}
+                </select>`;
             }
 
             return `
@@ -1735,29 +1741,24 @@
 
         setTemplateSlotMode(dow, trainKey, slotKey, mode) {
           if (mode === 'reason') {
-            this.state.template[dow][trainKey][slotKey] = sanitizeSlot({ mode: 'reason', reason: 'VS' });
+            const defaultReason = slotKey === 'conductor' ? 'DICE' : 'VS';
+            this.state.template[dow][trainKey][slotKey] = sanitizeSlot({ mode: 'reason', reason: defaultReason }, slotKey);
           } else {
-            this.state.template[dow][trainKey][slotKey] = sanitizeSlot({ mode: 'role', role: 'ANY' });
+            this.state.template[dow][trainKey][slotKey] = sanitizeSlot({ mode: 'role', role: 'ANY' }, slotKey);
           }
           this.saveState();
           this.renderTemplateView();
         },
 
         updateTemplateRole(dow, trainKey, slotKey, role) {
-          this.state.template[dow][trainKey][slotKey] = sanitizeSlot({ mode: 'role', role });
+          this.state.template[dow][trainKey][slotKey] = sanitizeSlot({ mode: 'role', role }, slotKey);
           this.saveState();
         },
 
         updateTemplateReasonSelect(dow, trainKey, slotKey, val) {
-          const reason = val === '__CUSTOM__' ? 'Custom Event' : val;
-          this.state.template[dow][trainKey][slotKey] = sanitizeSlot({ mode: 'reason', reason });
+          this.state.template[dow][trainKey][slotKey] = sanitizeSlot({ mode: 'reason', reason: val }, slotKey);
           this.saveState();
           this.renderTemplateView();
-        },
-
-        updateTemplateReasonCustom(dow, trainKey, slotKey, val) {
-          this.state.template[dow][trainKey][slotKey] = sanitizeSlot({ mode: 'reason', reason: val || 'Event' });
-          this.saveState();
         },
 
         /* ===================================================================
