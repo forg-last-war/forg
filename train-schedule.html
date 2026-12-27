@@ -125,9 +125,10 @@
           <label class="block text-xs font-semibold text-slate-300 mb-1">Password</label>
           <input id="loginPassword" type="password" required class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-sm text-white focus:outline-none focus:border-amber-500" />
         </div>
+        <div id="loginError" class="hidden p-2.5 rounded-xl bg-red-950/70 border border-red-800/70 text-xs text-red-200"></div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="window.App.closeModal('authModal')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#0b0f19] border border-[#1e293b] text-slate-300 hover:text-white">Cancel</button>
-          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950">Sign In</button>
+          <button id="loginSubmitBtn" type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950">Sign In</button>
         </div>
       </form>
     </div>
@@ -216,6 +217,8 @@
         appId: "YOUR_APP_ID"
       };
 
+      const FIRESTORE_COLLECTION = 'trainApp';
+      const FIRESTORE_DOC_ID = 'main';
       const STORAGE_KEY = 'forg_train_state_v4';
       const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
       const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -1396,6 +1399,8 @@
         templateDraft: null,
         isTemplateDirty: false,
         isFirebaseLive: false,
+        fb: null,
+        currentUser: null,
         isAdmin: false,
         activeTab: 'schedule',
         selectedWeekIndex: 0,
@@ -1414,18 +1419,82 @@
               FIREBASE_CONFIG.projectId &&
               !FIREBASE_CONFIG.projectId.startsWith('YOUR_')
             );
-            this.loadLocalState();
-            this.syncTemplateDraftFromState();
             this.updateModeBadge();
             this.updateServerClock();
             setInterval(() => this.updateServerClock(), 30000);
-            this.renderAll();
+
+            if (this.isFirebaseLive) {
+              this.syncTemplateDraftFromState();
+              this.renderAll();
+              this.initFirebase();
+            } else {
+              this.loadLocalState();
+              this.syncTemplateDraftFromState();
+              this.renderAll();
+            }
           } catch (err) {
             console.error('FoRG Train init failed:', err);
             const banner = document.getElementById('fatalErrorBanner');
             if (banner) {
               banner.classList.remove('hidden');
               banner.textContent = 'Initialization error: ' + (err.message || err);
+            }
+          }
+        },
+
+        async initFirebase() {
+          try {
+            const [appMod, authMod, fsMod] = await Promise.all([
+              import('https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js'),
+              import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js'),
+              import('https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js')
+            ]);
+
+            const fbApp = appMod.initializeApp(FIREBASE_CONFIG);
+            const auth = authMod.getAuth(fbApp);
+            const db = fsMod.getFirestore(fbApp);
+            const stateDocRef = fsMod.doc(db, FIRESTORE_COLLECTION, FIRESTORE_DOC_ID);
+
+            this.fb = {
+              auth,
+              db,
+              stateDocRef,
+              signInWithEmailAndPassword: authMod.signInWithEmailAndPassword,
+              signOut: authMod.signOut,
+              setDoc: fsMod.setDoc
+            };
+
+            authMod.onAuthStateChanged(auth, (user) => {
+              this.currentUser = user || null;
+              this.isAdmin = Boolean(user);
+              if (!this.isAdmin && this.activeTab !== 'schedule') {
+                this.activeTab = 'schedule';
+              }
+              this.renderAll();
+            });
+
+            fsMod.onSnapshot(
+              stateDocRef,
+              (snap) => {
+                if (snap.exists()) {
+                  this.state = sanitizeState(snap.data());
+                  if (!this.isTemplateDirty) {
+                    this.syncTemplateDraftFromState();
+                  }
+                  this.renderAll();
+                }
+              },
+              (err) => {
+                console.error('Firestore listener error:', err);
+                this.toast('Unable to load live schedule from Firestore. Check your Firestore Rules.', 'error');
+              }
+            );
+          } catch (err) {
+            console.error('Firebase initialization failed:', err);
+            const banner = document.getElementById('fatalErrorBanner');
+            if (banner) {
+              banner.classList.remove('hidden');
+              banner.textContent = 'Firebase connection error: ' + (err.message || err);
             }
           }
         },
@@ -1441,6 +1510,25 @@
 
         saveState() {
           this.state = sanitizeState(this.state);
+          if (this.isFirebaseLive) {
+            if (!this.fb || !this.fb.stateDocRef) {
+              this.toast('Still connecting to Firebase. Please try again in a moment.', 'warning');
+              return;
+            }
+            if (!this.isAdmin) {
+              this.toast('Sign in as an R4 Admin to save changes.', 'error');
+              return;
+            }
+            const cleanPayload = JSON.parse(JSON.stringify(this.state));
+            this.fb.setDoc(this.fb.stateDocRef, cleanPayload).catch((err) => {
+              console.error('Firestore save error:', err);
+              const msg = err && err.code === 'permission-denied'
+                ? 'Save blocked: your email is not in the Firestore R4 allowlist.'
+                : 'Failed to save to Firebase: ' + (err.message || err);
+              this.toast(msg, 'error');
+            });
+            return;
+          }
           try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
           } catch (e) {
@@ -1450,7 +1538,7 @@
 
         syncTemplateDraftFromState() {
           this.settingsDraft = deepClone(this.state.settings);
-          this.templateDraft = deepClone(this.state.template);
+          this.templateDraft = sanitizeTemplate(deepClone(this.state.template), false);
           this.isTemplateDirty = false;
         },
 
@@ -1475,8 +1563,17 @@
           el.textContent = `Server Time (UTC-2): ${formatLongDate(getServerTodayIso())} • ${hh}:${mm}`;
         },
 
-        handleAuthButton() {
+        async handleAuthButton() {
           if (this.isAdmin) {
+            if (this.isFirebaseLive && this.fb) {
+              try {
+                await this.fb.signOut(this.fb.auth);
+                this.toast('Signed out of R4 Admin Mode.', 'info');
+              } catch (err) {
+                this.toast('Sign out failed: ' + (err.message || err), 'error');
+              }
+              return;
+            }
             this.isAdmin = false;
             if (this.activeTab !== 'schedule') this.activeTab = 'schedule';
             this.toast('Exited R4 Admin Mode.', 'info');
@@ -1488,16 +1585,47 @@
             this.toast('Entered R4 Admin Mode (Local Test Mode).', 'success');
             this.renderAll();
           } else {
+            const errEl = document.getElementById('loginError');
+            if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
             this.openModal('authModal');
           }
         },
 
-        submitFirebaseLogin(event) {
+        async submitFirebaseLogin(event) {
           event.preventDefault();
-          this.isAdmin = true;
-          this.closeModal('authModal');
-          this.toast('Signed in as R4 Admin.', 'success');
-          this.renderAll();
+          const emailEl = document.getElementById('loginEmail');
+          const passEl = document.getElementById('loginPassword');
+          const errEl = document.getElementById('loginError');
+          const btnEl = document.getElementById('loginSubmitBtn');
+
+          if (!this.fb || !this.fb.auth) {
+            if (errEl) {
+              errEl.textContent = 'Firebase is still initializing. Please try again.';
+              errEl.classList.remove('hidden');
+            }
+            return;
+          }
+
+          if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+          if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Signing in...'; }
+
+          try {
+            await this.fb.signInWithEmailAndPassword(
+              this.fb.auth,
+              (emailEl.value || '').trim(),
+              passEl.value || ''
+            );
+            passEl.value = '';
+            this.closeModal('authModal');
+            this.toast('Signed in as R4 Admin.', 'success');
+          } catch (err) {
+            if (errEl) {
+              errEl.textContent = 'Sign in failed. Verify your email and password.';
+              errEl.classList.remove('hidden');
+            }
+          } finally {
+            if (btnEl) { btnEl.disabled = false; btnEl.textContent = 'Sign In'; }
+          }
         },
 
         setTab(tab) {
@@ -1538,7 +1666,11 @@
         renderAll() {
           const authBtn = document.getElementById('authToggleBtn');
           if (authBtn) {
-            authBtn.textContent = this.isAdmin ? 'Exit R4 Admin Mode' : 'Enter R4 Admin Mode';
+            if (this.isFirebaseLive) {
+              authBtn.textContent = this.isAdmin ? 'Sign Out (R4)' : 'R4 Admin Sign In';
+            } else {
+              authBtn.textContent = this.isAdmin ? 'Exit R4 Admin Mode' : 'Enter R4 Admin Mode';
+            }
             authBtn.className = this.isAdmin
               ? 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all bg-amber-500/15 border-amber-500/50 text-amber-300 hover:bg-amber-500/25'
               : 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all bg-[#0f172a] border-[#1e293b] text-slate-200 hover:border-amber-500/50 hover:text-amber-300';
@@ -1686,10 +1818,13 @@
           }
 
           if (!weekObj) {
+            const emptyHint = this.isFirebaseLive
+              ? 'Sign in as an R4 Admin to add alliance members, configure the weekly template, and publish your first train schedule.'
+              : 'Enter R4 Admin Mode to load the 99-member sample roster (in Admin &amp; Setup) and generate your first upcoming train schedule.';
             el.innerHTML = topBar + `
               <div class="bg-[#0f172a] border border-[#1e293b] rounded-2xl p-10 text-center space-y-3">
                 <p class="text-base font-bold text-white">No Train Schedule Published Yet</p>
-                <p class="text-xs text-slate-400 max-w-md mx-auto">Enter R4 Admin Mode to load the 99-member sample roster (in Admin &amp; Setup) and generate your first upcoming train schedule.</p>
+                <p class="text-xs text-slate-400 max-w-md mx-auto">${emptyHint}</p>
               </div>`;
             return;
           }
@@ -2605,28 +2740,33 @@
           const firestoreRules = `rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /trainApp/{docId} {
-      // Anyone with the link can view the train schedule
+    match /${FIRESTORE_COLLECTION}/{docId} {
       allow read: if true;
-
-      // Only allowlisted R4 emails can save changes
-      allow write: if request.auth != null &&
-        request.auth.token.email in [
-          "r5_leader@example.com",
-          "r4_officer1@example.com",
-          "r4_officer2@example.com"
+      allow write: if request.auth != null
+        && request.auth.token.email in [
+          "r4-leader-1@example.com",
+          "r4-officer-2@example.com"
         ];
-    }
-
-    // Deny everything else by default
-    match /{document=**} {
-      allow read, write: if false;
     }
   }
 }`;
 
-          el.innerHTML = `
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          const dataCardHtml = this.isFirebaseLive
+            ? `
+              <div class="bg-[#0f172a] border border-[#1e293b] rounded-2xl p-5 space-y-4">
+                <h2 class="text-base font-bold text-white">Data Backup &amp; Restore</h2>
+                <div class="flex flex-wrap gap-2.5">
+                  <button onclick="window.App.exportJson()" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-[#0b0f19] border border-[#1e293b] text-slate-200 hover:border-amber-500/50">
+                    Export JSON Backup
+                  </button>
+                  <label class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-[#0b0f19] border border-[#1e293b] text-slate-200 hover:border-amber-500/50 cursor-pointer">
+                    Import JSON Backup
+                    <input type="file" accept="application/json" onchange="window.App.importJson(event)" class="hidden" />
+                  </label>
+                </div>
+                <p class="text-xs text-emerald-300/90">Connected to <strong>Firebase Live</strong> (<code class="text-emerald-200">${FIRESTORE_COLLECTION}/${FIRESTORE_DOC_ID}</code>). Sample roster and local reset tools are hidden in live mode.</p>
+              </div>`
+            : `
               <div class="bg-[#0f172a] border border-[#1e293b] rounded-2xl p-5 space-y-4">
                 <h2 class="text-base font-bold text-white">Testing &amp; Data Management</h2>
                 <div class="flex flex-wrap gap-2.5">
@@ -2644,8 +2784,12 @@ service cloud.firestore {
                     Reset All Local Data
                   </button>
                 </div>
-                <p class="text-xs text-slate-400">The 99-member sample roster includes 11 R4 officers, 88 R3 members, and 6 birthdays (4 in the upcoming cycle + 2 in the 4-week lookback window).</p>
-              </div>
+                <p class="text-xs text-slate-400">Local Test Mode saves to your browser&apos;s <code class="text-slate-300">localStorage</code>. The 99-member sample roster includes 11 R4 officers, 88 R3 members, and 15 birthdays across the upcoming cycle. These test tools hide automatically once <code class="text-amber-300">FIREBASE_CONFIG</code> is populated.</p>
+              </div>`;
+
+          el.innerHTML = `
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              ${dataCardHtml}
 
               <div class="bg-[#0f172a] border border-[#1e293b] rounded-2xl p-5 space-y-3">
                 <h2 class="text-base font-bold text-amber-400">GitHub Organization Vanity URL</h2>
@@ -2666,9 +2810,10 @@ service cloud.firestore {
                 </button>
               </div>
               <ol class="list-decimal list-inside space-y-2 text-xs text-slate-300 leading-relaxed">
-                <li><strong>Create Firebase Project (Free Spark Plan):</strong> Register a Web App and paste <code class="text-amber-300">FIREBASE_CONFIG</code> into <code class="text-amber-300">train-schedule.html</code>.</li>
-                <li><strong>Configure Authentication:</strong> Enable <strong>Email/Password</strong>, turn on <strong>Email enumeration protection</strong>, add your GitHub Pages domain under <strong>Authorized domains</strong>, and add each R4 under <strong>Users</strong>.</li>
-                <li><strong>Lock Down Firestore Rules (Server-Side):</strong> Paste the rules below into <strong>Firestore Database &rarr; Rules</strong> in the Firebase Console and click <strong>Publish</strong>.</li>
+                <li><strong>Create Firebase Project (Free Spark Plan):</strong> Register a Web App and replace the <code class="text-amber-300">YOUR_...</code> placeholders in <code class="text-amber-300">FIREBASE_CONFIG</code> inside <code class="text-amber-300">train-schedule.html</code>. This automatically switches from Local Test Mode to <strong>Firebase Live</strong> and hides the sample/reset tools.</li>
+                <li><strong>Create Firestore Database:</strong> In Firebase Console, go to <strong>Firestore Database &rarr; Create database</strong> in <strong>Production mode</strong>. All app state is synced in real time to document <code class="text-amber-300">${FIRESTORE_COLLECTION}/${FIRESTORE_DOC_ID}</code>.</li>
+                <li><strong>Configure Authentication:</strong> Enable <strong>Email/Password</strong>, turn on <strong>Email enumeration protection</strong>, add your GitHub Pages domain under <strong>Authentication &rarr; Settings &rarr; Authorized domains</strong>, and add each R4 under <strong>Users</strong>.</li>
+                <li><strong>Lock Down Firestore Rules (Server-Side):</strong> Paste the rules below into <strong>Firestore Database &rarr; Rules</strong>, replace the example emails with your R4 emails, and click <strong>Publish</strong>.</li>
                 <li><strong>Restrict Browser API Key:</strong> In <strong>Google Cloud Console &rarr; APIs &amp; Services &rarr; Credentials</strong>, restrict your Firebase Browser API key to your GitHub Pages website (<code class="text-amber-300">https://&lt;org&gt;.github.io/*</code>).</li>
               </ol>
               <pre id="firestoreRulesCode" class="p-4 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-xs text-emerald-300 overflow-x-auto font-mono">${this.escapeHtml(firestoreRules)}</pre>
