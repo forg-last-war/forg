@@ -116,14 +116,6 @@
       text-overflow: ellipsis;
     }
 
-    .link-path {
-      font-size: 0.78rem;
-      color: var(--muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
     .link-icon {
       width: 20px;
       height: 20px;
@@ -198,20 +190,6 @@
     }
 
     /**
-     * Formats a clean subtitle preview for each link.
-     */
-    function formatPreview(path, external) {
-      const clean = String(path || "").trim();
-      if (!external) return clean;
-      try {
-        const url = new URL(clean);
-        return url.hostname.replace(/^www\./, "");
-      } catch (e) {
-        return clean;
-      }
-    }
-
-    /**
      * Renders the LINKS array into the page.
      */
     function renderLinks() {
@@ -246,12 +224,7 @@
         nameEl.className = "link-name";
         nameEl.textContent = item.name;
 
-        const pathEl = document.createElement("span");
-        pathEl.className = "link-path";
-        pathEl.textContent = formatPreview(item.path, external);
-
         meta.appendChild(nameEl);
-        meta.appendChild(pathEl);
         a.appendChild(meta);
         a.insertAdjacentHTML("beforeend", external ? ICON_EXTERNAL : ICON_ARROW);
 
