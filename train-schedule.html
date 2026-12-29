@@ -207,6 +207,26 @@
     </div>
   </div>
 
+  <!-- Unpublish Active Week Confirmation Modal -->
+  <div id="unpublishModal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) window.App.closeModal('unpublishModal')">
+    <div class="w-full max-w-md bg-[#0f172a] border border-amber-500/50 rounded-2xl p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold text-amber-400">Unpublish Current Week?</h2>
+        <button onclick="window.App.closeModal('unpublishModal')" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <p id="unpublishModalText" class="text-sm text-slate-300 leading-relaxed"></p>
+      <div class="p-3 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-xs text-slate-400 space-y-1">
+        <p>&bull; Trains that have reached their <strong>boarding time</strong> remain locked.</p>
+        <p>&bull; Upcoming trains that have not yet boarded become <strong>editable</strong> (Conductor, VIP, unique reasons, or rebuild).</p>
+        <p>&bull; Re-publish the week once your edits are complete.</p>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="window.App.closeModal('unpublishModal')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#0b0f19] border border-[#1e293b] text-slate-300 hover:text-white">Cancel</button>
+        <button onclick="window.App.confirmUnpublishWeek()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950">Unpublish to Edit</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Roster Limit Prompt Modal -->
   <div id="limitPromptModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) window.App.closeModal('limitPromptModal')">
     <div class="w-full max-w-md bg-[#0f172a] border border-amber-500/50 rounded-2xl p-6 shadow-2xl space-y-4">
@@ -221,13 +241,13 @@
     </div>
   </div>
 
-  <!-- Daily Train Images Modal (7 Days, 1080x1920 PNG) -->
+  <!-- Daily Train Images Modal (7 Days, 1080x1920 JPG) -->
   <div id="imagesModal" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
     <div class="w-full max-w-6xl max-h-[92vh] bg-[#0f172a] border border-[#1e293b] rounded-2xl shadow-2xl flex flex-col overflow-hidden">
       <div class="px-5 py-4 border-b border-[#1e293b] flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="imagesModalTitle" class="text-base sm:text-lg font-bold text-white">Daily Train Images (1080&times;1920)</h2>
-          <p class="text-xs text-slate-400">High-resolution PNG cards ready for Discord or alliance chat.</p>
+          <p class="text-xs text-slate-400">High-resolution JPG cards ready for Last War chat or Discord.</p>
         </div>
         <div class="flex items-center gap-2">
           <button id="downloadAllImagesBtn" onclick="window.App.downloadAllGeneratedImages()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors">
@@ -285,6 +305,8 @@
       const PASSENGERS_PER_TRAIN = 28; // 14 per column
       const MAX_MEMBERS = 100;
       const MAX_R4_MEMBERS = 11;
+      const TRAIN_DEPARTURE_HOURS = 4; // Trains leave the station 4h after boarding
+      const TRAIN_DEPARTURE_MS = TRAIN_DEPARTURE_HOURS * 60 * 60 * 1000;
 
       function deepClone(obj) {
         return JSON.parse(JSON.stringify(obj));
@@ -648,6 +670,61 @@
         return `${String(dt.getUTCHours()).padStart(2, '0')}:${String(dt.getUTCMinutes()).padStart(2, '0')}`;
       }
 
+      function getTrainBoardingServerMs(dateIso, trainUtc) {
+        const [y, m, d] = dateIso.split('-').map(Number);
+        const [sh, sm] = utcTimeToServerTime(trainUtc).split(':').map(Number);
+        return Date.UTC(y, m - 1, d, sh, sm, 0, 0);
+      }
+
+      function hasTrainPassed(dateIso, trainUtc) {
+        if (!dateIso) return false;
+        return getServerNow().getTime() >= getTrainBoardingServerMs(dateIso, trainUtc);
+      }
+
+      function getWeekLastTrainEndMs(weekObj) {
+        if (!weekObj || !Array.isArray(weekObj.days) || weekObj.days.length === 0) return 0;
+        let maxBoardingMs = 0;
+        weekObj.days.forEach(d => {
+          if (!d || !d.date) return;
+          const t1Ms = getTrainBoardingServerMs(d.date, weekObj.train1Utc);
+          const t2Ms = getTrainBoardingServerMs(d.date, weekObj.train2Utc);
+          if (t1Ms > maxBoardingMs) maxBoardingMs = t1Ms;
+          if (t2Ms > maxBoardingMs) maxBoardingMs = t2Ms;
+        });
+        return maxBoardingMs + TRAIN_DEPARTURE_MS;
+      }
+
+      function hasWeekEnded(weekObj) {
+        if (!weekObj || !Array.isArray(weekObj.days) || weekObj.days.length === 0) return true;
+        return getServerNow().getTime() >= getWeekLastTrainEndMs(weekObj);
+      }
+
+      function formatServerMsDateTime(ms) {
+        const dt = new Date(ms);
+        const iso = `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+        const hh = String(dt.getUTCHours()).padStart(2, '0');
+        const mm = String(dt.getUTCMinutes()).padStart(2, '0');
+        return `${formatShortDate(iso)} ${hh}:${mm} Server Time`;
+      }
+
+      function doesWeekHavePassedTrains(weekObj) {
+        if (!weekObj || !Array.isArray(weekObj.days)) return false;
+        return weekObj.days.some(d =>
+          hasTrainPassed(d.date, weekObj.train1Utc) || hasTrainPassed(d.date, weekObj.train2Utc)
+        );
+      }
+
+      function hasEditableTrains(weekObj) {
+        if (!weekObj || !Array.isArray(weekObj.days)) return false;
+        return weekObj.days.some(d =>
+          !hasTrainPassed(d.date, weekObj.train1Utc) || !hasTrainPassed(d.date, weekObj.train2Utc)
+        );
+      }
+
+      function getActivePublishedWeek(state) {
+        return (state.publishedWeeks || []).find(w => !hasWeekEnded(w)) || null;
+      }
+
       function getNextUpcomingCycleStartIso(state) {
         const todayIso = getServerTodayIso();
         const lcd = state.settings.listCreationDay;
@@ -739,19 +816,47 @@
        * and `reasonAssignments` ({ conductor_DICE: memberId, vip_VS: memberId, vip_Donations: memberId, vip_DICE: memberId }).
        * Enforces strict TRAIN-LEVEL conflict shifting: Train 1 then Train 2 are processed sequentially each day,
        * so clashes on Train 1 shift to Train 2 the same day (or the next day's Train 1).
+       * If `lockedWeekObj` is provided, any train whose server time has already passed is preserved verbatim.
        */
-      function generateWeekSchedule(state, startIso, startState, reasonAssignments) {
-        const pointers = { ...startState.pointers };
-        const deferredVips = deepClone(startState.deferredVips || []);
-        const deferredPassengers = deepClone(startState.deferredPassengers || []);
+      function generateWeekSchedule(state, startIso, startState, reasonAssignments, lockedWeekObj = null) {
+        let pointers = { ...startState.pointers };
+        let deferredVips = deepClone(startState.deferredVips || []);
+        let deferredPassengers = deepClone(startState.deferredPassengers || []);
         const assignments = { ...(reasonAssignments || {}) };
 
         const poolAll = getRotationPool(state.members, null);
         const poolR4 = getRotationPool(state.members, 'R4');
         const poolR3 = getRotationPool(state.members, 'R3');
 
-        const bdayQueue = findBirthdaysForWeek(state.members, startIso);
+        // Exclude members who already received Birthday VIP on a locked (passed) train of this week
+        const lockedBirthdayMemberIds = new Set();
+        if (lockedWeekObj && Array.isArray(lockedWeekObj.days)) {
+          lockedWeekObj.days.forEach(d => {
+            [['train1', lockedWeekObj.train1Utc], ['train2', lockedWeekObj.train2Utc]].forEach(([tk, tUtc]) => {
+              const t = d[tk];
+              if (t && hasTrainPassed(d.date, tUtc) && (t.isBirthdayVip || t.vipTag === BIRTHDAY_REASON) && t.vipId) {
+                lockedBirthdayMemberIds.add(t.vipId);
+              }
+            });
+          });
+        }
+
+        const bdayQueue = findBirthdaysForWeek(state.members, startIso).filter(b => !lockedBirthdayMemberIds.has(b.member.id));
         const days = [];
+        let hasUnlockedYet = !lockedWeekObj;
+
+        const cleanLoadedState = (st) => {
+          const validIds = new Set(state.members.filter(m => m.active).map(m => m.id));
+          const nextPtrs = { ...(st.pointers || {}) };
+          Object.keys(nextPtrs).forEach(k => {
+            if (nextPtrs[k] && !validIds.has(nextPtrs[k])) nextPtrs[k] = null;
+          });
+          return {
+            pointers: nextPtrs,
+            deferredVips: deepClone(st.deferredVips || []).filter(x => x && validIds.has(x.memberId)),
+            deferredPassengers: deepClone(st.deferredPassengers || []).filter(x => x && validIds.has(x.memberId))
+          };
+        };
 
         const popEligibleDeferredVip = (excludeSet) => {
           const idx = deferredVips.findIndex(item => {
@@ -797,18 +902,48 @@
           const dateIso = addDaysIso(startIso, dayIdx);
           const dow = getDayOfWeekFromIso(dateIso);
           const dayTpl = state.template[dow];
+          const lockedDay = lockedWeekObj && Array.isArray(lockedWeekObj.days) ? lockedWeekObj.days[dayIdx] : null;
 
           // Snapshot state at start of day for accurate partial-week rebuilds
-          const dayStartState = {
-            pointers: { ...pointers },
-            deferredVips: deepClone(deferredVips),
-            deferredPassengers: deepClone(deferredPassengers)
-          };
+          const dayStartState = lockedDay && lockedDay.dayStartState && !hasUnlockedYet
+            ? deepClone(lockedDay.dayStartState)
+            : {
+                pointers: { ...pointers },
+                deferredVips: deepClone(deferredVips),
+                deferredPassengers: deepClone(deferredPassengers)
+              };
 
           const builtTrains = {};
 
           // Process Train 1 then Train 2 sequentially (Train-Level conflict resolution)
           ['train1', 'train2'].forEach(tk => {
+            const lockedTrainUtc = lockedWeekObj ? (tk === 'train1' ? lockedWeekObj.train1Utc : lockedWeekObj.train2Utc) : null;
+            const isTrainLocked = Boolean(lockedDay && lockedDay[tk] && hasTrainPassed(dateIso, lockedTrainUtc));
+
+            if (isTrainLocked) {
+              builtTrains[tk] = deepClone(lockedDay[tk]);
+              return;
+            }
+
+            // Transitioning from locked (passed) trains to the first editable (unpassed) train:
+            // resume from that train's stored start snapshot (or dayStartState fallback)
+            if (!hasUnlockedYet) {
+              hasUnlockedYet = true;
+              const resumeSrc = (lockedDay && lockedDay[tk] && lockedDay[tk].trainStartState)
+                || (lockedDay && lockedDay.dayStartState)
+                || startState;
+              const cleaned = cleanLoadedState(resumeSrc);
+              pointers = cleaned.pointers;
+              deferredVips = cleaned.deferredVips;
+              deferredPassengers = cleaned.deferredPassengers;
+            }
+
+            const trainStartState = {
+              pointers: { ...pointers },
+              deferredVips: deepClone(deferredVips),
+              deferredPassengers: deepClone(deferredPassengers)
+            };
+
             /* -------------------------------------------------------------
                1. CONDUCTOR (This Train)
                ------------------------------------------------------------- */
@@ -1018,6 +1153,7 @@
             }
 
             builtTrains[tk] = {
+              trainStartState,
               conductorSlot: condSlot,
               conductorId: trainConductorId,
               conductorName: condMember ? condMember.name : '',
@@ -1042,6 +1178,14 @@
             train1: builtTrains.train1,
             train2: builtTrains.train2
           });
+        }
+
+        // If every train in lockedWeekObj had already passed, preserve its endState verbatim
+        if (!hasUnlockedYet && lockedWeekObj && lockedWeekObj.endState) {
+          return {
+            ...deepClone(lockedWeekObj),
+            reasonAssignments: assignments
+          };
         }
 
         // Carry over any remaining unplaced birthdays from this week into deferredVips for next week
@@ -1078,12 +1222,22 @@
       }
 
       /* =====================================================================
-         5. HIGH-RES 1080x1920 PNG IMAGE GENERATOR
+         5. HIGH-RES 1080x1920 JPG IMAGE GENERATOR
          ===================================================================== */
       function formatMmDdShort(mmdd) {
         if (!mmdd || !/^\d{2}-\d{2}$/.test(mmdd)) return '';
         const [mm, dd] = mmdd.split('-').map(Number);
-        return `${MONTH_SHORT[(mm - 1) % 12]} ${dd}`;
+        return `${dd} ${MONTH_SHORT[(mm - 1) % 12]}`;
+      }
+
+      function resolveTrainBirthdayShort(train, members) {
+        if (!train || !(train.isBirthdayVip || train.vipTag === BIRTHDAY_REASON)) return '';
+        if (train.vipBirthday) return formatMmDdShort(train.vipBirthday);
+        const m = train.vipId && Array.isArray(members)
+          ? members.find(x => x.id === train.vipId)
+          : null;
+        if (m && m.birthday) return formatMmDdShort(m.birthday);
+        return '';
       }
 
       function getWaitingBirthdayVipsForDay(weekObj, dayIdx, members) {
@@ -1195,7 +1349,7 @@
         return trimmed + '…';
       }
 
-      function drawTrainCard(ctx, x, y, w, h, title, timeLabel, accentLight, accentDark, dateLabel, train, compact = false) {
+      function drawTrainCard(ctx, x, y, w, h, title, timeLabel, accentLight, accentDark, dateLabel, train, compact = false, vipBirthdayShort = '') {
         const sidebarW = compact ? 132 : 200;
         const padX = compact ? 20 : 32;
         ctx.save();
@@ -1295,18 +1449,24 @@
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = '#fbbf24';
-        ctx.font = compact ? '800 20px Inter, sans-serif' : '800 26px Inter, sans-serif';
-        const vipLabel = train.isBirthdayVip
-          ? 'VIP  🎂 HAPPY BIRTHDAY'
+        const isBdayBanner = Boolean(train.isBirthdayVip || train.vipTag === BIRTHDAY_REASON);
+        const vipLabel = isBdayBanner
+          ? (vipBirthdayShort ? `VIP  🎂 HAPPY BIRTHDAY (${vipBirthdayShort})` : 'VIP  🎂 HAPPY BIRTHDAY')
           : train.vipTag
             ? `VIP  •  ${train.vipTag.toUpperCase()}`
             : 'VIP';
+        ctx.font = compact
+          ? (isBdayBanner && vipBirthdayShort ? '800 18px Inter, sans-serif' : '800 20px Inter, sans-serif')
+          : (isBdayBanner && vipBirthdayShort ? '800 24px Inter, sans-serif' : '800 26px Inter, sans-serif');
         ctx.fillText(vipLabel, px + 18, vipY + vipH / 2);
+
+        const labelWidth = ctx.measureText(vipLabel).width;
+        const maxVipNameWidth = Math.max(120, pw - 36 - labelWidth - 16);
 
         ctx.textAlign = 'right';
         ctx.fillStyle = '#ffffff';
-        ctx.font = compact ? '800 26px Inter, sans-serif' : '800 32px Inter, sans-serif';
-        ctx.fillText(truncateCanvasText(ctx, train.vipName || '— Unassigned —', pw * 0.48), px + pw - 18, vipY + vipH / 2);
+        ctx.font = compact ? '800 24px Inter, sans-serif' : '800 32px Inter, sans-serif';
+        ctx.fillText(truncateCanvasText(ctx, train.vipName || '— Unassigned —', maxVipNameWidth), px + pw - 18, vipY + vipH / 2);
         ctx.restore();
       }
 
@@ -1413,11 +1573,13 @@
         const t1Time = `${utcTimeToServerCompact(weekObj.train1Utc)} Server Time (approx)`;
         const t2Time = `${utcTimeToServerCompact(weekObj.train2Utc)} Server Time (approx)`;
         const waitingBirthdays = getWaitingBirthdayVipsForDay(weekObj, dayIdx, members);
+        const t1BdayShort = resolveTrainBirthdayShort(dayObj.train1, members);
+        const t2BdayShort = resolveTrainBirthdayShort(dayObj.train2, members);
 
         if (waitingBirthdays.length === 0) {
           // Full-width Train 1 & Train 2 cards (exclude right-side section completely)
-          drawTrainCard(ctx, 36, 28, 1008, 916, 'TRAIN 1', t1Time, '#6d28d9', '#4c1d95', dateLabel, dayObj.train1, false);
-          drawTrainCard(ctx, 36, 976, 1008, 916, 'TRAIN 2', t2Time, '#059669', '#065f46', dateLabel, dayObj.train2, false);
+          drawTrainCard(ctx, 36, 28, 1008, 916, 'TRAIN 1', t1Time, '#6d28d9', '#4c1d95', dateLabel, dayObj.train1, false, t1BdayShort);
+          drawTrainCard(ctx, 36, 976, 1008, 916, 'TRAIN 2', t2Time, '#059669', '#065f46', dateLabel, dayObj.train2, false, t2BdayShort);
         } else {
           // Full-width top header
           drawRoundedRect(ctx, 28, 24, 1024, 72, 18);
@@ -1434,51 +1596,56 @@
           ctx.fillText(`FoRG TRAIN  •  ${dateLabel}`, 540, 60);
 
           // Left Column (~736px wide): Train 1 & Train 2
-          drawTrainCard(ctx, 28, 114, 736, 878, 'TRAIN 1', t1Time, '#6d28d9', '#4c1d95', '', dayObj.train1, true);
-          drawTrainCard(ctx, 28, 1014, 736, 878, 'TRAIN 2', t2Time, '#059669', '#065f46', '', dayObj.train2, true);
+          drawTrainCard(ctx, 28, 114, 736, 878, 'TRAIN 1', t1Time, '#6d28d9', '#4c1d95', '', dayObj.train1, true, t1BdayShort);
+          drawTrainCard(ctx, 28, 1014, 736, 878, 'TRAIN 2', t2Time, '#059669', '#065f46', '', dayObj.train2, true, t2BdayShort);
 
           // Right Column (~272px wide, 16px gap): Waiting Birthday VIP panel
           drawWaitingBirthdaysPanel(ctx, 780, 114, 272, 1778, waitingBirthdays);
         }
 
-        return canvas.toDataURL('image/png');
+        return canvas.toDataURL('image/jpeg', 0.92);
       }
 
       /* =====================================================================
          6. APPLICATION CONTROLLER (window.App)
          ===================================================================== */
       const App = {
-        state: createDefaultState(),
-        settingsDraft: null,
-        templateDraft: null,
-        isTemplateDirty: false,
+        state: null,
+        isAdmin: false,
         isFirebaseLive: false,
         fb: null,
         currentUser: null,
-        isAdmin: false,
         activeTab: 'schedule',
         selectedWeekIndex: 0,
         rosterSearch: '',
         rosterRoleFilter: 'ALL',
-        rosterSort: 'name', // 'name' (A-Z ascending, default) | 'added' (insertion order ascending)
-        pendingEditMemberId: null,
+        rosterSort: 'name',
         pendingDeleteMemberId: null,
+        pendingEditMemberId: null,
+        pendingUnpublishWeekIdx: null,
         rebuildWarning: null,
+        settingsDraft: null,
+        templateDraft: null,
+        isTemplateDirty: false,
         generatedImages: [],
+        clockTimer: null,
 
         init() {
           try {
+            const cfgValues = Object.values(FIREBASE_CONFIG || {});
             this.isFirebaseLive = Boolean(
+              FIREBASE_CONFIG &&
               FIREBASE_CONFIG.apiKey &&
-              !FIREBASE_CONFIG.apiKey.startsWith('YOUR_') &&
               FIREBASE_CONFIG.projectId &&
-              !FIREBASE_CONFIG.projectId.startsWith('YOUR_')
+              cfgValues.every(v => typeof v === 'string' && v.trim() !== '' && !v.includes('YOUR_'))
             );
+
             this.updateModeBadge();
             this.updateServerClock();
-            setInterval(() => this.updateServerClock(), 30000);
+            this.clockTimer = setInterval(() => this.updateServerClock(), 30000);
 
             if (this.isFirebaseLive) {
+              this.state = createDefaultState();
               this.syncTemplateDraftFromState();
               this.renderAll();
               this.initFirebase();
@@ -1488,7 +1655,7 @@
               this.renderAll();
             }
           } catch (err) {
-            console.error('FoRG Train init failed:', err);
+            console.error('App initialization failed:', err);
             const banner = document.getElementById('fatalErrorBanner');
             if (banner) {
               banner.classList.remove('hidden');
@@ -1767,7 +1934,8 @@
             const todayIso = getServerTodayIso();
             const isLcdToday = getDayOfWeekFromIso(todayIso) === this.state.settings.listCreationDay;
             const alreadyPublishedToday = this.state.publishedWeeks.some(w => w.startDate === todayIso);
-            if (isLcdToday && !alreadyPublishedToday && !this.state.draftWeek) {
+            const activePublished = getActivePublishedWeek(this.state);
+            if (isLcdToday && !alreadyPublishedToday && !activePublished && !this.state.draftWeek) {
               html += `
                 <div class="p-3.5 rounded-xl bg-purple-500/15 border border-purple-500/40 flex flex-wrap items-center justify-between gap-3 text-xs text-purple-200">
                   <span><strong>List Creation Day (${DAY_NAMES[this.state.settings.listCreationDay]}):</strong> The cycle starting today (${formatWeekRange(todayIso)}) has not been published yet.</span>
@@ -1797,6 +1965,9 @@
           const nextStart = getNextUpcomingCycleStartIso(this.state);
           const nextRange = formatWeekRange(nextStart);
           const hasDraft = Boolean(this.state.draftWeek);
+          const activePublished = getActivePublishedWeek(this.state);
+          const draftHasPassed = hasDraft && doesWeekHavePassedTrains(this.state.draftWeek);
+          const nextDraftUnlockText = activePublished ? formatServerMsDateTime(getWeekLastTrainEndMs(activePublished)) : '';
 
           let topBar = `
             <div class="flex flex-wrap items-center justify-between gap-3 bg-[#0f172a] border border-[#1e293b] rounded-2xl p-4">
@@ -1813,10 +1984,13 @@
 
           this.state.publishedWeeks.forEach((w, idx) => {
             const active = this.selectedWeekIndex === idx;
+            const ended = hasWeekEnded(w);
             let badge = 'Archive';
             let badgeCls = 'bg-slate-700 text-slate-300';
-            if (todayIso < w.startDate) { badge = 'Upcoming'; badgeCls = 'bg-purple-500/25 text-purple-300'; }
-            else if (todayIso >= w.startDate && todayIso <= w.endDate) { badge = 'Current'; badgeCls = 'bg-emerald-500/25 text-emerald-300'; }
+            if (!ended) {
+              if (todayIso < w.startDate) { badge = 'Upcoming'; badgeCls = 'bg-purple-500/25 text-purple-300'; }
+              else { badge = 'Current'; badgeCls = 'bg-emerald-500/25 text-emerald-300'; }
+            }
 
             topBar += `
               <button onclick="window.App.selectWeek(${idx})" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${active ? 'bg-slate-800 border-amber-500/60 text-white' : 'bg-[#0b0f19] border-[#1e293b] text-slate-400 hover:text-white'}">
@@ -1831,33 +2005,54 @@
 
           topBar += `</div><div class="flex flex-wrap items-center gap-2">`;
 
+          const viewingPublished = typeof this.selectedWeekIndex === 'number' && this.state.publishedWeeks[this.selectedWeekIndex];
+
           if (this.isAdmin) {
             if (!hasDraft) {
-              topBar += `
-                <button onclick="window.App.generateDraft()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors">
-                  Generate Draft: ${nextRange}
-                </button>`;
+              if (activePublished) {
+                topBar += `
+                  <button type="button" disabled title="Unlocks 4 hours after the last train of the current week boards (${this.escapeAttr(nextDraftUnlockText)})" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-500 border border-[#1e293b] cursor-not-allowed">
+                    Next Draft Unlocks ${this.escapeHtml(nextDraftUnlockText)}
+                  </button>`;
+              } else {
+                topBar += `
+                  <button onclick="window.App.generateDraft()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors">
+                    Generate Draft: ${nextRange}
+                  </button>`;
+              }
             } else {
               topBar += `
                 <button onclick="window.App.publishDraft()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-colors">
                   Publish Week &amp; Generate Images
                 </button>
-                <button onclick="window.App.discardDraft()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-red-950/60 border border-red-800/60 text-red-300 hover:bg-red-900/60">
-                  Discard Draft
+                <button onclick="window.App.rebuildDraftUnpassedTrains()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-[#0b0f19] border border-[#334155] text-slate-200 hover:border-amber-500/50 hover:text-amber-300">
+                  Rebuild Upcoming Trains
+                </button>`;
+              if (!draftHasPassed) {
+                topBar += `
+                  <button onclick="window.App.discardDraft()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-red-950/60 border border-red-800/60 text-red-300 hover:bg-red-900/60">
+                    Discard Draft
+                  </button>`;
+              }
+            }
+
+            if (viewingPublished && hasEditableTrains(viewingPublished)) {
+              topBar += `
+                <button onclick="window.App.promptUnpublishWeek(${this.selectedWeekIndex})" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500/15 border border-amber-500/45 text-amber-300 hover:bg-amber-500/25 transition-colors">
+                  Unpublish to Edit
                 </button>`;
             }
           }
 
-          const viewingPublished = typeof this.selectedWeekIndex === 'number' && this.state.publishedWeeks[this.selectedWeekIndex];
           if (viewingPublished) {
             topBar += `
               <button onclick="window.App.openWeekImagesModal(${this.selectedWeekIndex})" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-purple-600/25 border border-purple-500/40 text-purple-200 hover:bg-purple-600/40">
-                Daily Images (7 PNGs)
+                Daily Images (7 JPGs)
               </button>`;
           } else if (this.selectedWeekIndex === 'draft' && hasDraft && this.isAdmin) {
             topBar += `
               <button onclick="window.App.openWeekImagesModal('draft')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-purple-600/25 border border-purple-500/40 text-purple-200 hover:bg-purple-600/40">
-                Preview Draft Images (7 PNGs)
+                Preview Draft Images (7 JPGs)
               </button>`;
           }
 
@@ -1895,6 +2090,13 @@
           // Top-Level Weekly Unique Reason Assignments Card (shown when editing Draft)
           let topLevelCard = '';
           if (isDraftView) {
+            if (draftHasPassed) {
+              topLevelCard += `
+                <div class="p-3.5 rounded-xl bg-indigo-500/15 border border-indigo-500/40 text-xs text-indigo-200">
+                  <strong>Editing Unpublished Active Week:</strong> Trains that have reached their boarding time are locked. You can freely edit Conductor/VIP, unique reasons, or rebuild all remaining upcoming trains, then click <strong>Publish Week</strong>.
+                </div>`;
+            }
+
             const uniqueSlots = getUniqueReasonSlotsInOrder(this.state.template, this.state.settings.listCreationDay);
             const sortedMembers = getAlphabeticalPool(this.state.members, null);
             const currentAssignments = weekObj.reasonAssignments || {};
@@ -1902,19 +2104,22 @@
             if (uniqueSlots.length > 0) {
               const fieldsHtml = uniqueSlots.map(u => {
                 const selectedId = currentAssignments[u.key] || '';
+                const matchedDay = weekObj.days.find(d => d.dayOfWeek === u.dow);
+                const slotTrainUtc = u.trainKey === 'train1' ? weekObj.train1Utc : weekObj.train2Utc;
+                const isSlotLocked = Boolean(matchedDay && hasTrainPassed(matchedDay.date, slotTrainUtc));
                 const opts = `<option value="">— Select Member —</option>` + sortedMembers.map(m =>
                   `<option value="${m.id}" ${m.id === selectedId ? 'selected' : ''}>${this.escapeHtml(m.name)} (${m.role})</option>`
                 ).join('');
                 return `
-                  <div class="p-3 rounded-xl bg-[#0b0f19] border border-[#1e293b] space-y-1.5">
-                    <label class="block text-xs font-bold ${u.slotType === 'conductor' ? 'text-purple-300' : 'text-amber-300'}">${this.escapeHtml(u.label)}</label>
-                    <select onchange="window.App.updateDraftReasonAssignment('${u.key}', this.value)" class="w-full px-2.5 py-2 rounded-lg bg-[#0f172a] border border-[#334155] text-xs font-semibold text-white focus:outline-none focus:border-amber-500">
+                  <div class="p-3 rounded-xl bg-[#0b0f19] border border-[#1e293b] space-y-1.5 ${isSlotLocked ? 'opacity-65' : ''}">
+                    <label class="block text-xs font-bold ${u.slotType === 'conductor' ? 'text-purple-300' : 'text-amber-300'}">${this.escapeHtml(u.label)}${isSlotLocked ? ' <span class="text-[10px] text-slate-400 font-semibold">(Passed)</span>' : ''}</label>
+                    <select ${isSlotLocked ? 'disabled' : ''} onchange="window.App.updateDraftReasonAssignment('${u.key}', this.value)" class="w-full px-2.5 py-2 rounded-lg bg-[#0f172a] border border-[#334155] text-xs font-semibold text-white focus:outline-none focus:border-amber-500 ${isSlotLocked ? 'cursor-not-allowed text-slate-400' : ''}">
                       ${opts}
                     </select>
                   </div>`;
               }).join('');
 
-              topLevelCard = `
+              topLevelCard += `
                 <div class="bg-[#0f172a] border border-amber-500/40 rounded-2xl p-4 space-y-3">
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
@@ -1930,9 +2135,12 @@
           }
 
           // 7-Day Grid
+          const sortedActiveMembers = isDraftView ? getAlphabeticalPool(this.state.members, null) : [];
           let daysHtml = `<div class="grid grid-cols-1 gap-4">`;
           weekObj.days.forEach((day, dIdx) => {
             const isToday = day.date === todayIso;
+            const t1Locked = hasTrainPassed(day.date, weekObj.train1Utc);
+            const t2Locked = hasTrainPassed(day.date, weekObj.train2Utc);
             daysHtml += `
               <div class="bg-[#0f172a] border ${isToday ? 'border-amber-500/60' : 'border-[#1e293b]'} rounded-2xl overflow-hidden">
                 <div class="px-4 py-3 bg-[#0b0f19]/70 border-b border-[#1e293b] flex flex-wrap items-center justify-between gap-2">
@@ -1941,11 +2149,11 @@
                     ${isToday ? '<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">Today (Server)</span>' : ''}
                     ${isDraftView ? '<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300">Draft</span>' : ''}
                   </div>
-                  ${!isDraftView ? `<button onclick="window.App.openSingleDayImage(${this.selectedWeekIndex}, ${dIdx})" class="text-xs font-semibold text-slate-300 hover:text-amber-300 px-2.5 py-1 rounded-lg bg-[#0f172a] border border-[#1e293b]">PNG Image</button>` : ''}
+                  ${!isDraftView ? `<button onclick="window.App.openSingleDayImage(${this.selectedWeekIndex}, ${dIdx})" class="text-xs font-semibold text-slate-300 hover:text-amber-300 px-2.5 py-1 rounded-lg bg-[#0f172a] border border-[#1e293b]">JPG Image</button>` : ''}
                 </div>
                 <div class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-[#1e293b]">
-                  ${this.renderTrainBlock(day.train1, 'Train 1', utcTimeToServerCompact(weekObj.train1Utc), 'purple')}
-                  ${this.renderTrainBlock(day.train2, 'Train 2', utcTimeToServerCompact(weekObj.train2Utc), 'emerald')}
+                  ${this.renderTrainBlock(day.train1, 'Train 1', utcTimeToServerCompact(weekObj.train1Utc), 'purple', isDraftView ? { dayIdx: dIdx, trainKey: 'train1', isLocked: t1Locked, members: sortedActiveMembers } : null)}
+                  ${this.renderTrainBlock(day.train2, 'Train 2', utcTimeToServerCompact(weekObj.train2Utc), 'emerald', isDraftView ? { dayIdx: dIdx, trainKey: 'train2', isLocked: t2Locked, members: sortedActiveMembers } : null)}
                 </div>
               </div>`;
           });
@@ -1954,9 +2162,10 @@
           el.innerHTML = topBar + topLevelCard + daysHtml;
         },
 
-        renderTrainBlock(train, label, timeStr, color) {
+        renderTrainBlock(train, label, timeStr, color, editCtx = null) {
           const accentText = color === 'purple' ? 'text-purple-400' : 'text-emerald-400';
           const accentBar = color === 'purple' ? 'bg-purple-600' : 'bg-emerald-600';
+          const canEditTrain = Boolean(editCtx && !editCtx.isLocked);
 
           const condBadge = train.conductorTag
             ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">${this.escapeHtml(train.conductorTag)}</span>`
@@ -1972,34 +2181,59 @@
             ? `<div class="text-[10px] font-medium text-indigo-300 mt-1">Shifted from ${DAY_SHORT[getDayOfWeekFromIso(train.vipShiftedFrom)]}${shiftedTrainLabel} — Conductor conflict</div>`
             : '';
 
+          const statusBadge = editCtx
+            ? (editCtx.isLocked
+                ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">Locked (Boarded)</span>'
+                : '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Editable</span>')
+            : '';
+
+          const buildMemberOptions = (selectedId) =>
+            `<option value="">— Unassigned —</option>` +
+            (editCtx.members || []).map(m =>
+              `<option value="${m.id}" ${m.id === selectedId ? 'selected' : ''}>${this.escapeHtml(m.name)} (${m.role})</option>`
+            ).join('');
+
+          const conductorValueHtml = canEditTrain
+            ? `<select onchange="window.App.updateDraftTrainRole(${editCtx.dayIdx}, '${editCtx.trainKey}', 'conductor', this.value)" class="w-full mt-1 px-2 py-1.5 rounded-lg bg-[#0f172a] border border-[#334155] text-xs font-bold text-white focus:outline-none focus:border-amber-500">${buildMemberOptions(train.conductorId)}</select>`
+            : `<span class="text-sm font-bold text-white truncate">${this.escapeHtml(train.conductorName || '— Unassigned —')}</span>`;
+
+          const vipValueHtml = canEditTrain
+            ? `<select onchange="window.App.updateDraftTrainRole(${editCtx.dayIdx}, '${editCtx.trainKey}', 'vip', this.value)" class="w-full mt-1 px-2 py-1.5 rounded-lg bg-[#0f172a] border border-[#334155] text-xs font-bold text-white focus:outline-none focus:border-amber-500">${buildMemberOptions(train.vipId)}</select>`
+            : `<span class="text-sm font-bold text-white truncate">${this.escapeHtml(train.vipName || '— Unassigned —')}</span>`;
+
           const passengers = train.passengerNames || [];
           const pHtml = passengers.length
             ? passengers.map(n => `<div class="text-xs text-slate-300 truncate py-0.5">${this.escapeHtml(n)}</div>`).join('')
             : `<div class="text-xs text-slate-500 col-span-2">No passengers assigned</div>`;
 
           return `
-            <div class="p-4 space-y-3">
-              <div class="flex items-center justify-between">
+            <div class="p-4 space-y-3 ${editCtx && editCtx.isLocked ? 'opacity-75' : ''}">
+              <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                   <span class="w-2.5 h-2.5 rounded-full ${accentBar}"></span>
                   <span class="text-xs font-black uppercase tracking-wider ${accentText}">${label}</span>
+                  ${statusBadge}
                 </div>
                 <span class="text-[11px] font-medium text-slate-400">${timeStr} Server Time</span>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div class="p-2.5 rounded-xl bg-[#0b0f19] border border-[#1e293b] space-y-1">
-                  <div class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Conductor</div>
                   <div class="flex items-center justify-between gap-2">
-                    <span class="text-sm font-bold text-white truncate">${this.escapeHtml(train.conductorName || '— Unassigned —')}</span>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Conductor</span>
                     ${condBadge}
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    ${conductorValueHtml}
                   </div>
                 </div>
                 <div class="p-2.5 rounded-xl bg-[#0b0f19] border border-amber-500/30 space-y-1">
-                  <div class="text-[10px] font-bold uppercase tracking-wider text-amber-400">VIP</div>
                   <div class="flex items-center justify-between gap-2">
-                    <span class="text-sm font-bold text-white truncate">${this.escapeHtml(train.vipName || '— Unassigned —')}</span>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">VIP</span>
                     ${vipBadge}
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    ${vipValueHtml}
                   </div>
                   ${shiftedBadge}
                 </div>
@@ -2020,6 +2254,15 @@
         },
 
         generateDraft() {
+          const activePublished = getActivePublishedWeek(this.state);
+          if (activePublished) {
+            const unlockAt = formatServerMsDateTime(getWeekLastTrainEndMs(activePublished));
+            this.showLimitPrompt(
+              'Current Week Still Active',
+              `A new draft cannot be created while "${formatWeekRange(activePublished.startDate)}" is still active. You can create the next draft starting ${unlockAt} (4 hours after its final train boards).`
+            );
+            return;
+          }
           if (this.state.members.filter(m => m.active).length === 0) {
             this.toast('Add active members (or load the 99-member sample roster in Admin & Setup) first.', 'warning');
             return;
@@ -2048,31 +2291,151 @@
             deferredVips: deepClone(this.state.deferredVips),
             deferredPassengers: deepClone(this.state.deferredPassengers)
           };
-          this.state.draftWeek = generateWeekSchedule(this.state, this.state.draftWeek.startDate, baseStart, nextAssignments);
+          const lockedRef = doesWeekHavePassedTrains(this.state.draftWeek) ? this.state.draftWeek : null;
+          this.state.draftWeek = generateWeekSchedule(this.state, this.state.draftWeek.startDate, baseStart, nextAssignments, lockedRef);
           this.saveState();
           this.renderScheduleView();
         },
 
-        rebuildDraftFromCurrentPointers() {
+        updateDraftTrainRole(dayIdx, trainKey, roleField, memberId) {
+          if (!this.state.draftWeek || !this.state.draftWeek.days[dayIdx]) return;
+          const day = this.state.draftWeek.days[dayIdx];
+          const train = day[trainKey];
+          if (!train) return;
+
+          const trainUtc = trainKey === 'train1' ? this.state.draftWeek.train1Utc : this.state.draftWeek.train2Utc;
+          if (hasTrainPassed(day.date, trainUtc)) {
+            this.toast('This train has already reached its boarding time and is now locked.', 'warning');
+            this.renderScheduleView();
+            return;
+          }
+
+          const member = memberId ? getMemberById(this.state.members, memberId) : null;
+          if (roleField === 'conductor') {
+            train.conductorId = member ? member.id : null;
+            train.conductorName = member ? member.name : '';
+          } else {
+            train.vipId = member ? member.id : null;
+            train.vipName = member ? member.name : '';
+            if (!member) {
+              train.isBirthdayVip = false;
+              train.birthdayAwardedYear = null;
+            }
+          }
+
+          // Prevent the same member from also riding as a passenger on this train
+          if (member && Array.isArray(train.passengerIds)) {
+            const pIdx = train.passengerIds.indexOf(member.id);
+            if (pIdx !== -1) {
+              train.passengerIds.splice(pIdx, 1);
+              if (Array.isArray(train.passengerNames)) train.passengerNames.splice(pIdx, 1);
+            }
+          }
+
+          this.saveState();
+          this.renderScheduleView();
+        },
+
+        rebuildDraftUnpassedTrains() {
           if (!this.state.draftWeek) return;
-          const startState = {
-            pointers: { ...this.state.rotationPointers },
-            deferredVips: deepClone(this.state.deferredVips),
-            deferredPassengers: deepClone(this.state.deferredPassengers)
-          };
+          const lockedRef = doesWeekHavePassedTrains(this.state.draftWeek) ? this.state.draftWeek : null;
+          const startState = lockedRef
+            ? deepClone(this.state.draftWeek.weekStartState || {
+                pointers: { ...this.state.rotationPointers },
+                deferredVips: deepClone(this.state.deferredVips),
+                deferredPassengers: deepClone(this.state.deferredPassengers)
+              })
+            : {
+                pointers: { ...this.state.rotationPointers },
+                deferredVips: deepClone(this.state.deferredVips),
+                deferredPassengers: deepClone(this.state.deferredPassengers)
+              };
           this.state.draftWeek = generateWeekSchedule(
             this.state,
             this.state.draftWeek.startDate,
             startState,
-            this.state.draftWeek.reasonAssignments || {}
+            this.state.draftWeek.reasonAssignments || {},
+            lockedRef
           );
           this.saveState();
-          this.toast('Active draft rebuilt from updated rotation pointers.', 'success');
+          this.toast(lockedRef ? 'Rebuilt all remaining upcoming trains (passed trains kept locked).' : 'Draft rebuilt from current roster, template, and rotation pointers.', 'success');
+          this.renderAll();
+        },
+
+        rebuildDraftFromCurrentPointers() {
+          this.rebuildDraftUnpassedTrains();
+        },
+
+        promptUnpublishWeek(weekIdx) {
+          const weekObj = this.state.publishedWeeks[weekIdx];
+          if (!weekObj) return;
+          if (!hasEditableTrains(weekObj)) {
+            this.toast('All trains in this week have already reached boarding time and are locked.', 'warning');
+            return;
+          }
+          this.pendingUnpublishWeekIdx = weekIdx;
+          const textEl = document.getElementById('unpublishModalText');
+          if (textEl) {
+            textEl.textContent = `Unpublish "${formatWeekRange(weekObj.startDate)}" so you can make changes to upcoming trains that have not yet boarded?`;
+          }
+          this.openModal('unpublishModal');
+        },
+
+        confirmUnpublishWeek() {
+          const idx = this.pendingUnpublishWeekIdx;
+          const weekObj = typeof idx === 'number' ? this.state.publishedWeeks[idx] : null;
+          if (!weekObj) {
+            this.closeModal('unpublishModal');
+            return;
+          }
+          if (!hasEditableTrains(weekObj)) {
+            this.closeModal('unpublishModal');
+            this.toast('All trains in this week have already reached boarding time and are locked.', 'warning');
+            this.renderAll();
+            return;
+          }
+
+          // Revert birthday awarded year ONLY for unpassed trains so they remain eligible during edits
+          weekObj.days.forEach(d => {
+            [['train1', weekObj.train1Utc], ['train2', weekObj.train2Utc]].forEach(([tk, tUtc]) => {
+              const t = d[tk];
+              if (t && !hasTrainPassed(d.date, tUtc) && t.isBirthdayVip && t.vipId && t.birthdayAwardedYear) {
+                const m = this.state.members.find(x => x.id === t.vipId);
+                if (m && m.lastBirthdayAwardedYear === t.birthdayAwardedYear) {
+                  m.lastBirthdayAwardedYear = null;
+                }
+              }
+            });
+          });
+
+          // If no trains have passed yet, restore rotation pointers to weekStartState
+          if (!doesWeekHavePassedTrains(weekObj) && weekObj.weekStartState) {
+            this.state.rotationPointers = { ...weekObj.weekStartState.pointers };
+            this.state.deferredVips = deepClone(weekObj.weekStartState.deferredVips || []);
+            this.state.deferredPassengers = deepClone(weekObj.weekStartState.deferredPassengers || []);
+          }
+
+          this.state.publishedWeeks.splice(idx, 1);
+          this.state.draftWeek = weekObj;
+          this.selectedWeekIndex = 'draft';
+          this.pendingUnpublishWeekIdx = null;
+          this.closeModal('unpublishModal');
+          this.saveState();
+          this.toast(`Unpublished ${formatWeekRange(weekObj.startDate)}. Upcoming trains are now editable.`, 'info');
           this.renderAll();
         },
 
         publishDraft() {
           if (!this.state.draftWeek) return;
+          const activePublished = getActivePublishedWeek(this.state);
+          if (activePublished && activePublished.startDate !== this.state.draftWeek.startDate) {
+            this.showLimitPrompt(
+              'Current Published Week Still Active',
+              `Only one active (not-yet-ended) week can be published at a time. Wait until ${formatWeekRange(activePublished.startDate)} finishes, or unpublish it first.`
+            );
+            return;
+          }
+
           const published = this.state.draftWeek;
 
           // Mark birthday awards
@@ -2100,12 +2463,16 @@
           this.state.draftWeek = null;
           this.selectedWeekIndex = 0;
           this.saveState();
-          this.toast('Week published! Generating 7 daily PNG images...', 'success');
+          this.toast('Week published! Generating 7 daily JPG images...', 'success');
           this.renderAll();
           this.openWeekImagesModal(0);
         },
 
         discardDraft() {
+          if (this.state.draftWeek && doesWeekHavePassedTrains(this.state.draftWeek)) {
+            this.toast('Cannot discard a week with trains that have already passed. Re-publish it instead.', 'warning');
+            return;
+          }
           this.state.draftWeek = null;
           this.selectedWeekIndex = 0;
           this.saveState();
@@ -2114,7 +2481,7 @@
         },
 
         /* ===================================================================
-           8. DAILY TRAIN IMAGES MODAL (1080x1920 PNG)
+           8. DAILY TRAIN IMAGES MODAL (1080x1920 JPG)
            =================================================================== */
         openWeekImagesModal(weekRef) {
           const weekObj = weekRef === 'draft'
@@ -2125,7 +2492,7 @@
           this.generatedImages = weekObj.days.map((dayObj, dIdx) => ({
             date: dayObj.date,
             label: formatLongDate(dayObj.date),
-            filename: `FoRG_Train_${dayObj.date}.png`,
+            filename: `FoRG_Train_${dayObj.date}.jpg`,
             dataUrl: renderDayToCanvasDataUrl(dayObj, weekObj, dIdx, this.state.members)
           }));
 
@@ -2150,7 +2517,7 @@
           this.generatedImages = [{
             date: dayObj.date,
             label: formatLongDate(dayObj.date),
-            filename: `FoRG_Train_${dayObj.date}.png`,
+            filename: `FoRG_Train_${dayObj.date}.jpg`,
             dataUrl: renderDayToCanvasDataUrl(dayObj, weekObj, dayIdx, this.state.members)
           }];
 
@@ -2179,7 +2546,7 @@
               </div>
               <div class="p-2.5 border-t border-[#1e293b] grid grid-cols-2 gap-2">
                 <button type="button" onclick="window.App.copyGeneratedImage(${idx})" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[#0f172a] border border-[#334155] text-slate-200 hover:border-amber-500/50">Copy Image</button>
-                <button type="button" onclick="window.App.downloadGeneratedImage(${idx})" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-amber-500 hover:bg-amber-400 text-slate-950">Download PNG</button>
+                <button type="button" onclick="window.App.downloadGeneratedImage(${idx})" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-amber-500 hover:bg-amber-400 text-slate-950">Download JPG</button>
               </div>
             </div>`).join('');
         },
@@ -2209,7 +2576,7 @@
           this.generatedImages.forEach((img, i) => {
             setTimeout(() => this.downloadGeneratedImage(i), i * 180);
           });
-          this.toast(`Downloading ${this.generatedImages.length} PNG images...`, 'success');
+          this.toast(`Downloading ${this.generatedImages.length} JPG images...`, 'success');
         },
 
         async copyGeneratedImage(idx) {
@@ -2219,12 +2586,24 @@
             if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
               throw new Error('Clipboard image copy not supported in this browser.');
             }
-            const res = await fetch(img.dataUrl);
-            const blob = await res.blob();
-            await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-            this.toast(`Copied ${img.label} PNG to clipboard.`, 'success');
+            // Browsers require image/png for ClipboardItem writes; convert the JPG dataUrl in memory
+            const bitmap = await new Promise((resolve, reject) => {
+              const el = new Image();
+              el.onload = () => resolve(el);
+              el.onerror = reject;
+              el.src = img.dataUrl;
+            });
+            const tmp = document.createElement('canvas');
+            tmp.width = bitmap.naturalWidth;
+            tmp.height = bitmap.naturalHeight;
+            tmp.getContext('2d').drawImage(bitmap, 0, 0);
+            const pngBlob = await new Promise((resolve, reject) =>
+              tmp.toBlob(b => (b ? resolve(b) : reject(new Error('Blob conversion failed'))), 'image/png')
+            );
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+            this.toast(`Copied ${img.label} image to clipboard.`, 'success');
           } catch (err) {
-            this.toast('Copy Image not supported here — use Download PNG instead.', 'warning');
+            this.toast('Copy Image not supported here — use Download JPG instead.', 'warning');
           }
         },
 
@@ -2498,29 +2877,24 @@
 
           if (this.state.publishedWeeks.length > 0) {
             const activeWeek = this.state.publishedWeeks[0];
-            if (activeWeek.endDate >= todayIso) {
-              const firstIdx = activeWeek.days.findIndex(d => d.date >= todayIso);
-              if (firstIdx !== -1) {
-                const startState = deepClone(activeWeek.days[firstIdx].dayStartState);
-                Object.keys(startState.pointers).forEach(k => { if (startState.pointers[k] === id) startState.pointers[k] = null; });
-                startState.deferredVips = (startState.deferredVips || []).filter(x => x.memberId !== id);
-                startState.deferredPassengers = (startState.deferredPassengers || []).filter(x => x.memberId !== id);
+            if (!hasWeekEnded(activeWeek)) {
+              const cleanedAssignments = { ...(activeWeek.reasonAssignments || {}) };
+              Object.keys(cleanedAssignments).forEach(k => {
+                if (cleanedAssignments[k] === id) { delete cleanedAssignments[k]; clearedReasonCount++; }
+              });
+              activeWeek.reasonAssignments = cleanedAssignments;
 
-                const cleanedAssignments = { ...(activeWeek.reasonAssignments || {}) };
-                Object.keys(cleanedAssignments).forEach(k => {
-                  if (cleanedAssignments[k] === id) { delete cleanedAssignments[k]; clearedReasonCount++; }
-                });
-                activeWeek.reasonAssignments = cleanedAssignments;
-
-                const rebuilt = generateWeekSchedule(this.state, activeWeek.startDate, startState, cleanedAssignments);
-                for (let i = firstIdx; i < 7; i++) {
-                  activeWeek.days[i] = rebuilt.days[i];
-                }
-                activeWeek.endState = rebuilt.endState;
-                this.state.rotationPointers = { ...rebuilt.endState.pointers };
-                this.state.deferredVips = deepClone(rebuilt.endState.deferredVips);
-                this.state.deferredPassengers = deepClone(rebuilt.endState.deferredPassengers);
-              }
+              const baseStart = deepClone(activeWeek.weekStartState || {
+                pointers: { ...this.state.rotationPointers },
+                deferredVips: deepClone(this.state.deferredVips),
+                deferredPassengers: deepClone(this.state.deferredPassengers)
+              });
+              const rebuilt = generateWeekSchedule(this.state, activeWeek.startDate, baseStart, cleanedAssignments, activeWeek);
+              activeWeek.days = rebuilt.days;
+              activeWeek.endState = rebuilt.endState;
+              this.state.rotationPointers = { ...rebuilt.endState.pointers };
+              this.state.deferredVips = deepClone(rebuilt.endState.deferredVips);
+              this.state.deferredPassengers = deepClone(rebuilt.endState.deferredPassengers);
             }
           }
 
@@ -2529,12 +2903,19 @@
             Object.keys(draftAssignments).forEach(k => {
               if (draftAssignments[k] === id) { delete draftAssignments[k]; clearedReasonCount++; }
             });
-            const startState = {
-              pointers: { ...this.state.rotationPointers },
-              deferredVips: deepClone(this.state.deferredVips),
-              deferredPassengers: deepClone(this.state.deferredPassengers)
-            };
-            this.state.draftWeek = generateWeekSchedule(this.state, this.state.draftWeek.startDate, startState, draftAssignments);
+            const lockedRef = doesWeekHavePassedTrains(this.state.draftWeek) ? this.state.draftWeek : null;
+            const startState = lockedRef
+              ? deepClone(this.state.draftWeek.weekStartState || {
+                  pointers: { ...this.state.rotationPointers },
+                  deferredVips: deepClone(this.state.deferredVips),
+                  deferredPassengers: deepClone(this.state.deferredPassengers)
+                })
+              : {
+                  pointers: { ...this.state.rotationPointers },
+                  deferredVips: deepClone(this.state.deferredVips),
+                  deferredPassengers: deepClone(this.state.deferredPassengers)
+                };
+            this.state.draftWeek = generateWeekSchedule(this.state, this.state.draftWeek.startDate, startState, draftAssignments, lockedRef);
           }
 
           this.pendingDeleteMemberId = null;
