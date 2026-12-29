@@ -229,21 +229,22 @@
 
   <!-- Swap Conflict Confirmation Modal -->
   <div id="swapConflictModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) window.App.cancelSwapConflict()">
-    <div class="w-full max-w-lg bg-[#0f172a] border border-amber-500/50 rounded-2xl p-6 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between gap-2">
-        <h2 class="text-lg font-bold text-amber-400">&#9888; Swap Conflict Detected</h2>
+    <div class="w-full max-w-xl max-h-[90vh] bg-[#0f172a] border border-amber-500/50 rounded-2xl p-5 sm:p-6 shadow-2xl flex flex-col gap-4 overflow-hidden">
+      <div class="flex items-center justify-between gap-2 shrink-0">
+        <div>
+          <h2 class="text-lg font-bold text-amber-400">&#9888; Swap Conflict Detected</h2>
+          <p class="text-[11px] text-slate-400 mt-0.5">Priority order: <strong class="text-slate-200">1. Conductor</strong> &gt; <strong class="text-slate-200">2. VIP</strong> &gt; <strong class="text-slate-200">3. Passenger</strong></p>
+        </div>
         <button onclick="window.App.cancelSwapConflict()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
       </div>
-      <p id="swapConflictSummary" class="text-sm font-semibold text-white"></p>
-      <div class="p-3.5 rounded-xl bg-red-950/50 border border-red-800/60 space-y-1.5">
-        <div class="text-[11px] font-bold uppercase tracking-wider text-red-300">Reason for Warning</div>
-        <ul id="swapConflictReasons" class="list-disc list-inside text-xs text-red-100 space-y-1"></ul>
-      </div>
-      <div class="p-3.5 rounded-xl bg-[#0b0f19] border border-[#1e293b] space-y-1.5">
-        <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300">If Accepted (Priority: Conductor &gt; VIP &gt; Passenger)</div>
-        <ul id="swapConflictActions" class="list-disc list-inside text-xs text-slate-300 space-y-1"></ul>
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
+
+      <div id="swapConflictSummary" class="p-3 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-xs sm:text-sm font-semibold text-white shrink-0"></div>
+
+      <div id="swapConflictList" class="space-y-3 overflow-y-auto pr-1 flex-1 min-h-0"></div>
+
+      <div id="swapConflictImpact" class="p-3 rounded-xl border text-xs shrink-0"></div>
+
+      <div class="flex justify-end gap-2 pt-1 shrink-0">
         <button type="button" onclick="window.App.cancelSwapConflict()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#0b0f19] border border-[#1e293b] text-slate-300 hover:text-white">Cancel</button>
         <button type="button" onclick="window.App.confirmSwapConflict()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950">Accept &amp; Resolve</button>
       </div>
@@ -2159,6 +2160,7 @@
        * same-train clashes, and resolves them using strict priority order:
        *   1. Conductor  >  2. VIP  >  3. Passenger
        * Boarded trains are never modified.
+       * Returns structured conflict cards and queue/pointer impact summaries for the modal.
        */
       function simulateSwapResolution(draft, src, targetDayIdx, targetTrainKey) {
         const clone = deepClone(draft);
@@ -2171,22 +2173,37 @@
         clone.endState.deferredVips = clone.endState.deferredVips || [];
         clone.endState.deferredPassengers = clone.endState.deferredPassengers || [];
 
+        const formatTrainLoc = (dateIso, tk) => `${formatShortDate(dateIso)} · ${tk === 'train1' ? 'Train 1' : 'Train 2'}`;
+        const formatVipRoleLabel = (v) => {
+          if (!v) return 'VIP';
+          if (v.isBirthdayVip || v.vipTag === BIRTHDAY_REASON) return 'Birthday VIP';
+          if (v.vipTag) return `VIP (${v.vipTag})`;
+          return 'VIP';
+        };
+        const formatCondRoleLabel = (t) => (t && t.conductorTag ? `Conductor (${t.conductorTag})` : 'Conductor');
+
         const srcDay = clone.days[src.dayIdx];
         const dstDay = clone.days[targetDayIdx];
         const tA = srcDay[src.trainKey];
         const tB = dstDay[targetTrainKey];
 
-        const labelA = `${DAY_SHORT[srcDay.dayOfWeek]} ${src.trainKey === 'train1' ? 'T1' : 'T2'}`;
-        const labelB = `${DAY_SHORT[dstDay.dayOfWeek]} ${targetTrainKey === 'train1' ? 'T1' : 'T2'}`;
+        const labelA = formatTrainLoc(srcDay.date, src.trainKey);
+        const labelB = formatTrainLoc(dstDay.date, targetTrainKey);
+        const shortLabelA = `${DAY_SHORT[srcDay.dayOfWeek]} ${src.trainKey === 'train1' ? 'T1' : 'T2'}`;
+        const shortLabelB = `${DAY_SHORT[dstDay.dayOfWeek]} ${targetTrainKey === 'train1' ? 'T1' : 'T2'}`;
         const roleLabel = src.field === 'conductor' ? 'Conductors' : 'VIPs';
 
         let nameA = '';
         let nameB = '';
+        let tagNoteA = '';
+        let tagNoteB = '';
 
         // 1. Apply the raw swap on the clone
         if (src.field === 'conductor') {
           nameA = tA.conductorName || 'Unassigned';
           nameB = tB.conductorName || 'Unassigned';
+          tagNoteA = tA.conductorTag ? ` [${tA.conductorTag}]` : '';
+          tagNoteB = tB.conductorTag ? ` [${tB.conductorTag}]` : '';
           const tmp = {
             conductorId: tA.conductorId,
             conductorName: tA.conductorName,
@@ -2201,6 +2218,8 @@
         } else {
           nameA = tA.vipName || 'Unassigned';
           nameB = tB.vipName || 'Unassigned';
+          tagNoteA = (tA.isBirthdayVip || tA.vipTag === BIRTHDAY_REASON) ? ' [Birthday]' : (tA.vipTag ? ` [${tA.vipTag}]` : '');
+          tagNoteB = (tB.isBirthdayVip || tB.vipTag === BIRTHDAY_REASON) ? ' [Birthday]' : (tB.vipTag ? ` [${tB.vipTag}]` : '');
           const tmp = {
             vipId: tA.vipId,
             vipName: tA.vipName,
@@ -2240,15 +2259,20 @@
               dayIdx: dIdx,
               trainKey: tk,
               date: d.date,
-              label: `${DAY_SHORT[d.dayOfWeek]} ${tk === 'train1' ? 'T1' : 'T2'}`,
+              label: formatTrainLoc(d.date, tk),
               train: d[tk],
               locked: hasTrainPassed(d.date, tUtc)
             });
           });
         });
 
-        const reasons = [];
-        const actions = [];
+        const srcTrainIdx = src.dayIdx * 2 + (src.trainKey === 'train1' ? 0 : 1);
+        const dstTrainIdx = targetDayIdx * 2 + (targetTrainKey === 'train1' ? 0 : 1);
+        const initialSwapTrains = new Set([srcTrainIdx, dstTrainIdx]);
+        const vipMovedIntoTrains = new Set();
+
+        const conflicts = [];
+        const queueImpacts = [];
 
         const extractVip = t => ({
           vipId: t.vipId,
@@ -2280,9 +2304,11 @@
           if (!t.conductorId || !t.vipId || t.conductorId !== t.vipId) continue;
 
           const clashName = t.conductorName || 'Member';
-          reasons.push(`${cur.label}: ${clashName} would be both Conductor and VIP.`);
-
+          const condDesc = formatCondRoleLabel(t);
           const displacedVip = extractVip(t);
+          const vipDesc = formatVipRoleLabel(displacedVip);
+          const isFollowUp = !initialSwapTrains.has(cur.idx);
+
           if (!displacedVip.vipShiftedFrom) {
             displacedVip.vipShiftedFrom = cur.date;
             displacedVip.vipShiftedFromTrain = cur.trainKey;
@@ -2306,14 +2332,18 @@
             );
           }
 
+          const moves = [];
           if (targetIdx !== -1) {
             const target = trains[targetIdx];
             const replacementVip = extractVip(target.train);
+            const replDesc = formatVipRoleLabel(replacementVip);
             applyVip(target.train, displacedVip);
             applyVip(t, replacementVip);
-            actions.push(
-              `${clashName} remains Conductor on ${cur.label}; their VIP shifts to ${target.label}, and ${replacementVip.vipName || 'Unassigned'} moves into ${cur.label} VIP.`
-            );
+            vipMovedIntoTrains.add(cur.idx);
+            vipMovedIntoTrains.add(target.idx);
+
+            moves.push(`${clashName} stays ${condDesc} on ${cur.label}; their ${vipDesc} shifts → ${target.label}.`);
+            moves.push(`${replacementVip.vipName || 'Unassigned'} (${replDesc}) moves from ${target.label} → ${cur.label} VIP.`);
           } else {
             // No later eligible train this week -> defer VIP to next week and fill from deferred/rotation
             const memberObj = appState.members.find(m => m.id === displacedVip.vipId);
@@ -2327,6 +2357,8 @@
               birthdayAwardedYear: displacedVip.birthdayAwardedYear || null
             });
 
+            queueImpacts.push(`${clashName} (${vipDesc}) added to Next Week's Deferred VIP Queue.`);
+
             const excludeSet = new Set([t.conductorId]);
             const defIdx = clone.endState.deferredVips.findIndex(item => {
               const m = getMemberById(appState.members, item.memberId);
@@ -2336,7 +2368,7 @@
             if (defIdx !== -1) {
               const defItem = clone.endState.deferredVips.splice(defIdx, 1)[0];
               const defMember = getMemberById(appState.members, defItem.memberId);
-              applyVip(t, {
+              const defVipObj = {
                 vipId: defMember.id,
                 vipName: defMember.name,
                 vipTag: defItem.reason || '',
@@ -2345,10 +2377,12 @@
                 vipBirthday: defMember.birthday || '',
                 vipShiftedFrom: defItem.originDate || '',
                 vipShiftedFromTrain: defItem.originTrain || ''
-              });
-              actions.push(
-                `${clashName} remains Conductor on ${cur.label}; their VIP is deferred to next week, and ${defMember.name} fills ${cur.label} VIP from the deferred queue.`
-              );
+              };
+              applyVip(t, defVipObj);
+              vipMovedIntoTrains.add(cur.idx);
+
+              moves.push(`${clashName} stays ${condDesc} on ${cur.label}; their ${vipDesc} → Next Week's Deferred VIP Queue.`);
+              moves.push(`${defMember.name} (${formatVipRoleLabel(defVipObj)}) pulled from Deferred VIP Queue → ${cur.label} VIP.`);
             } else {
               const fallbackRole = (t.vipSlot && t.vipSlot.role === 'R4') ? 'R4' : 'R3';
               const pool = getRotationPool(appState.members, fallbackRole);
@@ -2365,11 +2399,21 @@
                 vipShiftedFrom: '',
                 vipShiftedFromTrain: ''
               });
-              actions.push(
-                `${clashName} remains Conductor on ${cur.label}; their VIP is deferred to next week, and ${res.member ? res.member.name : 'Unassigned'} fills ${cur.label} VIP from the ${fallbackRole} rotation.`
-              );
+              vipMovedIntoTrains.add(cur.idx);
+
+              moves.push(`${clashName} stays ${condDesc} on ${cur.label}; their ${vipDesc} → Next Week's Deferred VIP Queue.`);
+              moves.push(`${res.member ? res.member.name : 'Unassigned'} pulled from ${fallbackRole} VIP rotation → ${cur.label} VIP.`);
+              queueImpacts.push(`${fallbackRole} VIP rotation pointer advances by 1 to fill ${cur.label}.`);
             }
           }
+
+          conflicts.push({
+            location: cur.label,
+            isFollowUp,
+            rule: 'Conductor beats VIP',
+            why: `${clashName} would be both ${condDesc} and ${vipDesc} on the same train.`,
+            moves
+          });
         }
 
         // 3. Resolve Priority 1 & 2 (Conductor / VIP) vs Priority 3 (Passenger) clashes
@@ -2383,17 +2427,27 @@
 
           const clashRoles = [];
           if (t.conductorId && t.passengerIds.includes(t.conductorId)) {
-            clashRoles.push({ id: t.conductorId, name: t.conductorName || 'Member', role: 'Conductor' });
+            clashRoles.push({
+              id: t.conductorId,
+              name: t.conductorName || 'Member',
+              role: 'Conductor',
+              roleDesc: formatCondRoleLabel(t),
+              isFollowUp: !initialSwapTrains.has(cur.idx)
+            });
           }
           if (t.vipId && t.vipId !== t.conductorId && t.passengerIds.includes(t.vipId)) {
-            clashRoles.push({ id: t.vipId, name: t.vipName || 'Member', role: 'VIP' });
+            clashRoles.push({
+              id: t.vipId,
+              name: t.vipName || 'Member',
+              role: 'VIP',
+              roleDesc: formatVipRoleLabel(t),
+              isFollowUp: !initialSwapTrains.has(cur.idx) || vipMovedIntoTrains.has(cur.idx)
+            });
           }
 
           clashRoles.forEach(clash => {
             const pIdx = t.passengerIds.indexOf(clash.id);
             if (pIdx === -1) return;
-
-            reasons.push(`${cur.label}: ${clash.name} is ${clash.role} and also listed as a Passenger.`);
 
             // Remove from this train's passengers
             t.passengerIds.splice(pIdx, 1);
@@ -2410,6 +2464,7 @@
               !(Array.isArray(cand.train.passengerIds) && cand.train.passengerIds.includes(clash.id))
             );
 
+            const moves = [];
             if (nextIdx !== -1) {
               const nextTrain = trains[nextIdx];
               const nt = nextTrain.train;
@@ -2432,11 +2487,10 @@
               nt.passengerIds.unshift(clash.id);
               nt.passengerNames.unshift(clash.name);
 
-              actions.push(
-                pulledName
-                  ? `${clash.name} remains ${clash.role} on ${cur.label} and shifts to ${nextTrain.label} Passengers; ${pulledName} moves from ${nextTrain.label} to fill ${cur.label}'s open seat.`
-                  : `${clash.name} remains ${clash.role} on ${cur.label} and shifts to ${nextTrain.label} Passengers.`
-              );
+              moves.push(`${clash.name} stays ${clash.roleDesc} on ${cur.label}; Passenger seat shifts → ${nextTrain.label}.`);
+              if (pulledName) {
+                moves.push(`${pulledName} moves from ${nextTrain.label} Passengers → ${cur.label} Passengers to keep seats balanced.`);
+              }
             } else {
               // No later eligible train this week -> defer to next week's deferredPassengers
               if (!clone.endState.deferredPassengers.some(dp => dp.memberId === clash.id)) {
@@ -2446,6 +2500,8 @@
                   originTrain: cur.trainKey
                 });
               }
+
+              queueImpacts.push(`${clash.name} added to Next Week's Deferred Passenger Queue.`);
 
               // Fill open seat on cur from next eligible passenger in rotation
               let replacement = null;
@@ -2468,27 +2524,31 @@
                 clone.endState.pointers.passenger = poolAll[cursor].id;
               }
 
+              moves.push(`${clash.name} stays ${clash.roleDesc} on ${cur.label}; Passenger seat → Next Week's Deferred Passenger Queue.`);
               if (replacement) {
                 t.passengerIds.push(replacement.id);
                 t.passengerNames.push(replacement.name);
-                actions.push(
-                  `${clash.name} remains ${clash.role} on ${cur.label} and is deferred to next week's Passenger queue; ${replacement.name} fills ${cur.label}'s open seat.`
-                );
-              } else {
-                actions.push(
-                  `${clash.name} remains ${clash.role} on ${cur.label} and is deferred to next week's Passenger queue.`
-                );
+                moves.push(`${replacement.name} pulled from Passenger rotation → ${cur.label} Passengers.`);
+                queueImpacts.push(`Passenger rotation pointer advances by 1 to fill ${cur.label}.`);
               }
             }
+
+            conflicts.push({
+              location: cur.label,
+              isFollowUp: clash.isFollowUp,
+              rule: `${clash.role} beats Passenger`,
+              why: `${clash.name} is ${clash.roleDesc} and also listed as a Passenger on the same train.`,
+              moves
+            });
           });
         }
 
         return {
           resolvedDraft: clone,
-          summary: `Swap ${roleLabel}: ${nameA} (${labelA}) ⇄ ${nameB} (${labelB})`,
-          toastMsg: `Swapped ${roleLabel}: ${nameA} (${labelA}) ⇄ ${nameB} (${labelB}).`,
-          reasons,
-          actions
+          summary: `Swap ${roleLabel}: ${nameA}${tagNoteA} (${labelA}) ⇄ ${nameB}${tagNoteB} (${labelB})`,
+          toastMsg: `Swapped ${roleLabel}: ${nameA} (${shortLabelA}) ⇄ ${nameB} (${shortLabelB}).`,
+          conflicts,
+          queueImpacts
         };
       }
 
@@ -2522,18 +2582,51 @@
         const sim = simulateSwapResolution(draft, src, targetDayIdx, targetTrainKey);
 
         // If any clash was detected, prompt confirmation instead of swapping immediately
-        if (sim.reasons.length > 0) {
+        if (sim.conflicts.length > 0) {
           pendingSwapResolution = sim;
           const summaryEl = document.getElementById('swapConflictSummary');
-          const reasonsEl = document.getElementById('swapConflictReasons');
-          const actionsEl = document.getElementById('swapConflictActions');
+          const listEl = document.getElementById('swapConflictList');
+          const impactEl = document.getElementById('swapConflictImpact');
+
           if (summaryEl) summaryEl.textContent = sim.summary;
-          if (reasonsEl) {
-            reasonsEl.innerHTML = sim.reasons.map(r => `<li>${escapeHtml(r)}</li>`).join('');
+
+          if (listEl) {
+            listEl.innerHTML = sim.conflicts.map((c, idx) => `
+              <div class="p-3.5 rounded-xl bg-[#0b0f19] border ${c.isFollowUp ? 'border-amber-500/45' : 'border-red-800/60'} space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-red-950/80 text-red-200 border border-red-800/70">Conflict ${idx + 1}</span>
+                    <span class="text-xs font-bold text-white">${escapeHtml(c.location)}</span>
+                    ${c.isFollowUp ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">Follow-up conflict</span>' : ''}
+                  </div>
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-800 text-amber-300 border border-slate-700">${escapeHtml(c.rule)}</span>
+                </div>
+                <p class="text-xs text-red-200/95 leading-relaxed">${escapeHtml(c.why)}</p>
+                <div class="pt-1.5 border-t border-[#1e293b] space-y-1">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Resolution Moves</div>
+                  <ul class="space-y-1 text-xs text-slate-200">
+                    ${c.moves.map(m => `<li class="flex items-start gap-1.5"><span class="text-amber-400 font-bold shrink-0">&rarr;</span><span>${escapeHtml(m)}</span></li>`).join('')}
+                  </ul>
+                </div>
+              </div>
+            `).join('');
           }
-          if (actionsEl) {
-            actionsEl.innerHTML = sim.actions.map(a => `<li>${escapeHtml(a)}</li>`).join('');
+
+          if (impactEl) {
+            if (sim.queueImpacts.length === 0) {
+              impactEl.className = 'p-3 rounded-xl border text-xs shrink-0 bg-emerald-950/40 border-emerald-700/50 text-emerald-200';
+              impactEl.innerHTML = '<strong>Queue Impact:</strong> All changes stay within this week &mdash; no next-week carryover queues or rotation pointers are affected.';
+            } else {
+              impactEl.className = 'p-3 rounded-xl border text-xs shrink-0 bg-amber-950/40 border-amber-600/50 text-amber-100 space-y-1';
+              impactEl.innerHTML = `
+                <div class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Next-Week &amp; Queue Impact</div>
+                <ul class="list-disc list-inside space-y-0.5 text-xs text-amber-100">
+                  ${sim.queueImpacts.map(item => `<li>${escapeHtml(item)}</li>`).join('')}
+                </ul>
+              `;
+            }
           }
+
           openModal('swapConflictModal');
           return;
         }
