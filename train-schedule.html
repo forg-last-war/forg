@@ -1702,209 +1702,16 @@
       let generatedImages = [];
       let zoomedImageIdx = 0;
       let clockInterval = null;
+      let pendingSwap = null; // { dayIdx, trainKey, field: 'conductor' | 'vip' }
 
       function isFirebaseConfigured() {
-        return Boolean(
-          FIREBASE_CONFIG &&
-          FIREBASE_CONFIG.apiKey &&
-          !FIREBASE_CONFIG.apiKey.startsWith('YOUR_') &&
-          FIREBASE_CONFIG.projectId &&
-          !FIREBASE_CONFIG.projectId.startsWith('YOUR_')
-        );
-      }
-
-      function loadLocalState() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return createDefaultState();
-          return sanitizeState(JSON.parse(raw));
-        } catch (err) {
-          console.error('Failed to parse local state:', err);
-          return createDefaultState();
-        }
-      }
-
-      async function saveState() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-        } catch (err) {
-          console.error('LocalStorage save error:', err);
-          showToast('Warning: Could not save to localStorage.', 'error');
-        }
-        if (isFirebaseLive && firebaseDb && isR4) {
-          try {
-            await firebaseDb.collection(FIRESTORE_COLLECTION).doc(FIRESTORE_DOC_ID).set(appState);
-          } catch (err) {
-            console.error('Firestore save error:', err);
-            showToast('Failed to sync changes to Firebase: ' + (err.message || err), 'error');
-          }
-        }
-      }
-
-      function loadScript(src) {
-        return new Promise((resolve, reject) => {
-          const s = document.createElement('script');
-          s.src = src;
-          s.onload = resolve;
-          s.onerror = () => reject(new Error('Failed to load ' + src));
-          document.head.appendChild(s);
-        });
-      }
-
-      async function initFirebaseIfConfigured() {
-        if (!isFirebaseConfigured()) {
-          isFirebaseLive = false;
-          appState = loadLocalState();
-          return;
-        }
-        try {
-          await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
-          await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js');
-          await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js');
-
-          if (!window.firebase.apps.length) {
-            window.firebase.initializeApp(FIREBASE_CONFIG);
-          }
-          firebaseAuth = window.firebase.auth();
-          firebaseDb = window.firebase.firestore();
-          isFirebaseLive = true;
-
-          firebaseAuth.onAuthStateChanged(user => {
-            isR4 = Boolean(user);
-            if (!isR4 && activeTab !== 'schedule') activeTab = 'schedule';
-            updateHeader();
-            renderAll();
-          });
-
-          firestoreUnsub = firebaseDb
-            .collection(FIRESTORE_COLLECTION)
-            .doc(FIRESTORE_DOC_ID)
-            .onSnapshot(
-              doc => {
-                if (doc.exists) {
-                  appState = sanitizeState(doc.data());
-                  templateDraft = null;
-                  renderAll();
-                } else {
-                  appState = createDefaultState();
-                  renderAll();
-                }
-              },
-              err => {
-                console.error('Firestore snapshot error:', err);
-                showToast('Realtime sync error: ' + (err.message || err), 'error');
-              }
-            );
-        } catch (err) {
-          console.error('Firebase init failed, falling back to Local Test Mode:', err);
-          isFirebaseLive = false;
-          appState = loadLocalState();
-          showToast('Firebase failed to load. Running in Local Test Mode.', 'error');
-        }
-      }
-
-      /* =====================================================================
-         7. UI HELPERS (ESCAPE, TOASTS, MODALS)
-         ===================================================================== */
-      function escapeHtml(str) {
-        return String(str == null ? '' : str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-      }
-
-      function showToast(message, type = 'info') {
-        const container = document.getElementById('toastContainer');
-        if (!container) return;
-        const el = document.createElement('div');
-        const palette = type === 'success'
-          ? 'bg-emerald-950/95 border-emerald-500/50 text-emerald-100'
-          : type === 'error'
-            ? 'bg-red-950/95 border-red-500/50 text-red-100'
-            : 'bg-[#0f172a]/95 border-amber-500/40 text-slate-100';
-        el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-medium transition-all ${palette}`;
-        el.textContent = message;
-        container.appendChild(el);
-        setTimeout(() => {
-          el.style.opacity = '0';
-          el.style.transform = 'translateY(6px)';
-          setTimeout(() => el.remove(), 220);
-        }, 3600);
-      }
-
-      function openModal(id) {
-        const el = document.getElementById(id);
-        if (el) el.classList.remove('hidden');
-      }
-
-      function closeModal(id) {
-        const el = document.getElementById(id);
-        if (el) el.classList.add('hidden');
-      }
-
-      function showLimitPrompt(title, text) {
-        const t = document.getElementById('limitPromptTitle');
-        const p = document.getElementById('limitPromptText');
-        if (t) t.textContent = title;
-        if (p) p.textContent = text;
-        openModal('limitPromptModal');
-      }
-
-      /* =====================================================================
-         8. HEADER, CLOCK & NAVIGATION
-         ===================================================================== */
-      function updateClockLine() {
-        const el = document.getElementById('serverClockLine');
-        if (!el) return;
-        const s = getServerNow();
-        const iso = getServerTodayIso();
-        const hh = String(s.getUTCHours()).padStart(2, '0');
-        const mm = String(s.getUTCMinutes()).padStart(2, '0');
-        const ss = String(s.getUTCSeconds()).padStart(2, '0');
-        el.textContent = `Server Time (UTC-2): ${formatShortDate(iso)} • ${hh}:${mm}:${ss}`;
-      }
-
-      function updateHeader() {
-        const badge = document.getElementById('modeBadge');
-        const authBtn = document.getElementById('authToggleBtn');
-        if (badge) {
-          if (isFirebaseLive) {
-            badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
-            badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Firebase Live';
-          } else {
-            badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
-            badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>Local Test Mode';
-          }
-        }
-        if (authBtn) {
-          if (isR4) {
-            authBtn.textContent = isFirebaseLive ? 'Sign Out (R4)' : 'Exit R4 Admin Mode';
-            authBtn.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all bg-amber-500/15 border-amber-500/50 text-amber-300 hover:bg-amber-500/25';
-          } else {
-            authBtn.textContent = isFirebaseLive ? 'R4 Sign In' : 'Enter R4 Admin Mode';
-            authBtn.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all bg-[#0f172a] border-[#1e293b] text-slate-200 hover:border-amber-500/50 hover:text-amber-300';
-          }
-        }
-
-        document.querySelectorAll('.r4-only').forEach(btn => {
-          btn.classList.toggle('hidden', !isR4);
-        });
-        document.querySelectorAll('.nav-tab').forEach(btn => {
-          const isAct = btn.getAttribute('data-tab') === activeTab;
-          btn.classList.toggle('tab-active', isAct);
-        });
-        document.querySelectorAll('.tab-view').forEach(sec => {
-          sec.classList.toggle('hidden', sec.id !== `view-${activeTab}`);
-        });
-      }
-
+// ... existing code ... -->
       function setTab(tab) {
         if (!isR4 && tab !== 'schedule') {
           showToast('Enter R4 Admin Mode to access this tab.', 'info');
           return;
         }
+        pendingSwap = null;
         activeTab = tab;
         if (tab === 'template' && !templateDraft) {
           templateDraft = deepClone(appState.template);
@@ -1912,155 +1719,31 @@
         updateHeader();
         renderAll();
       }
-
-      function handleAuthButton() {
-        if (isFirebaseLive) {
-          if (isR4 && firebaseAuth) {
-            firebaseAuth.signOut().then(() => showToast('Signed out of R4 Admin.', 'info'));
-          } else {
-            const errEl = document.getElementById('loginError');
-            if (errEl) errEl.classList.add('hidden');
-            openModal('authModal');
-          }
-        } else {
-          isR4 = !isR4;
-          if (!isR4 && activeTab !== 'schedule') activeTab = 'schedule';
-          updateHeader();
-          renderAll();
-          showToast(isR4 ? 'R4 Admin Mode enabled (Local Test Mode).' : 'Returned to Member View.', 'info');
-        }
-      }
-
-      async function submitFirebaseLogin(e) {
-        e.preventDefault();
-        const email = (document.getElementById('loginEmail')?.value || '').trim();
-        const password = document.getElementById('loginPassword')?.value || '';
-        const errEl = document.getElementById('loginError');
-        const btn = document.getElementById('loginSubmitBtn');
-        if (!firebaseAuth) return;
-        try {
-          if (btn) btn.disabled = true;
-          if (errEl) errEl.classList.add('hidden');
-          await firebaseAuth.signInWithEmailAndPassword(email, password);
-          closeModal('authModal');
-          showToast('Signed in as R4 Admin.', 'success');
-        } catch (err) {
-          if (errEl) {
-            errEl.textContent = err.message || 'Sign in failed.';
-            errEl.classList.remove('hidden');
-          }
-        } finally {
-          if (btn) btn.disabled = false;
-        }
-      }
-
-      function renderGlobalBanners() {
-        const el = document.getElementById('globalBanners');
-        if (!el) return;
-        const banners = [];
-        if (isR4 && appState.members.length === 0) {
-          banners.push(`
-            <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/35 flex flex-wrap items-center justify-between gap-3">
-              <div class="text-xs sm:text-sm text-amber-200">
-                <strong>No members yet.</strong> Add alliance members in the <em>Members</em> tab or load a sample roster in <em>Admin &amp; Setup</em> to generate schedules.
-              </div>
-              <button onclick="window.App.setTab('roster')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950">Go to Members</button>
-            </div>
-          `);
-        }
-        el.innerHTML = banners.join('');
-      }
-
-      function renderAll() {
-        updateHeader();
-        renderGlobalBanners();
-        if (activeTab === 'schedule') renderScheduleTab();
-        else if (activeTab === 'roster') renderRosterTab();
-        else if (activeTab === 'template') renderTemplateTab();
-        else if (activeTab === 'admin') renderAdminTab();
-      }
-
-      /* =====================================================================
-         9. SCHEDULE TAB (DRAFT, UNPUBLISH TO EDIT, PUBLISH, OVERRIDES)
-         ===================================================================== */
-      function getSelectedWeekObj() {
-        if (selectedWeekKey === 'draft' && isR4 && appState.draftWeek) {
-          return { week: appState.draftWeek, isDraft: true };
-        }
-        const found = (appState.publishedWeeks || []).find(w => w.id === selectedWeekKey);
-        if (found) return { week: found, isDraft: false };
-        if (isR4 && appState.draftWeek) return { week: appState.draftWeek, isDraft: true };
-        if (appState.publishedWeeks && appState.publishedWeeks.length > 0) {
-          return { week: appState.publishedWeeks[0], isDraft: false };
-        }
-        return { week: null, isDraft: false };
-      }
-
+// ... existing code ... -->
       function selectWeek(key) {
+        pendingSwap = null;
         selectedWeekKey = key;
         renderScheduleTab();
       }
 
       function createNextWeekDraft() {
-        if (!isR4) return;
-        const activeWeek = getActivePublishedWeek(appState);
-        if (activeWeek) {
-          const unlockAt = formatServerMsDateTime(getWeekLastTrainEndMs(activeWeek));
-          showToast(`Next draft unlocks at ${unlockAt} (4h after final train boards).`, 'error');
-          return;
-        }
-        if (appState.draftWeek) {
-          selectedWeekKey = 'draft';
-          renderScheduleTab();
-          return;
-        }
-        if (appState.members.filter(m => m.active).length === 0) {
-          showToast('Add active members before creating a schedule draft.', 'error');
-          return;
-        }
-        const startIso = getNextUpcomingCycleStartIso(appState);
-        const startState = {
-          pointers: { ...appState.rotationPointers },
-          deferredVips: deepClone(appState.deferredVips),
-          deferredPassengers: deepClone(appState.deferredPassengers)
-        };
-        appState.draftWeek = generateWeekSchedule(appState, startIso, startState, {});
-        selectedWeekKey = 'draft';
-        saveState();
-        renderScheduleTab();
-        showToast(`Created draft for ${formatWeekRange(startIso)}.`, 'success');
-      }
-
+// ... existing code ... -->
       function rebuildDraftWeek() {
         if (!isR4 || !appState.draftWeek) return;
+        pendingSwap = null;
         const draft = appState.draftWeek;
         const hasLocked = doesWeekHavePassedTrains(draft);
-        const startState = draft.weekStartState || {
-          pointers: { ...appState.rotationPointers },
-          deferredVips: deepClone(appState.deferredVips),
-          deferredPassengers: deepClone(appState.deferredPassengers)
-        };
-        appState.draftWeek = generateWeekSchedule(
-          appState,
-          draft.startDate,
-          startState,
-          draft.reasonAssignments || {},
-          hasLocked ? draft : null
-        );
-        saveState();
-        renderScheduleTab();
-        showToast(hasLocked ? 'Rebuilt upcoming unboarded trains.' : 'Rebuilt entire draft week.', 'success');
-      }
-
+// ... existing code ... -->
       function setDraftReasonAssignment(reasonKey, memberId) {
         if (!isR4 || !appState.draftWeek) return;
+        pendingSwap = null;
         const draft = appState.draftWeek;
         draft.reasonAssignments = draft.reasonAssignments || {};
         draft.reasonAssignments[reasonKey] = memberId || '';
         rebuildDraftWeek();
       }
 
-      function overrideDraftTrainMember(dayIdx, trainKey, field, memberId) {
+      function startDraftSwap(dayIdx, trainKey, field) {
         if (!isR4 || !appState.draftWeek) return;
         const draft = appState.draftWeek;
         const day = draft.days[dayIdx];
@@ -2070,219 +1753,150 @@
           showToast('This train has already boarded and is locked.', 'error');
           return;
         }
-        const t = day[trainKey];
-        const member = memberId ? appState.members.find(m => m.id === memberId) : null;
-        if (field === 'conductor') {
-          t.conductorId = member ? member.id : null;
-          t.conductorName = member ? member.name : '';
-        } else if (field === 'vip') {
-          t.vipId = member ? member.id : null;
-          t.vipName = member ? member.name : '';
-          if (member && member.birthday && (t.isBirthdayVip || t.vipTag === BIRTHDAY_REASON)) {
-            t.vipBirthday = member.birthday;
-          }
+        if (
+          pendingSwap &&
+          pendingSwap.dayIdx === dayIdx &&
+          pendingSwap.trainKey === trainKey &&
+          pendingSwap.field === field
+        ) {
+          pendingSwap = null;
+        } else {
+          pendingSwap = { dayIdx, trainKey, field };
         }
+        renderScheduleTab();
+      }
+
+      function cancelDraftSwap() {
+        pendingSwap = null;
+        renderScheduleTab();
+      }
+
+      function wouldSwapCauseConflict(draft, src, targetDayIdx, targetTrainKey) {
+        const srcDay = draft.days[src.dayIdx];
+        const dstDay = draft.days[targetDayIdx];
+        if (!srcDay || !dstDay) return false;
+        const tA = srcDay[src.trainKey];
+        const tB = dstDay[targetTrainKey];
+        if (!tA || !tB) return false;
+
+        const checkTrain = (train, incomingId, field) => {
+          if (!incomingId) return false;
+          const otherRoleId = field === 'conductor' ? train.vipId : train.conductorId;
+          if (otherRoleId && otherRoleId === incomingId) return true;
+          return Array.isArray(train.passengerIds) && train.passengerIds.includes(incomingId);
+        };
+
+        const idA = src.field === 'conductor' ? tA.conductorId : tA.vipId;
+        const idB = src.field === 'conductor' ? tB.conductorId : tB.vipId;
+        return checkTrain(tA, idB, src.field) || checkTrain(tB, idA, src.field);
+      }
+
+      function executeDraftSwap(targetDayIdx, targetTrainKey) {
+        if (!isR4 || !appState.draftWeek || !pendingSwap) return;
+        const draft = appState.draftWeek;
+        const src = pendingSwap;
+        if (src.dayIdx === targetDayIdx && src.trainKey === targetTrainKey) {
+          pendingSwap = null;
+          renderScheduleTab();
+          return;
+        }
+
+        const srcDay = draft.days[src.dayIdx];
+        const dstDay = draft.days[targetDayIdx];
+        if (!srcDay || !dstDay || !srcDay[src.trainKey] || !dstDay[targetTrainKey]) {
+          pendingSwap = null;
+          renderScheduleTab();
+          return;
+        }
+
+        const srcUtc = src.trainKey === 'train1' ? draft.train1Utc : draft.train2Utc;
+        const dstUtc = targetTrainKey === 'train1' ? draft.train1Utc : draft.train2Utc;
+        if (hasTrainPassed(srcDay.date, srcUtc) || hasTrainPassed(dstDay.date, dstUtc)) {
+          pendingSwap = null;
+          renderScheduleTab();
+          showToast('Cannot swap with a train that has already boarded.', 'error');
+          return;
+        }
+
+        const tA = srcDay[src.trainKey];
+        const tB = dstDay[targetTrainKey];
+        let nameA = '';
+        let nameB = '';
+
+        if (src.field === 'conductor') {
+          nameA = tA.conductorName || 'Unassigned';
+          nameB = tB.conductorName || 'Unassigned';
+          const tmp = {
+            conductorId: tA.conductorId,
+            conductorName: tA.conductorName,
+            conductorTag: tA.conductorTag
+          };
+          tA.conductorId = tB.conductorId;
+          tA.conductorName = tB.conductorName;
+          tA.conductorTag = tB.conductorTag;
+          tB.conductorId = tmp.conductorId;
+          tB.conductorName = tmp.conductorName;
+          tB.conductorTag = tmp.conductorTag;
+        } else {
+          nameA = tA.vipName || 'Unassigned';
+          nameB = tB.vipName || 'Unassigned';
+          const tmp = {
+            vipId: tA.vipId,
+            vipName: tA.vipName,
+            vipTag: tA.vipTag,
+            isBirthdayVip: tA.isBirthdayVip,
+            birthdayAwardedYear: tA.birthdayAwardedYear,
+            vipBirthday: tA.vipBirthday,
+            vipShiftedFrom: tA.vipShiftedFrom,
+            vipShiftedFromTrain: tA.vipShiftedFromTrain
+          };
+          tA.vipId = tB.vipId;
+          tA.vipName = tB.vipName;
+          tA.vipTag = tB.vipTag;
+          tA.isBirthdayVip = tB.isBirthdayVip;
+          tA.birthdayAwardedYear = tB.birthdayAwardedYear;
+          tA.vipBirthday = tB.vipBirthday;
+          tA.vipShiftedFrom = tB.vipShiftedFrom;
+          tA.vipShiftedFromTrain = tB.vipShiftedFromTrain;
+
+          tB.vipId = tmp.vipId;
+          tB.vipName = tmp.vipName;
+          tB.vipTag = tmp.vipTag;
+          tB.isBirthdayVip = tmp.isBirthdayVip;
+          tB.birthdayAwardedYear = tmp.birthdayAwardedYear;
+          tB.vipBirthday = tmp.vipBirthday;
+          tB.vipShiftedFrom = tmp.vipShiftedFrom;
+          tB.vipShiftedFromTrain = tmp.vipShiftedFromTrain;
+        }
+
+        pendingSwap = null;
         saveState();
         renderScheduleTab();
 
-        const conflicts = getTrainOverrideConflicts(t);
+        const labelA = `${DAY_SHORT[srcDay.dayOfWeek]} ${src.trainKey === 'train1' ? 'T1' : 'T2'}`;
+        const labelB = `${DAY_SHORT[dstDay.dayOfWeek]} ${targetTrainKey === 'train1' ? 'T1' : 'T2'}`;
+        const roleLabel = src.field === 'conductor' ? 'Conductors' : 'VIPs';
+        const conflicts = [...getTrainOverrideConflicts(tA), ...getTrainOverrideConflicts(tB)];
+
         if (conflicts.length > 0) {
-          showToast(`Conflict warning on ${DAY_SHORT[day.dayOfWeek]} ${trainKey === 'train1' ? 'T1' : 'T2'}: ${conflicts[0]}`, 'error');
+          showToast(`Swapped ${roleLabel}: ${nameA} (${labelA}) ⇄ ${nameB} (${labelB}) — check conflict warning!`, 'error');
         } else {
-          showToast(`Updated ${DAY_SHORT[day.dayOfWeek]} ${trainKey === 'train1' ? 'Train 1' : 'Train 2'} ${field}.`, 'success');
+          showToast(`Swapped ${roleLabel}: ${nameA} (${labelA}) ⇄ ${nameB} (${labelB}).`, 'success');
         }
       }
 
       function getTrainOverrideConflicts(t) {
-        if (!t) return [];
-        const warnings = [];
-        const pIds = new Set(t.passengerIds || []);
-        if (t.conductorId && t.vipId && t.conductorId === t.vipId) {
-          warnings.push(`${t.conductorName || 'Member'} is assigned as both Conductor and VIP.`);
-        }
-        if (t.conductorId && pIds.has(t.conductorId)) {
-          warnings.push(`${t.conductorName || 'Conductor'} is also listed as a Passenger on this train.`);
-        }
-        if (t.vipId && pIds.has(t.vipId)) {
-          warnings.push(`${t.vipName || 'VIP'} is also listed as a Passenger on this train.`);
-        }
-        return warnings;
-      }
-
+// ... existing code ... -->
       function publishDraftWeek() {
         if (!isR4 || !appState.draftWeek) return;
+        pendingSwap = null;
         const activeWeek = getActivePublishedWeek(appState);
-        if (activeWeek && activeWeek.id !== appState.draftWeek.id) {
-          showToast('Another active week is already published. Unpublish it or wait until it finishes.', 'error');
-          return;
-        }
-
-        const draft = deepClone(appState.draftWeek);
-        draft.publishedAt = new Date().toISOString();
-
-        // Record Birthday VIP awards on member profiles
-        draft.days.forEach(d => {
-          [d.train1, d.train2].forEach(t => {
-            if (t && (t.isBirthdayVip || t.vipTag === BIRTHDAY_REASON) && t.vipId) {
-              const m = appState.members.find(x => x.id === t.vipId);
-              if (m) {
-                const yr = t.birthdayAwardedYear || parseIsoToUtcDate(d.date).getUTCFullYear();
-                m.lastBirthdayAwardedYear = yr;
-                if (m.birthday) t.vipBirthday = m.birthday;
-              }
-            }
-          });
-        });
-
-        // Advance global rotation pointers & deferred queues to endState
-        if (draft.endState) {
-          appState.rotationPointers = { ...draft.endState.pointers };
-          appState.deferredVips = deepClone(draft.endState.deferredVips || []);
-          appState.deferredPassengers = deepClone(draft.endState.deferredPassengers || []);
-        }
-
-        // Insert or replace in publishedWeeks (newest first, capped at MAX_HISTORY_WEEKS)
-        const existingIdx = appState.publishedWeeks.findIndex(w => w.id === draft.id);
-        if (existingIdx !== -1) {
-          appState.publishedWeeks.splice(existingIdx, 1);
-        }
-        appState.publishedWeeks.unshift(draft);
-        appState.publishedWeeks.sort((a, b) => b.startDate.localeCompare(a.startDate));
-        appState.publishedWeeks = appState.publishedWeeks.slice(0, MAX_HISTORY_WEEKS);
-
-        appState.draftWeek = null;
-        selectedWeekKey = draft.id;
-        saveState();
-        renderScheduleTab();
-        showToast(`Published schedule for ${formatWeekRange(draft.startDate)}!`, 'success');
-      }
-
+// ... existing code ... -->
       function discardDraftWeek() {
         if (!isR4 || !appState.draftWeek) return;
+        pendingSwap = null;
         if (doesWeekHavePassedTrains(appState.draftWeek)) {
-          showToast('Cannot discard an unpublished week that already has boarded trains. Re-publish it instead.', 'error');
-          return;
-        }
-        appState.draftWeek = null;
-        selectedWeekKey = appState.publishedWeeks[0] ? appState.publishedWeeks[0].id : 'active';
-        saveState();
-        renderScheduleTab();
-        showToast('Draft discarded.', 'info');
-      }
-
-      function openUnpublishModal() {
-        if (!isR4) return;
-        const activeWeek = getActivePublishedWeek(appState);
-        if (!activeWeek || !hasEditableTrains(activeWeek)) {
-          showToast('No upcoming unboarded trains left to edit in the current week.', 'info');
-          return;
-        }
-        const txt = document.getElementById('unpublishModalText');
-        if (txt) {
-          txt.textContent = `Move ${formatWeekRange(activeWeek.startDate)} back to Draft mode so you can edit upcoming trains?`;
-        }
-        openModal('unpublishModal');
-      }
-
-      function confirmUnpublishWeek() {
-        if (!isR4) return;
-        const activeWeek = getActivePublishedWeek(appState);
-        if (!activeWeek) {
-          closeModal('unpublishModal');
-          return;
-        }
-        // Remove from publishedWeeks and place into draftWeek
-        appState.publishedWeeks = appState.publishedWeeks.filter(w => w.id !== activeWeek.id);
-        appState.draftWeek = deepClone(activeWeek);
-
-        // Restore global pointers to weekStartState so publishing again advances cleanly
-        if (activeWeek.weekStartState) {
-          appState.rotationPointers = { ...activeWeek.weekStartState.pointers };
-          appState.deferredVips = deepClone(activeWeek.weekStartState.deferredVips || []);
-          appState.deferredPassengers = deepClone(activeWeek.weekStartState.deferredPassengers || []);
-        }
-
-        // Clear lastBirthdayAwardedYear ONLY for unboarded trains of this week so they can re-award cleanly
-        const currentYear = parseIsoToUtcDate(activeWeek.startDate).getUTCFullYear();
-        activeWeek.days.forEach(d => {
-          [['train1', activeWeek.train1Utc], ['train2', activeWeek.train2Utc]].forEach(([tk, tUtc]) => {
-            const t = d[tk];
-            if (t && !hasTrainPassed(d.date, tUtc) && (t.isBirthdayVip || t.vipTag === BIRTHDAY_REASON) && t.vipId) {
-              const m = appState.members.find(x => x.id === t.vipId);
-              if (m && m.lastBirthdayAwardedYear === (t.birthdayAwardedYear || currentYear)) {
-                m.lastBirthdayAwardedYear = null;
-              }
-            }
-          });
-        });
-
-        selectedWeekKey = 'draft';
-        closeModal('unpublishModal');
-        saveState();
-        renderScheduleTab();
-        showToast('Week moved to Draft mode. Boarded trains are locked; upcoming trains are editable.', 'success');
-      }
-
-      function renderScheduleTab() {
-        const container = document.getElementById('view-schedule');
-        if (!container) return;
-
-        const { week, isDraft } = getSelectedWeekObj();
-        const activePublished = getActivePublishedWeek(appState);
-        const alphaMembers = getAlphabeticalPool(appState.members, null);
-
-        // Week selector bar
-        const weekPills = [];
-        if (isR4 && appState.draftWeek) {
-          const activeCls = isDraft
-            ? 'bg-amber-500 text-slate-950 border-amber-400'
-            : 'bg-amber-500/15 text-amber-300 border-amber-500/40 hover:bg-amber-500/25';
-          weekPills.push(`
-            <button onclick="window.App.selectWeek('draft')" class="px-3.5 py-2 rounded-xl text-xs font-bold border transition-all ${activeCls}">
-              Draft: ${escapeHtml(formatWeekRange(appState.draftWeek.startDate))}
-            </button>
-          `);
-        }
-        (appState.publishedWeeks || []).forEach(w => {
-          const isSel = !isDraft && week && week.id === w.id;
-          const isAct = activePublished && activePublished.id === w.id;
-          const cls = isSel
-            ? 'bg-slate-100 text-slate-950 border-white'
-            : 'bg-[#0f172a] text-slate-300 border-[#1e293b] hover:border-slate-600';
-          weekPills.push(`
-            <button onclick="window.App.selectWeek('${escapeHtml(w.id)}')" class="px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all ${cls}">
-              ${isAct ? '<span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5 align-middle"></span>' : ''}${escapeHtml(formatWeekRange(w.startDate))}
-            </button>
-          `);
-        });
-
-        // Right-side R4 action buttons
-        let r4ActionHtml = '';
-        if (isR4 && !appState.draftWeek) {
-          if (activePublished) {
-            const unlockAt = formatServerMsDateTime(getWeekLastTrainEndMs(activePublished));
-            const canEdit = hasEditableTrains(activePublished);
-            r4ActionHtml = `
-              <div class="flex flex-wrap items-center gap-2">
-                ${canEdit ? `
-                  <button onclick="window.App.openUnpublishModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 transition-colors">
-                    Unpublish to Edit
-                  </button>
-                ` : ''}
-                <button disabled title="Unlocks 4 hours after final train boards" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#0f172a] border border-[#1e293b] text-slate-500 cursor-not-allowed">
-                  Next Draft unlocks ${escapeHtml(unlockAt)}
-                </button>
-              </div>
-            `;
-          } else {
-            r4ActionHtml = `
-              <button onclick="window.App.createNextWeekDraft()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors">
-                + Create Next Week Draft
-              </button>
-            `;
-          }
-        }
-
+// ... existing code ... -->
         // Draft Controls Panel
         let draftPanelHtml = '';
         if (isDraft && isR4 && week) {
@@ -2309,12 +1923,31 @@
             `;
           }).join('');
 
+          let swapBannerHtml = '';
+          if (pendingSwap && week.days[pendingSwap.dayIdx] && week.days[pendingSwap.dayIdx][pendingSwap.trainKey]) {
+            const sDay = week.days[pendingSwap.dayIdx];
+            const sTrain = sDay[pendingSwap.trainKey];
+            const sName = (pendingSwap.field === 'conductor' ? sTrain.conductorName : sTrain.vipName) || 'Unassigned';
+            const sRole = pendingSwap.field === 'conductor' ? 'Conductor' : 'VIP';
+            const sLoc = `${DAY_SHORT[sDay.dayOfWeek]} ${pendingSwap.trainKey === 'train1' ? 'T1' : 'T2'}`;
+            swapBannerHtml = `
+              <div class="p-3 rounded-xl bg-amber-500/15 border border-amber-500/50 flex flex-wrap items-center justify-between gap-2">
+                <div class="text-xs text-amber-100">
+                  <strong>Swapping ${sRole}:</strong> ${escapeHtml(sName)} (${escapeHtml(sLoc)}) &mdash; click <strong>Swap Here</strong> on another unboarded train's ${sRole}.
+                </div>
+                <button onclick="window.App.cancelDraftSwap()" class="px-3 py-1 rounded-lg text-xs font-bold bg-[#0b0f19] border border-amber-500/40 text-amber-200 hover:bg-amber-500/20">
+                  Cancel Swap
+                </button>
+              </div>
+            `;
+          }
+
           draftPanelHtml = `
             <div class="p-5 rounded-2xl bg-[#0f172a] border border-amber-500/45 space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 class="text-base font-extrabold text-amber-300">Draft Mode — ${escapeHtml(formatWeekRange(week.startDate))}</h2>
-                  <p class="text-xs text-slate-400 mt-0.5">${hasLocked ? 'Boarded trains are locked. Assign unique reasons or edit upcoming trains, then re-publish.' : 'Assign the 4 weekly unique reasons, review trains, and publish when ready.'}</p>
+                  <p class="text-xs text-slate-400 mt-0.5">${hasLocked ? 'Boarded trains are locked. Assign unique reasons or swap Conductors/VIPs between upcoming trains, then re-publish.' : 'Assign the 4 weekly unique reasons, swap Conductors/VIPs between trains if needed, and publish when ready.'}</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                   <button onclick="window.App.rebuildDraftWeek()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#0b0f19] border border-[#1e293b] text-slate-200 hover:border-amber-500/50">
@@ -2333,23 +1966,13 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 ${reasonCards}
               </div>
+              ${swapBannerHtml}
             </div>
           `;
         }
 
         // Main Week Body
-        let bodyHtml = '';
-        if (!week) {
-          bodyHtml = `
-            <div class="p-10 rounded-2xl bg-[#0f172a] border border-[#1e293b] text-center space-y-2">
-              <p class="text-base font-bold text-slate-200">No Train Schedule Published Yet</p>
-              <p class="text-xs text-slate-400">${isR4 ? 'Click "+ Create Next Week Draft" above to generate your first 7-day schedule.' : 'Check back once an R4 publishes this week\'s schedule.'}</p>
-            </div>
-          `;
-        } else {
-          const todayIso = getServerTodayIso();
-          const dayCards = week.days.map((day, dayIdx) => {
-            const isToday = day.date === todayIso;
+// ... existing code ... -->
             const renderTrainBox = (tk, label, accent) => {
               const t = day[tk];
               const tUtc = tk === 'train1' ? week.train1Utc : week.train2Utc;
@@ -2358,11 +1981,31 @@
               const stLabel = utcTimeToServerTime(tUtc);
               const localLabel = utcTimeToLocalizedTime(tUtc);
 
-              const makeMemberOptions = (selectedId) => {
-                return ['<option value="">— Unassigned —</option>']
-                  .concat(alphaMembers.map(m => `<option value="${escapeHtml(m.id)}" ${m.id === selectedId ? 'selected' : ''}>${escapeHtml(m.name)} (${m.role})</option>`))
-                  .join('');
+              const renderSwapControl = (field) => {
+                if (!editable) return '';
+                const isSource = Boolean(
+                  pendingSwap &&
+                  pendingSwap.dayIdx === dayIdx &&
+                  pendingSwap.trainKey === tk &&
+                  pendingSwap.field === field
+                );
+                const isTarget = Boolean(
+                  pendingSwap &&
+                  pendingSwap.field === field &&
+                  !isSource
+                );
+                if (isSource) {
+                  return `<button type="button" onclick="window.App.cancelDraftSwap()" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500 text-slate-950 hover:bg-amber-400">Cancel</button>`;
+                }
+                if (isTarget) {
+                  const hasConflict = wouldSwapCauseConflict(week, pendingSwap, dayIdx, tk);
+                  return `<button type="button" onclick="window.App.executeDraftSwap(${dayIdx}, '${tk}')" class="px-2 py-0.5 rounded-md text-[10px] font-bold ${hasConflict ? 'bg-red-500/20 text-red-200 border border-red-500/50 hover:bg-red-500/30' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 hover:bg-emerald-500/30'}">${hasConflict ? '&#8644; Swap (&#9888;)' : '&#8644; Swap Here'}</button>`;
+                }
+                return `<button type="button" onclick="window.App.startDraftSwap(${dayIdx}, '${tk}', '${field}')" class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#0b0f19] border border-[#1e293b] text-slate-300 hover:border-amber-500/50 hover:text-amber-300">&#8644; Swap</button>`;
               };
+
+              const isCondSelected = Boolean(pendingSwap && pendingSwap.dayIdx === dayIdx && pendingSwap.trainKey === tk && pendingSwap.field === 'conductor');
+              const isVipSelected = Boolean(pendingSwap && pendingSwap.dayIdx === dayIdx && pendingSwap.trainKey === tk && pendingSwap.field === 'vip');
 
               const bdayShort = resolveTrainBirthdayShort(t, appState.members);
               const isBday = Boolean(t.isBirthdayVip || t.vipTag === BIRTHDAY_REASON);
@@ -2409,1014 +2052,38 @@
                   ${conflictBanner}
 
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <div class="p-2.5 rounded-xl bg-[#0f172a] border border-[#1e293b] space-y-1">
+                    <div class="p-2.5 rounded-xl bg-[#0f172a] border ${isCondSelected ? 'border-amber-400 ring-1 ring-amber-400/50' : 'border-[#1e293b]'} space-y-1">
                       <div class="flex items-center justify-between gap-1">
                         <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Conductor</span>
-                        ${condBadge}
+                        <div class="flex items-center gap-1">
+                          ${condBadge}
+                          ${renderSwapControl('conductor')}
+                        </div>
                       </div>
-                      ${editable ? `
-                        <select onchange="window.App.overrideDraftTrainMember(${dayIdx}, '${tk}', 'conductor', this.value)" class="w-full px-2 py-1 rounded-lg bg-[#0b0f19] border border-[#1e293b] text-xs font-semibold text-white">
-                          ${makeMemberOptions(t.conductorId)}
-                        </select>
-                      ` : `<div class="text-sm font-bold text-white truncate">${escapeHtml(t.conductorName || '— Unassigned —')}</div>`}
+                      <div class="text-sm font-bold text-white truncate">${escapeHtml(t.conductorName || '— Unassigned —')}</div>
                     </div>
 
-                    <div class="p-2.5 rounded-xl bg-[#0f172a] border border-amber-500/30 space-y-1">
+                    <div class="p-2.5 rounded-xl bg-[#0f172a] border ${isVipSelected ? 'border-amber-400 ring-1 ring-amber-400/50' : 'border-amber-500/30'} space-y-1">
                       <div class="flex items-center justify-between gap-1">
                         <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">VIP</span>
-                        ${vipBadge}
+                        <div class="flex items-center gap-1">
+                          ${vipBadge}
+                          ${renderSwapControl('vip')}
+                        </div>
                       </div>
-                      ${editable ? `
-                        <select onchange="window.App.overrideDraftTrainMember(${dayIdx}, '${tk}', 'vip', this.value)" class="w-full px-2 py-1 rounded-lg bg-[#0b0f19] border border-[#1e293b] text-xs font-semibold text-white">
-                          ${makeMemberOptions(t.vipId)}
-                        </select>
-                      ` : `<div class="text-sm font-bold text-amber-200 truncate">${escapeHtml(t.vipName || '— Unassigned —')}</div>`}
+                      <div class="text-sm font-bold text-amber-200 truncate">${escapeHtml(t.vipName || '— Unassigned —')}</div>
                       ${shiftedBadge}
                     </div>
                   </div>
 
                   <div class="space-y-1.5">
-                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Passengers (${(t.passengerNames || []).length})</div>
-                    <div class="grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs text-slate-300">
-                      <div class="space-y-0.5">
-                        ${leftCol.map((n, i) => `<div class="truncate"><span class="text-slate-600 mr-1">${i + 1}.</span>${escapeHtml(n)}</div>`).join('')}
-                      </div>
-                      <div class="space-y-0.5">
-                        ${rightCol.map((n, i) => `<div class="truncate"><span class="text-slate-600 mr-1">${i + 15}.</span>${escapeHtml(n)}</div>`).join('')}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              `;
-            };
-
-            return `
-              <div class="p-4 sm:p-5 rounded-2xl bg-[#0f172a] border ${isToday ? 'border-amber-500/60 shadow-lg shadow-amber-500/5' : 'border-[#1e293b]'} space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="flex items-center gap-2.5">
-                    <h3 class="text-base font-extrabold text-white">${escapeHtml(formatLongDate(day.date))}</h3>
-                    ${isToday ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-slate-950">TODAY</span>' : ''}
-                  </div>
-                  <button onclick="window.App.openSingleDayImage('${escapeHtml(isDraft ? 'draft' : week.id)}', ${dayIdx})" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#0b0f19] border border-[#1e293b] text-slate-300 hover:border-amber-500/50 hover:text-amber-300">
-                    Day JPG
-                  </button>
-                </div>
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  ${renderTrainBox('train1', 'Train 1', 'bg-amber-400')}
-                  ${renderTrainBox('train2', 'Train 2', 'bg-sky-400')}
-                </div>
-              </div>
-            `;
-          }).join('');
-
-          // Pending Deferred Queues Panel (carryover after this week)
-          const endDefVips = (week.endState && week.endState.deferredVips) || [];
-          const endDefPass = (week.endState && week.endState.deferredPassengers) || [];
-          let deferredPanelHtml = '';
-          if (isR4 && (endDefVips.length > 0 || endDefPass.length > 0)) {
-            const memberNameById = (id) => {
-              const found = appState.members.find(m => m.id === id);
-              return found ? found.name : id;
-            };
-            const vipChips = endDefVips.map(item => `
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs bg-amber-500/15 border border-amber-500/35 text-amber-200">
-                <strong>${escapeHtml(memberNameById(item.memberId))}</strong>
-                ${item.reason ? `<span class="text-[10px] text-amber-300/90">(${escapeHtml(item.reason)})</span>` : `<span class="text-[10px] text-amber-300/80">(${escapeHtml(item.role || 'VIP')})</span>`}
-              </span>
-            `).join('');
-            const passChips = endDefPass.map(item => `
-              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs bg-sky-500/15 border border-sky-500/35 text-sky-200">
-                ${escapeHtml(memberNameById(item.memberId))}
-              </span>
-            `).join('');
-
-            deferredPanelHtml = `
-              <div class="p-4 rounded-2xl bg-[#0f172a] border border-[#1e293b] space-y-3">
-                <div class="flex items-center justify-between">
-                  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Carryover Queues (Next Week Priority)</h3>
-                  <span class="text-[11px] text-slate-500">Auto-placed on first eligible train</span>
-                </div>
-                ${endDefVips.length > 0 ? `
-                  <div class="space-y-1.5">
-                    <div class="text-[11px] font-semibold text-amber-400">Deferred VIPs (${endDefVips.length})</div>
-                    <div class="flex flex-wrap gap-1.5">${vipChips}</div>
-                  </div>
-                ` : ''}
-                ${endDefPass.length > 0 ? `
-                  <div class="space-y-1.5">
-                    <div class="text-[11px] font-semibold text-sky-400">Deferred Passengers (${endDefPass.length})</div>
-                    <div class="flex flex-wrap gap-1.5">${passChips}</div>
-                  </div>
-                ` : ''}
-              </div>
-            `;
-          }
-
-          bodyHtml = `
-            <div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-[#0f172a] border border-[#1e293b]">
-              <div>
-                <div class="text-sm font-bold text-white">${isDraft ? 'Draft Schedule' : 'Published Schedule'}: ${escapeHtml(formatWeekRange(week.startDate))}</div>
-                <div class="text-xs text-slate-400">Train 1: ${utcTimeToServerTime(week.train1Utc)} ST &bull; Train 2: ${utcTimeToServerTime(week.train2Utc)} ST</div>
-              </div>
-              <button onclick="window.App.openImagesModal('${escapeHtml(isDraft ? 'draft' : week.id)}')" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors">
-                Generate 7 Daily Images (JPG)
-              </button>
-            </div>
-            ${deferredPanelHtml}
-            <div class="space-y-4">${dayCards}</div>
-          `;
-        }
-
-        container.innerHTML = `
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex flex-wrap items-center gap-2">${weekPills.join('')}</div>
-            ${r4ActionHtml}
-          </div>
-          ${draftPanelHtml}
-          ${bodyHtml}
-        `;
-      }
-
-      /* =====================================================================
-         10. MEMBERS (ROSTER) TAB
-         ===================================================================== */
-      function normalizeBirthdayInput(val) {
-        const clean = String(val || '').trim();
-        if (!clean) return '';
-        const m = clean.match(/^(\d{1,2})[-/](\d{1,2})$/);
-        if (!m) return null;
-        const mm = Number(m[1]);
-        const dd = Number(m[2]);
-        if (mm < 1 || mm > 12 || dd < 1 || dd > 31) return null;
-        return `${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
-      }
-
-      function addMember(e) {
-        e.preventDefault();
-        if (!isR4) return;
-        const nameEl = document.getElementById('newMemberName');
-        const roleEl = document.getElementById('newMemberRole');
-        const bdayEl = document.getElementById('newMemberBday');
-
-        const name = (nameEl?.value || '').trim();
-        const role = sanitizeRole(roleEl?.value, 'R3');
-        const bdayNorm = normalizeBirthdayInput(bdayEl?.value || '');
-
-        if (!name) return;
-        if (bdayNorm === null) {
-          showToast('Birthday must be in MM-DD format (e.g. 12-29).', 'error');
-          return;
-        }
-        if (appState.members.length >= MAX_MEMBERS) {
-          showLimitPrompt('Alliance Roster Full', `Maximum ${MAX_MEMBERS} members allowed.`);
-          return;
-        }
-        if (role === 'R4' && appState.members.filter(m => m.role === 'R4').length >= MAX_R4_MEMBERS) {
-          showLimitPrompt('R4 Limit Reached', `Maximum ${MAX_R4_MEMBERS} R4 members allowed.`);
-          return;
-        }
-
-        const newMember = {
-          id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-          name,
-          role,
-          birthday: bdayNorm,
-          active: true,
-          lastBirthdayAwardedYear: null
-        };
-        appState.members.push(newMember);
-        if (nameEl) nameEl.value = '';
-        if (bdayEl) bdayEl.value = '';
-        saveState();
-        renderRosterTab();
-        showToast(`Added ${name} (${role}).`, 'success');
-      }
-
-      function openEditMemberModal(memberId) {
-        const m = appState.members.find(x => x.id === memberId);
-        if (!m) return;
-        editingMemberId = memberId;
-        document.getElementById('editMemberName').value = m.name;
-        document.getElementById('editMemberRole').value = m.role;
-        document.getElementById('editMemberBday').value = m.birthday || '';
-        document.getElementById('editMemberActive').checked = m.active !== false;
-        const errEl = document.getElementById('editMemberError');
-        if (errEl) errEl.classList.add('hidden');
-        openModal('editMemberModal');
-      }
-
-      function saveEditMember(e) {
-        e.preventDefault();
-        if (!isR4 || !editingMemberId) return;
-        const m = appState.members.find(x => x.id === editingMemberId);
-        if (!m) return;
-
-        const name = (document.getElementById('editMemberName').value || '').trim();
-        const role = sanitizeRole(document.getElementById('editMemberRole').value, 'R3');
-        const bdayNorm = normalizeBirthdayInput(document.getElementById('editMemberBday').value || '');
-        const active = Boolean(document.getElementById('editMemberActive').checked);
-        const errEl = document.getElementById('editMemberError');
-
-        if (!name) {
-          if (errEl) { errEl.textContent = 'Commander name is required.'; errEl.classList.remove('hidden'); }
-          return;
-        }
-        if (bdayNorm === null) {
-          if (errEl) { errEl.textContent = 'Birthday must be MM-DD (e.g. 04-15).'; errEl.classList.remove('hidden'); }
-          return;
-        }
-        if (role === 'R4' && m.role !== 'R4' && appState.members.filter(x => x.role === 'R4').length >= MAX_R4_MEMBERS) {
-          if (errEl) { errEl.textContent = `Maximum ${MAX_R4_MEMBERS} R4 members allowed.`; errEl.classList.remove('hidden'); }
-          return;
-        }
-
-        m.name = name;
-        m.role = role;
-        m.birthday = bdayNorm;
-        m.active = active;
-        closeModal('editMemberModal');
-        saveState();
-        renderRosterTab();
-        showToast(`Saved changes for ${name}.`, 'success');
-      }
-
-      function openDeleteMemberModal(memberId) {
-        const m = appState.members.find(x => x.id === memberId);
-        if (!m) return;
-        pendingDeleteMemberId = memberId;
-        const txt = document.getElementById('deleteMemberText');
-        if (txt) {
-          txt.textContent = `Remove ${m.name} (${m.role}) from the alliance roster?`;
-        }
-        openModal('deleteMemberModal');
-      }
-
-      function confirmDeleteMember() {
-        if (!isR4 || !pendingDeleteMemberId) return;
-        const id = pendingDeleteMemberId;
-        const idx = appState.members.findIndex(m => m.id === id);
-        if (idx === -1) {
-          closeModal('deleteMemberModal');
-          return;
-        }
-        const removed = appState.members.splice(idx, 1)[0];
-
-        // Clean pointers & deferred queues
-        Object.keys(appState.rotationPointers).forEach(k => {
-          if (appState.rotationPointers[k] === id) appState.rotationPointers[k] = null;
-        });
-        appState.deferredVips = appState.deferredVips.filter(x => x.memberId !== id);
-        appState.deferredPassengers = appState.deferredPassengers.filter(x => x.memberId !== id);
-
-        // Rebuild upcoming trains of active published week if any
-        const activeWeek = getActivePublishedWeek(appState);
-        if (activeWeek && hasEditableTrains(activeWeek)) {
-          const rebuilt = generateWeekSchedule(
-            appState,
-            activeWeek.startDate,
-            activeWeek.weekStartState || {
-              pointers: { ...appState.rotationPointers },
-              deferredVips: deepClone(appState.deferredVips),
-              deferredPassengers: deepClone(appState.deferredPassengers)
-            },
-            activeWeek.reasonAssignments || {},
-            activeWeek
-          );
-          rebuilt.publishedAt = activeWeek.publishedAt;
-          const wIdx = appState.publishedWeeks.findIndex(w => w.id === activeWeek.id);
-          if (wIdx !== -1) appState.publishedWeeks[wIdx] = rebuilt;
-          if (rebuilt.endState) {
-            appState.rotationPointers = { ...rebuilt.endState.pointers };
-            appState.deferredVips = deepClone(rebuilt.endState.deferredVips || []);
-            appState.deferredPassengers = deepClone(rebuilt.endState.deferredPassengers || []);
-          }
-        }
-
-        // Rebuild draftWeek if present
-        if (appState.draftWeek) {
-          const d = appState.draftWeek;
-          if (d.reasonAssignments) {
-            Object.keys(d.reasonAssignments).forEach(k => {
-              if (d.reasonAssignments[k] === id) d.reasonAssignments[k] = '';
-            });
-          }
-          appState.draftWeek = generateWeekSchedule(
-            appState,
-            d.startDate,
-            d.weekStartState || {
-              pointers: { ...appState.rotationPointers },
-              deferredVips: deepClone(appState.deferredVips),
-              deferredPassengers: deepClone(appState.deferredPassengers)
-            },
-            d.reasonAssignments || {},
-            doesWeekHavePassedTrains(d) ? d : null
-          );
-        }
-
-        pendingDeleteMemberId = null;
-        closeModal('deleteMemberModal');
-        saveState();
-        renderAll();
-        showToast(`Deleted ${removed.name} and rebuilt upcoming trains.`, 'success');
-      }
-
-      function setRosterSearch(val) {
-        rosterSearch = val || '';
-        renderRosterTab();
-      }
-
-      function setRosterRoleFilter(role) {
-        rosterRoleFilter = role || 'ALL';
-        renderRosterTab();
-      }
-
-      function setRosterSort(mode) {
-        rosterSort = mode === 'alpha' ? 'alpha' : 'joined';
-        renderRosterTab();
-      }
-
-      function renderRosterTab() {
-        const container = document.getElementById('view-roster');
-        if (!container) return;
-
-        const r4Count = appState.members.filter(m => m.role === 'R4').length;
-        const activeCount = appState.members.filter(m => m.active).length;
-
-        const filtered = appState.members
-          .map((m, idx) => ({ ...m, orderIdx: idx + 1 }))
-          .filter(m => {
-            if (rosterRoleFilter !== 'ALL' && m.role !== rosterRoleFilter) return false;
-            if (rosterSearch && !m.name.toLowerCase().includes(rosterSearch.toLowerCase())) return false;
-            return true;
-          });
-
-        if (rosterSort === 'alpha') {
-          filtered.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
-        }
-
-        const rows = filtered.map(m => `
-          <tr class="border-t border-[#1e293b] hover:bg-slate-800/30">
-            <td class="px-4 py-3 text-xs text-slate-500 font-mono">${m.orderIdx}</td>
-            <td class="px-4 py-3 text-sm font-semibold text-white">
-              ${escapeHtml(m.name)}
-              ${!m.active ? '<span class="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">Inactive</span>' : ''}
-            </td>
-            <td class="px-4 py-3">
-              <span class="text-xs font-bold px-2 py-0.5 rounded-md ${m.role === 'R4' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' : 'bg-slate-800 text-slate-300'}">${m.role}</span>
-            </td>
-            <td class="px-4 py-3 text-xs text-slate-300">
-              ${m.birthday
-                ? `🎂 ${escapeHtml(formatMmDdShort(m.birthday))} <span class="text-slate-500">(${escapeHtml(m.birthday)})</span>${m.lastBirthdayAwardedYear ? ` <span class="ml-1.5 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">VIP ${m.lastBirthdayAwardedYear}</span>` : ''}`
-                : '<span class="text-slate-600">—</span>'}
-            </td>
-            <td class="px-4 py-3 text-right space-x-2 whitespace-nowrap">
-              <button onclick="window.App.openEditMemberModal('${escapeHtml(m.id)}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#0b0f19] border border-[#1e293b] text-slate-300 hover:border-amber-500/50 hover:text-amber-300">Edit</button>
-              <button onclick="window.App.openDeleteMemberModal('${escapeHtml(m.id)}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-red-950/50 border border-red-900/60 text-red-300 hover:bg-red-900/60">Delete</button>
-            </td>
-          </tr>
-        `).join('');
-
-        container.innerHTML = `
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div class="p-4 rounded-2xl bg-[#0f172a] border border-[#1e293b]">
-              <div class="text-xs text-slate-400">Total Members</div>
-              <div class="text-2xl font-black text-white mt-0.5">${appState.members.length} <span class="text-xs font-normal text-slate-500">/ ${MAX_MEMBERS}</span></div>
-            </div>
-            <div class="p-4 rounded-2xl bg-[#0f172a] border border-[#1e293b]">
-              <div class="text-xs text-slate-400">Active in Rotation</div>
-              <div class="text-2xl font-black text-emerald-400 mt-0.5">${activeCount}</div>
-            </div>
-            <div class="p-4 rounded-2xl bg-[#0f172a] border border-[#1e293b]">
-              <div class="text-xs text-slate-400">R4 Officers</div>
-              <div class="text-2xl font-black text-amber-400 mt-0.5">${r4Count} <span class="text-xs font-normal text-slate-500">/ ${MAX_R4_MEMBERS}</span></div>
-            </div>
-          </div>
-
-          <form onsubmit="window.App.addMember(event)" class="p-5 rounded-2xl bg-[#0f172a] border border-[#1e293b] space-y-3">
-            <h2 class="text-sm font-bold text-white">Add Alliance Member</h2>
-            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-              <input id="newMemberName" type="text" required placeholder="Commander Name" class="sm:col-span-2 px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-sm text-white focus:outline-none focus:border-amber-500" />
-              <select id="newMemberRole" class="px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-sm text-white focus:outline-none focus:border-amber-500">
-                <option value="R3">R3</option>
-                <option value="R4">R4</option>
-              </select>
-              <input id="newMemberBday" type="text" placeholder="Birthday (MM-DD)" maxlength="5" class="px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-sm text-white focus:outline-none focus:border-amber-500" />
-            </div>
-            <div class="flex justify-end">
-              <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950">+ Add Member</button>
-            </div>
-          </form>
-
-          <div class="rounded-2xl bg-[#0f172a] border border-[#1e293b] overflow-hidden">
-            <div class="p-4 border-b border-[#1e293b] flex flex-wrap items-center justify-between gap-3">
-              <input type="text" value="${escapeHtml(rosterSearch)}" oninput="window.App.setRosterSearch(this.value)" placeholder="Search commanders..." class="w-full sm:w-64 px-3 py-1.5 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-xs text-white focus:outline-none focus:border-amber-500" />
-              <div class="flex flex-wrap items-center gap-2">
-                <div class="flex items-center gap-1 bg-[#0b0f19] p-1 rounded-xl border border-[#1e293b]">
-                  <button onclick="window.App.setRosterSort('joined')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${rosterSort === 'joined' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-slate-200'}">Join Order</button>
-                  <button onclick="window.App.setRosterSort('alpha')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${rosterSort === 'alpha' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-slate-200'}">A &ndash; Z</button>
-                </div>
-                <div class="flex items-center gap-1.5">
-                  ${['ALL', 'R4', 'R3'].map(r => `
-                    <button onclick="window.App.setRosterRoleFilter('${r}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border ${rosterRoleFilter === r ? 'bg-amber-500/20 border-amber-500/50 text-amber-300' : 'bg-[#0b0f19] border-[#1e293b] text-slate-400'}">${r}</button>
-                  `).join('')}
-                </div>
-              </div>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse">
-                <thead class="bg-[#0b0f19] text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  <tr>
-                    <th class="px-4 py-3" title="Rotation / Join Order">#</th>
-                    <th class="px-4 py-3">Commander</th>
-                    <th class="px-4 py-3">Role</th>
-                    <th class="px-4 py-3">Birthday</th>
-                    <th class="px-4 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${rows || '<tr><td colspan="5" class="px-4 py-8 text-center text-xs text-slate-500">No matching members.</td></tr>'}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        `;
-      }
-
-      /* =====================================================================
-         11. TEMPLATE & SETTINGS TAB
-         ===================================================================== */
-      function setTemplateSlot(dow, trainKey, slotType, mode, val) {
-        if (!templateDraft) templateDraft = deepClone(appState.template);
-        if (mode === 'reason') {
-          // Clear any previous occurrence of this unique reason
-          for (let d = 0; d < 7; d++) {
-            ['train1', 'train2'].forEach(tk => {
-              const cur = templateDraft[d][tk][slotType];
-              if (cur && cur.mode === 'reason' && cur.reason === val) {
-                templateDraft[d][tk][slotType] = { mode: 'role', role: slotType === 'conductor' ? 'R4' : 'R3', reason: '' };
-              }
-            });
-          }
-          templateDraft[dow][trainKey][slotType] = { mode: 'reason', role: '', reason: val };
-        } else {
-          templateDraft[dow][trainKey][slotType] = { mode: 'role', role: sanitizeRole(val, 'R3'), reason: '' };
-        }
-        renderTemplateTab();
-      }
-
-      function saveTemplateAndSettings() {
-        if (!isR4) return;
-        const tpl = templateDraft || appState.template;
-        const missing = getMissingRequiredReasons(tpl);
-        const invalid = countInvalidTemplateSlots(tpl);
-        if (missing.length > 0 || invalid > 0) {
-          showToast(`Template incomplete. Missing: ${missing.join(', ') || 'valid slots'}.`, 'error');
-          return;
-        }
-        const lcdEl = document.getElementById('settingListCreationDay');
-        const t1El = document.getElementById('settingTrain1Utc');
-        const t2El = document.getElementById('settingTrain2Utc');
-        if (lcdEl) appState.settings.listCreationDay = Number(lcdEl.value) || 0;
-        if (t1El && /^\d{2}:\d{2}$/.test(t1El.value)) appState.settings.train1Utc = t1El.value;
-        if (t2El && /^\d{2}:\d{2}$/.test(t2El.value)) appState.settings.train2Utc = t2El.value;
-
-        appState.template = sanitizeTemplate(tpl, false);
-        templateDraft = deepClone(appState.template);
-        saveState();
-        renderTemplateTab();
-        showToast('Template & schedule settings saved.', 'success');
-      }
-
-      function resetDefaultTemplate() {
-        templateDraft = createDefaultTemplate();
-        renderTemplateTab();
-        showToast('Default template loaded (click Save to apply).', 'info');
-      }
-
-      function updateRotationPointer(queueKey, memberId) {
-        if (!isR4) return;
-        appState.rotationPointers[queueKey] = memberId || null;
-        saveState();
-        showToast('Rotation pointer updated.', 'success');
-      }
-
-      function renderTemplateTab() {
-        const container = document.getElementById('view-template');
-        if (!container) return;
-        if (!templateDraft) templateDraft = deepClone(appState.template);
-
-        const missing = getMissingRequiredReasons(templateDraft);
-        const reasonUsage = getTemplateReasonUsage(templateDraft);
-        const orderedDays = Array.from({ length: 7 }, (_, i) => (appState.settings.listCreationDay + i) % 7);
-
-        const reasonSummaryItems = [
-          { label: 'Conductor DICE', slot: reasonUsage.conductor.DICE },
-          { label: 'VIP VS', slot: reasonUsage.vip.VS },
-          { label: 'VIP Donations', slot: reasonUsage.vip.Donations },
-          { label: 'VIP DICE', slot: reasonUsage.vip.DICE }
-        ].map(item => `
-          <div class="px-3 py-2 rounded-xl border ${item.slot ? 'bg-amber-500/10 border-amber-500/35 text-amber-200' : 'bg-red-950/50 border-red-800/60 text-red-200'} flex items-center justify-between gap-2 text-xs">
-            <span class="font-bold">${item.label}</span>
-            <span class="font-mono text-[11px]">${item.slot ? escapeHtml(item.slot.label) : 'Unassigned'}</span>
-          </div>
-        `).join('');
-
-        const renderSlotButtons = (dow, tk, slotType) => {
-          const cur = templateDraft[dow][tk][slotType];
-          const reasons = slotType === 'conductor' ? ['DICE'] : VIP_REASONS;
-          const roleBtns = VALID_ROLES.map(r => {
-            const act = cur.mode === 'role' && cur.role === r;
-            return `<button type="button" onclick="window.App.setTemplateSlot(${dow}, '${tk}', '${slotType}', 'role', '${r}')" class="px-2 py-1 rounded-lg text-[11px] font-bold border border-[#1e293b] ${act ? 'seg-active-role' : 'text-slate-400 hover:text-white'}">${r}</button>`;
-          }).join('');
-          const reasonBtns = reasons.map(rs => {
-            const act = cur.mode === 'reason' && cur.reason === rs;
-            return `<button type="button" onclick="window.App.setTemplateSlot(${dow}, '${tk}', '${slotType}', 'reason', '${rs}')" class="px-2 py-1 rounded-lg text-[11px] font-bold border border-[#1e293b] ${act ? 'seg-active-reason border-amber-500/40' : 'text-slate-400 hover:text-amber-300'}">${rs}</button>`;
-          }).join('');
-          return `<div class="flex flex-wrap gap-1">${roleBtns}${reasonBtns}</div>`;
-        };
-
-        const dayRows = orderedDays.map(dow => `
-          <div class="p-4 rounded-xl bg-[#0b0f19] border border-[#1e293b] space-y-3">
-            <div class="text-sm font-extrabold text-amber-300">${DAY_NAMES[dow]}</div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              ${['train1', 'train2'].map(tk => `
-                <div class="p-3 rounded-xl bg-[#0f172a] border border-[#1e293b] space-y-2.5">
-                  <div class="text-xs font-bold text-slate-300">${tk === 'train1' ? 'Train 1' : 'Train 2'}</div>
-                  <div class="space-y-1">
-                    <div class="text-[10px] font-bold uppercase text-slate-500">Conductor</div>
-                    ${renderSlotButtons(dow, tk, 'conductor')}
-                  </div>
-                  <div class="space-y-1">
-                    <div class="text-[10px] font-bold uppercase text-slate-500">VIP</div>
-                    ${renderSlotButtons(dow, tk, 'vip')}
-                  </div>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-        `).join('');
-
-        const ptrRows = [
-          { key: 'passenger', label: 'Passenger Queue (All)', pool: getRotationPool(appState.members, null) },
-          { key: 'conductorR4', label: 'Conductor R4 Queue', pool: getRotationPool(appState.members, 'R4') },
-          { key: 'conductorR3', label: 'Conductor R3 Queue', pool: getRotationPool(appState.members, 'R3') },
-          { key: 'vipR4', label: 'VIP R4 Queue', pool: getRotationPool(appState.members, 'R4') },
-          { key: 'vipR3', label: 'VIP R3 Queue', pool: getRotationPool(appState.members, 'R3') }
-        ].map(q => {
-          const cur = appState.rotationPointers[q.key] || '';
-          const opts = ['<option value="">Start of Queue</option>']
-            .concat(q.pool.map(m => `<option value="${escapeHtml(m.id)}" ${m.id === cur ? 'selected' : ''}>${escapeHtml(m.name)}</option>`))
-            .join('');
-          return `
-            <div class="space-y-1">
-              <label class="text-xs font-semibold text-slate-300">${q.label}</label>
-              <select onchange="window.App.updateRotationPointer('${q.key}', this.value)" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-xs text-white">
-                ${opts}
-              </select>
-            </div>
-          `;
-        }).join('');
-
-        container.innerHTML = `
-          <div class="p-5 rounded-2xl bg-[#0f172a] border border-[#1e293b] space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 class="text-base font-bold text-white">Weekly Template &amp; Schedule Settings</h2>
-                <p class="text-xs text-slate-400">Assign R4/R3 roles and place all 4 unique weekly reasons (Conductor DICE, VIP VS, VIP Donations, VIP DICE).</p>
-              </div>
-              <div class="flex flex-wrap items-center gap-2">
-                <button type="button" onclick="window.App.resetDefaultTemplate()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#0b0f19] border border-[#1e293b] text-slate-300 hover:border-amber-500/50 hover:text-amber-300">
-                  Reset Default
-                </button>
-                <button type="button" onclick="window.App.saveTemplateAndSettings()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950">
-                  Save Template &amp; Settings
-                </button>
-              </div>
-            </div>
-
-            ${missing.length > 0 ? `<div class="p-3 rounded-xl bg-red-950/60 border border-red-800/60 text-xs text-red-200">Missing required unique reasons: <strong>${escapeHtml(missing.join(', '))}</strong></div>` : ''}
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-              ${reasonSummaryItems}
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-1">Week Start Day</label>
-                <select id="settingListCreationDay" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-sm text-white focus:outline-none focus:border-amber-500">
-                  ${DAY_NAMES.map((n, i) => `<option value="${i}" ${appState.settings.listCreationDay === i ? 'selected' : ''}>${n}</option>`).join('')}
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-1">Train 1 Boarding Time</label>
-                <select id="settingTrain1Utc" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-sm text-white focus:outline-none focus:border-amber-500">
-                  ${buildLocalizedTimeOptions(appState.settings.train1Utc)}
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-1">Train 2 Boarding Time</label>
-                <select id="settingTrain2Utc" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-sm text-white focus:outline-none focus:border-amber-500">
-                  ${buildLocalizedTimeOptions(appState.settings.train2Utc)}
-                </select>
-              </div>
-            </div>
-
-            <div class="space-y-3 pt-2">${dayRows}</div>
-          </div>
-
-          <div class="p-5 rounded-2xl bg-[#0f172a] border border-[#1e293b] space-y-4">
-            <div>
-              <h2 class="text-base font-bold text-white">Rotation Queue Pointers (Next Up)</h2>
-              <p class="text-xs text-slate-400">Adjust who is next in each of the 5 independent rotation queues.</p>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${ptrRows}</div>
-          </div>
-        `;
-      }
-
-      /* =====================================================================
-         12. ADMIN & SETUP TAB
-         ===================================================================== */
-      function exportBackupJson() {
-        const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `FoRG_Train_Backup_${getServerTodayIso()}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast('Exported JSON backup.', 'success');
-      }
-
-      function importBackupJson(event) {
-        const file = event.target && event.target.files && event.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const parsed = JSON.parse(String(reader.result || '{}'));
-            appState = sanitizeState(parsed);
-            templateDraft = null;
-            selectedWeekKey = appState.publishedWeeks[0] ? appState.publishedWeeks[0].id : 'active';
-            saveState();
-            renderAll();
-            showToast('Backup imported successfully.', 'success');
-          } catch (err) {
-            showToast('Invalid backup JSON file.', 'error');
-          }
-        };
-        reader.readAsText(file);
-        event.target.value = '';
-      }
-
-      function loadSampleRoster() {
-        if (!isR4) return;
-        const todayIso = getServerTodayIso();
-        const sampleNames = [
-          // 11 R4 Officers
-          'Valkyrie', 'IronWolf', 'Kaelen', 'NordicFox', 'CommanderVex', 'FreyaStorm',
-          'ShadowReaper', 'Ragnarok88', 'AegisPrime', 'CaptainThunderstrike', 'SovereignNyx',
-          // 88 R3 Commanders
-          'Asher', 'Bramble', 'Cinder', 'Dax99', 'EchoSeven', 'Fenrir', 'Goliath', 'Hawkeye',
-          'Icebreaker', 'Jinx', 'Kodiak', 'LokiTrickster', 'Maverick', 'NovaSpark', 'OnyxBlade', 'PhantomZero',
-          'Quasar', 'RavenClaw', 'Sable', 'TitanFall', 'UrsaMajor', 'ViperStrike', 'WardenX', 'XenoHunter',
-          'YetiKing', 'Zephyr', 'ArcticWolf', 'BlazeRunner', 'Cobalt', 'Drifter', 'Emberlyn', 'Frostbite',
-          'Grimlock', 'Helios', 'Indigo', 'Juggernaut', 'Kestrel', 'LynxEye', 'Mirage', 'Nebula',
-          'Obsidian', 'Paladin', 'Quicksilver', 'Riptide', 'Scorch', 'Tempest', 'Umbra', 'Vanguard',
-          'Wildfire', 'Yggdrasil', 'ZeldaFan', 'Albatross', 'Berserker', 'CrimsonTide', 'Dreadnought', 'Eclipse',
-          'Falcon9', 'GhostRider', 'Hammerhead', 'Ironclad', 'Jackal', 'Kraken', 'LightningBolt', 'Monarch',
-          'Nighthawk', 'Outlaw', 'Prowler', 'RangerJoe', 'Spartan117', 'Tundra', 'Vortex', 'WarlordMax',
-          'SirLongNameOfTheNorth', 'Badger', 'Cyclone', 'DeltaForce', 'FuryRoad', 'Gryphon', 'Hornet', 'Kitsune',
-          'Mantis', 'Nomad', 'Osprey', 'Panther', 'RedBaron', 'Silverback', 'Timberwolf', 'VikingSoul'
-        ];
-        const sample = [];
-        // Give 85 of 99 sample members birthdays clustered closely in time:
-        // - 2 in the recent 3-day lookback, ~16 across the next 2 weeks,
-        //   and the rest within the next ~75 days (14 left blank for variety).
-        const nearOffsets = [-3, -1, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 8, 9, 10, 11, 12, 13, 14];
-        let bdayCounter = 0;
-        for (let i = 1; i <= sampleNames.length; i++) {
-          const isOfficer = i <= 11;
-          let bdayIso = '';
-          if (i % 7 !== 0) {
-            const offsetDays = bdayCounter < nearOffsets.length
-              ? nearOffsets[bdayCounter]
-              : 15 + ((bdayCounter - nearOffsets.length) % 60);
-            bdayIso = addDaysIso(todayIso, offsetDays);
-            bdayCounter++;
-          }
-          sample.push({
-            id: `sample_${i}`,
-            name: sampleNames[i - 1],
-            role: isOfficer ? 'R4' : 'R3',
-            birthday: bdayIso ? bdayIso.slice(5) : '',
-            active: true,
-            lastBirthdayAwardedYear: null
-          });
-        }
-
-        // Fisher-Yates shuffle so join order is randomized (not alphabetical)
-        for (let i = sample.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          const tmp = sample[i];
-          sample[i] = sample[j];
-          sample[j] = tmp;
-        }
-
-        appState.members = sample;
-        saveState();
-        renderAll();
-        showToast('Loaded 99 sample commanders (11 R4, 88 R3, 85 with birthdays).', 'success');
-      }
-
-      const FIRESTORE_RULES_SNIPPET = `rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    // Allow alliance members to view the schedule, but ONLY authenticated R4s can write
-    match /trainApp/main {
-      allow read: if true;
-      allow write: if request.auth != null
-                   && request.auth.token.email in [
-                     "r4-leader@example.com",
-                     "r4-officer@example.com"
-                   ];
-    }
-
-    // Deny all other paths by default
-    match /{document=**} {
-      allow read, write: if false;
-    }
-  }
-}`;
-
-      function copyFirestoreRules() {
-        try {
-          const ta = document.createElement('textarea');
-          ta.value = FIRESTORE_RULES_SNIPPET;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          document.body.removeChild(ta);
-          showToast('Firestore security rules copied to clipboard.', 'success');
-        } catch (err) {
-          showToast('Could not copy rules automatically. Please select and copy manually.', 'error');
-        }
-      }
-
-      function confirmResetAll() {
-        localStorage.removeItem(STORAGE_KEY);
-        appState = createDefaultState();
-        templateDraft = null;
-        selectedWeekKey = 'active';
-        closeModal('resetModal');
-        renderAll();
-        showToast('All local data has been reset.', 'info');
-      }
-
-      function renderAdminTab() {
-        const container = document.getElementById('view-admin');
-        if (!container) return;
-
-        container.innerHTML = `
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="p-5 rounded-2xl bg-[#0f172a] border border-[#1e293b] space-y-3">
-              <h2 class="text-base font-bold text-white">Backup &amp; Restore</h2>
-              <p class="text-xs text-slate-400">Export the entire roster, template, rotation pointers, and published history as JSON.</p>
-              <div class="flex flex-wrap items-center gap-2 pt-1">
-                <button onclick="window.App.exportBackupJson()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950">Export JSON Backup</button>
-                <label class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#0b0f19] border border-[#1e293b] text-slate-200 hover:border-amber-500/50 cursor-pointer">
-                  Import JSON Backup
-                  <input type="file" accept="application/json" onchange="window.App.importBackupJson(event)" class="hidden" />
-                </label>
-              </div>
-            </div>
-
-            <div class="p-5 rounded-2xl bg-[#0f172a] border border-[#1e293b] space-y-3">
-              <h2 class="text-base font-bold text-white">Test Tools &amp; Reset</h2>
-              <p class="text-xs text-slate-400">Populate 99 sample commanders (11 R4, 88 R3) with sample birthdays for testing, or wipe local data.</p>
-              <div class="flex flex-wrap items-center gap-2 pt-1">
-                <button onclick="window.App.loadSampleRoster()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#0b0f19] border border-[#1e293b] text-slate-200 hover:border-amber-500/50">Load 99 Sample Members (11 R4)</button>
-                ${!isFirebaseLive ? `<button onclick="window.App.openModal('resetModal')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-red-950/60 border border-red-800/60 text-red-200 hover:bg-red-900/60">Reset Local Data</button>` : ''}
-              </div>
-            </div>
-          </div>
-
-          <div class="p-5 rounded-2xl bg-[#0f172a] border border-[#1e293b] space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 class="text-base font-bold text-white">Firebase Live Setup &amp; Security Guide</h2>
-                <p class="text-xs text-slate-400 mt-0.5">
-                  Current Mode: <strong class="${isFirebaseLive ? 'text-emerald-400' : 'text-amber-400'}">${isFirebaseLive ? 'Firebase Live (Synced)' : 'Local Test Mode (Browser Only)'}</strong>
-                </p>
-              </div>
-            </div>
-
-            <ol class="list-decimal list-inside space-y-2.5 text-xs text-slate-300 leading-relaxed">
-              <li>
-                <strong class="text-white">Create a Firebase Project:</strong> Go to <code class="text-amber-300">console.firebase.google.com</code>, create a project, and register a <strong>Web App (&lt;/&gt;)</strong>. Copy the <code class="text-amber-300">firebaseConfig</code> object and paste it into <code class="text-amber-300">FIREBASE_CONFIG</code> inside <code class="text-amber-300">train-schedule.html</code>.
-              </li>
-              <li>
-                <strong class="text-white">Enable R4 Authentication:</strong> Open <em>Build &rarr; Authentication &rarr; Sign-in method</em>, enable <strong>Email/Password</strong>, and manually add your R4 accounts under the <em>Users</em> tab. (Because this app has no public sign-up form, only accounts you create can sign in.)
-              </li>
-              <li>
-                <strong class="text-white">Create Firestore Database:</strong> Open <em>Build &rarr; Firestore Database</em> and create a database in <strong>Production Mode</strong>. All schedule state is stored in document <code class="text-amber-300">trainApp/main</code>.
-              </li>
-              <li>
-                <strong class="text-white">Lock Down Firestore Rules:</strong> Paste the rules below into <em>Firestore &rarr; Rules</em> and replace the example emails with your real R4 emails so only authorized R4s can modify schedules.
-              </li>
-              <li>
-                <strong class="text-white">Restrict API Key &amp; Authorized Domains:</strong> In <em>Authentication &rarr; Settings &rarr; Authorized domains</em>, keep only your hosting domain (e.g. GitHub Pages). In <em>Google Cloud Console &rarr; APIs &amp; Services &rarr; Credentials</em>, restrict your Browser API Key by <strong>HTTP referrer</strong> to your site URL.
-              </li>
-            </ol>
-
-            <div class="space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-bold text-slate-300">Recommended Firestore Security Rules</span>
-                <button onclick="window.App.copyFirestoreRules()" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40">Copy Rules</button>
-              </div>
-              <pre class="p-3.5 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-[11px] text-emerald-300 overflow-x-auto leading-relaxed"><code>${escapeHtml(FIRESTORE_RULES_SNIPPET)}</code></pre>
-            </div>
-          </div>
-        `;
-      }
-
-      /* =====================================================================
-         13. DAILY IMAGES MODAL (1080x2200 JPG)
-         ===================================================================== */
-      function resolveWeekByKey(weekKey) {
-        if (weekKey === 'draft' && appState.draftWeek) return appState.draftWeek;
-        return (appState.publishedWeeks || []).find(w => w.id === weekKey) || appState.draftWeek || null;
-      }
-
-      function openImagesModal(weekKey) {
-        const weekObj = resolveWeekByKey(weekKey);
-        if (!weekObj) return;
-        generatedImages = weekObj.days.map((_, idx) => generateDailyTrainImage(weekObj, idx, appState.members));
-
-        const titleEl = document.getElementById('imagesModalTitle');
-        if (titleEl) titleEl.textContent = `Daily Train Images (1080×2200) — ${formatWeekRange(weekObj.startDate)}`;
-
-        const grid = document.getElementById('imagesGrid');
-        if (grid) {
-          grid.innerHTML = generatedImages.map((img, idx) => `
-            <div class="p-3 rounded-2xl bg-[#0b0f19] border border-[#1e293b] flex flex-col gap-2.5">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-white">${escapeHtml(img.label)}</span>
-                <span class="text-[10px] text-slate-400">1080&times;2200 JPG</span>
-              </div>
-              <img src="${img.dataUrl}" alt="${escapeHtml(img.label)}" onclick="window.App.openZoomModal(${idx})" class="w-full rounded-xl border border-[#1e293b] cursor-zoom-in hover:border-amber-500/50 transition-colors" />
-              <div class="grid grid-cols-2 gap-2">
-                <button onclick="window.App.downloadSingleImage(${idx})" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950">Download</button>
-                <button onclick="window.App.copySingleImage(${idx})" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-[#0f172a] border border-[#1e293b] text-slate-200 hover:border-amber-500/50">Copy</button>
-              </div>
-            </div>
-          `).join('');
-        }
-        openModal('imagesModal');
-      }
-
-      function openSingleDayImage(weekKey, dayIdx) {
-        const weekObj = resolveWeekByKey(weekKey);
-        if (!weekObj || !weekObj.days[dayIdx]) return;
-        const img = generateDailyTrainImage(weekObj, dayIdx, appState.members);
-        generatedImages = [img];
-        openZoomModal(0);
-      }
-
-      function openZoomModal(idx) {
-        const img = generatedImages[idx];
-        if (!img) return;
-        zoomedImageIdx = idx;
-        const titleEl = document.getElementById('zoomTitle');
-        const imgEl = document.getElementById('zoomImg');
-        if (titleEl) titleEl.textContent = `${img.label} (1080×2200 JPG)`;
-        if (imgEl) imgEl.src = img.dataUrl;
-        openModal('zoomModal');
-      }
-
-      function downloadZoomedImage() {
-        downloadSingleImage(zoomedImageIdx);
-      }
-
-      function copyZoomedImage() {
-        copySingleImage(zoomedImageIdx);
-      }
-
-      function downloadSingleImage(idx) {
-        const img = generatedImages[idx];
-        if (!img) return;
-        const a = document.createElement('a');
-        a.href = img.dataUrl;
-        a.download = img.filename;
-        a.click();
-      }
-
-      function downloadAllGeneratedImages() {
-        generatedImages.forEach((_, idx) => {
-          setTimeout(() => downloadSingleImage(idx), idx * 180);
-        });
-        showToast(`Downloading ${generatedImages.length} daily JPG images...`, 'success');
-      }
-
-      async function copySingleImage(idx) {
-        const img = generatedImages[idx];
-        if (!img) return;
-        try {
-          if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
-            showToast('Clipboard image copy is not supported in this browser. Use Download instead.', 'info');
-            return;
-          }
-          // Convert JPG dataUrl to PNG blob for broad ClipboardItem browser compatibility
-          const imageEl = new Image();
-          imageEl.src = img.dataUrl;
-          await new Promise((res, rej) => { imageEl.onload = res; imageEl.onerror = rej; });
-          const c = document.createElement('canvas');
-          c.width = imageEl.width;
-          c.height = imageEl.height;
-          c.getContext('2d').drawImage(imageEl, 0, 0);
-          const pngBlob = await new Promise(res => c.toBlob(res, 'image/png'));
-          await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
-          showToast(`Copied ${img.label} image to clipboard.`, 'success');
-        } catch (err) {
-          console.error('Copy image error:', err);
-          showToast('Could not copy image to clipboard. Use Download instead.', 'error');
-        }
-      }
-
-      /* =====================================================================
-         14. PUBLIC API & BOOTSTRAP
-         ===================================================================== */
-      window.App = {
-        handleAuthButton,
-        submitFirebaseLogin,
-        setTab,
-        openModal,
-        closeModal,
-        selectWeek,
+// ... existing code ... -->
         createNextWeekDraft,
         rebuildDraftWeek,
         setDraftReasonAssignment,
-        overrideDraftTrainMember,
+        startDraftSwap,
+        cancelDraftSwap,
+        executeDraftSwap,
         publishDraftWeek,
         discardDraftWeek,
-        openUnpublishModal,
-        confirmUnpublishWeek,
-        addMember,
-        openEditMemberModal,
-        saveEditMember,
-        openDeleteMemberModal,
-        confirmDeleteMember,
-        setRosterSearch,
-        setRosterRoleFilter,
-        setRosterSort,
-        setTemplateSlot,
-        saveTemplateAndSettings,
-        resetDefaultTemplate,
-        updateRotationPointer,
-        exportBackupJson,
-        importBackupJson,
-        loadSampleRoster,
-        copyFirestoreRules,
-        confirmResetAll,
-        openImagesModal,
-        openSingleDayImage,
-        openZoomModal,
-        downloadZoomedImage,
-        copyZoomedImage,
-        downloadSingleImage,
-        downloadAllGeneratedImages,
-        copySingleImage
-      };
-
-      async function init() {
-        try {
-          updateClockLine();
-          if (clockInterval) clearInterval(clockInterval);
-          clockInterval = setInterval(updateClockLine, 1000);
-
-          await initFirebaseIfConfigured();
-          if (appState.publishedWeeks && appState.publishedWeeks.length > 0) {
-            selectedWeekKey = appState.publishedWeeks[0].id;
-          }
-          renderAll();
-        } catch (err) {
-          console.error('Fatal init error:', err);
-          const banner = document.getElementById('fatalErrorBanner');
-          if (banner) {
-            banner.textContent = 'Initialization Error: ' + (err.message || err);
-            banner.classList.remove('hidden');
-          }
-        }
-      }
-
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-      } else {
-        init();
-      }
-    })();
-  </script>
-</body>
-</html>
+// ... existing code ... -->
