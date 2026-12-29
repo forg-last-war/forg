@@ -664,11 +664,44 @@
         return `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
       }
 
-      function localInputToUtcTime(localHHMM) {
-        const [h, m] = (localHHMM || '12:00').split(':').map(Number);
+      function utcTimeToLocalizedTime(utcHHMM) {
+        const [h, m] = (utcHHMM || '14:00').split(':').map(Number);
         const now = new Date();
-        const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m);
-        return `${String(dt.getUTCHours()).padStart(2, '0')}:${String(dt.getUTCMinutes()).padStart(2, '0')}`;
+        const dt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), h, m));
+        try {
+          return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(dt);
+        } catch (err) {
+          return utcTimeToLocalInput(utcHHMM);
+        }
+      }
+
+      function buildLocalizedTimeOptions(selectedUtcHHMM) {
+        const slots = new Set();
+        for (let h = 0; h < 24; h++) {
+          slots.add(`${String(h).padStart(2, '0')}:00`);
+          slots.add(`${String(h).padStart(2, '0')}:30`);
+        }
+        if (/^\d{2}:\d{2}$/.test(selectedUtcHHMM || '')) {
+          slots.add(selectedUtcHHMM);
+        }
+
+        const now = new Date();
+        const items = Array.from(slots).map(utc => {
+          const [h, m] = utc.split(':').map(Number);
+          const dt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), h, m));
+          return {
+            utc,
+            localMinutes: dt.getHours() * 60 + dt.getMinutes(),
+            localLabel: utcTimeToLocalizedTime(utc),
+            serverLabel: utcTimeToServerTime(utc)
+          };
+        });
+
+        items.sort((a, b) => a.localMinutes - b.localMinutes || a.utc.localeCompare(b.utc));
+
+        return items.map(item =>
+          `<option value="${item.utc}" ${item.utc === selectedUtcHHMM ? 'selected' : ''}>${escapeHtml(item.localLabel)} (${item.serverLabel} ST)</option>`
+        ).join('');
       }
 
       function getTrainBoardingServerMs(dateIso, trainUtc) {
@@ -2323,7 +2356,7 @@
               const passed = hasTrainPassed(day.date, tUtc);
               const editable = isDraft && isR4 && !passed;
               const stLabel = utcTimeToServerTime(tUtc);
-              const localLabel = utcTimeToLocalInput(tUtc);
+              const localLabel = utcTimeToLocalizedTime(tUtc);
 
               const makeMemberOptions = (selectedId) => {
                 return ['<option value="">— Unassigned —</option>']
@@ -2841,11 +2874,11 @@
           return;
         }
         const lcdEl = document.getElementById('settingListCreationDay');
-        const t1El = document.getElementById('settingTrain1Local');
-        const t2El = document.getElementById('settingTrain2Local');
+        const t1El = document.getElementById('settingTrain1Utc');
+        const t2El = document.getElementById('settingTrain2Utc');
         if (lcdEl) appState.settings.listCreationDay = Number(lcdEl.value) || 0;
-        if (t1El && t1El.value) appState.settings.train1Utc = localInputToUtcTime(t1El.value);
-        if (t2El && t2El.value) appState.settings.train2Utc = localInputToUtcTime(t2El.value);
+        if (t1El && /^\d{2}:\d{2}$/.test(t1El.value)) appState.settings.train1Utc = t1El.value;
+        if (t2El && /^\d{2}:\d{2}$/.test(t2El.value)) appState.settings.train2Utc = t2El.value;
 
         appState.template = sanitizeTemplate(tpl, false);
         templateDraft = deepClone(appState.template);
@@ -2948,12 +2981,16 @@
           <div class="p-5 rounded-2xl bg-[#0f172a] border border-[#1e293b] space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 class="text-base font-bold text-white">Weekly Cycle &amp; Boarding Times</h2>
-                <p class="text-xs text-slate-400">Times are entered in your local timezone and converted to Server Time (UTC-2).</p>
+                <h2 class="text-base font-bold text-white">Weekly Template &amp; Schedule Settings</h2>
+                <p class="text-xs text-slate-400">Assign R4/R3 roles and place all 4 unique weekly reasons (Conductor DICE, VIP VS, VIP Donations, VIP DICE).</p>
               </div>
-              <div class="flex items-center gap-2">
-                <button onclick="window.App.resetDefaultTemplate()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-[#0b0f19] border border-[#1e293b] text-slate-300 hover:text-white">Reset Defaults</button>
-                <button onclick="window.App.saveTemplateAndSettings()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950">Save Template &amp; Settings</button>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="window.App.resetDefaultTemplate()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#0b0f19] border border-[#1e293b] text-slate-300 hover:border-amber-500/50 hover:text-amber-300">
+                  Reset Default
+                </button>
+                <button type="button" onclick="window.App.saveTemplateAndSettings()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950">
+                  Save Template &amp; Settings
+                </button>
               </div>
             </div>
 
@@ -2966,17 +3003,21 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label class="block text-xs font-semibold text-slate-300 mb-1">Week Start Day</label>
-                <select id="settingListCreationDay" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-sm text-white">
+                <select id="settingListCreationDay" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-sm text-white focus:outline-none focus:border-amber-500">
                   ${DAY_NAMES.map((n, i) => `<option value="${i}" ${appState.settings.listCreationDay === i ? 'selected' : ''}>${n}</option>`).join('')}
                 </select>
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-1">Train 1 (Local Time &rarr; ${utcTimeToServerTime(appState.settings.train1Utc)} ST)</label>
-                <input id="settingTrain1Local" type="time" value="${utcTimeToLocalInput(appState.settings.train1Utc)}" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-sm text-white" />
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Train 1 Boarding Time</label>
+                <select id="settingTrain1Utc" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-sm text-white focus:outline-none focus:border-amber-500">
+                  ${buildLocalizedTimeOptions(appState.settings.train1Utc)}
+                </select>
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-1">Train 2 (Local Time &rarr; ${utcTimeToServerTime(appState.settings.train2Utc)} ST)</label>
-                <input id="settingTrain2Local" type="time" value="${utcTimeToLocalInput(appState.settings.train2Utc)}" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-sm text-white" />
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Train 2 Boarding Time</label>
+                <select id="settingTrain2Utc" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-sm text-white focus:outline-none focus:border-amber-500">
+                  ${buildLocalizedTimeOptions(appState.settings.train2Utc)}
+                </select>
               </div>
             </div>
 
