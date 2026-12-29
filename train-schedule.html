@@ -3072,13 +3072,30 @@
       function loadSampleRoster() {
         if (!isR4) return;
         const todayIso = getServerTodayIso();
+        const sampleNames = [
+          // 11 R4 Officers
+          'Valkyrie', 'IronWolf', 'Kaelen', 'NordicFox', 'CommanderVex', 'FreyaStorm',
+          'ShadowReaper', 'Ragnarok88', 'AegisPrime', 'CaptainThunderstrike', 'SovereignNyx',
+          // 88 R3 Commanders
+          'Asher', 'Bramble', 'Cinder', 'Dax99', 'EchoSeven', 'Fenrir', 'Goliath', 'Hawkeye',
+          'Icebreaker', 'Jinx', 'Kodiak', 'LokiTrickster', 'Maverick', 'NovaSpark', 'OnyxBlade', 'PhantomZero',
+          'Quasar', 'RavenClaw', 'Sable', 'TitanFall', 'UrsaMajor', 'ViperStrike', 'WardenX', 'XenoHunter',
+          'YetiKing', 'Zephyr', 'ArcticWolf', 'BlazeRunner', 'Cobalt', 'Drifter', 'Emberlyn', 'Frostbite',
+          'Grimlock', 'Helios', 'Indigo', 'Juggernaut', 'Kestrel', 'LynxEye', 'Mirage', 'Nebula',
+          'Obsidian', 'Paladin', 'Quicksilver', 'Riptide', 'Scorch', 'Tempest', 'Umbra', 'Vanguard',
+          'Wildfire', 'Yggdrasil', 'ZeldaFan', 'Albatross', 'Berserker', 'CrimsonTide', 'Dreadnought', 'Eclipse',
+          'Falcon9', 'GhostRider', 'Hammerhead', 'Ironclad', 'Jackal', 'Kraken', 'LightningBolt', 'Monarch',
+          'Nighthawk', 'Outlaw', 'Prowler', 'RangerJoe', 'Spartan117', 'Tundra', 'Vortex', 'WarlordMax',
+          'SirLongNameOfTheNorth', 'Badger', 'Cyclone', 'DeltaForce', 'FuryRoad', 'Gryphon', 'Hornet', 'Kitsune',
+          'Mantis', 'Nomad', 'Osprey', 'Panther', 'RedBaron', 'Silverback', 'Timberwolf', 'VikingSoul'
+        ];
         const sample = [];
         // Give 85 of 99 sample members birthdays clustered closely in time:
         // - 2 in the recent 3-day lookback, ~16 across the next 2 weeks,
         //   and the rest within the next ~75 days (14 left blank for variety).
         const nearOffsets = [-3, -1, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 8, 9, 10, 11, 12, 13, 14];
         let bdayCounter = 0;
-        for (let i = 1; i <= 99; i++) {
+        for (let i = 1; i <= sampleNames.length; i++) {
           const isOfficer = i <= 11;
           let bdayIso = '';
           if (i % 7 !== 0) {
@@ -3090,13 +3107,22 @@
           }
           sample.push({
             id: `sample_${i}`,
-            name: isOfficer ? `Officer_${String(i).padStart(2, '0')}` : `Commander_${String(i).padStart(2, '0')}`,
+            name: sampleNames[i - 1],
             role: isOfficer ? 'R4' : 'R3',
             birthday: bdayIso ? bdayIso.slice(5) : '',
             active: true,
             lastBirthdayAwardedYear: null
           });
         }
+
+        // Fisher-Yates shuffle so join order is randomized (not alphabetical)
+        for (let i = sample.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = sample[i];
+          sample[i] = sample[j];
+          sample[j] = tmp;
+        }
+
         appState.members = sample;
         saveState();
         renderAll();
