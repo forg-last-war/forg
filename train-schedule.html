@@ -265,8 +265,10 @@
   <!-- Full-Size Zoom Modal -->
   <div id="zoomModal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) window.App.closeModal('zoomModal')">
     <div class="relative max-w-full max-h-[94vh] flex flex-col items-center gap-3">
-      <div class="flex items-center gap-2">
-        <span id="zoomTitle" class="text-xs font-semibold text-slate-300"></span>
+      <div class="flex flex-wrap items-center justify-center gap-2">
+        <span id="zoomTitle" class="text-xs font-semibold text-slate-300 mr-1"></span>
+        <button onclick="window.App.downloadZoomedImage()" class="px-3 py-1 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950">Download JPG</button>
+        <button onclick="window.App.copyZoomedImage()" class="px-3 py-1 rounded-lg text-xs font-semibold bg-[#0f172a] border border-[#1e293b] text-slate-200 hover:border-amber-500/50 hover:text-amber-300">Copy</button>
         <button onclick="window.App.closeModal('zoomModal')" class="px-3 py-1 rounded-lg text-xs font-semibold bg-[#0f172a] border border-[#1e293b] text-slate-200 hover:text-white">Close</button>
       </div>
       <img id="zoomImg" src="" alt="Train Schedule Full Preview" class="max-h-[85vh] w-auto rounded-xl border border-[#1e293b] shadow-2xl" />
@@ -1660,10 +1662,12 @@
       let selectedWeekKey = 'active'; // 'draft' or week.id
       let rosterSearch = '';
       let rosterRoleFilter = 'ALL';
+      let rosterSort = 'joined'; // 'joined' | 'alpha'
       let editingMemberId = null;
       let pendingDeleteMemberId = null;
       let templateDraft = null;
       let generatedImages = [];
+      let zoomedImageIdx = 0;
       let clockInterval = null;
 
       function isFirebaseConfigured() {
@@ -2047,7 +2051,29 @@
         }
         saveState();
         renderScheduleTab();
-        showToast(`Updated ${DAY_SHORT[day.dayOfWeek]} ${trainKey === 'train1' ? 'Train 1' : 'Train 2'} ${field}.`, 'success');
+
+        const conflicts = getTrainOverrideConflicts(t);
+        if (conflicts.length > 0) {
+          showToast(`Conflict warning on ${DAY_SHORT[day.dayOfWeek]} ${trainKey === 'train1' ? 'T1' : 'T2'}: ${conflicts[0]}`, 'error');
+        } else {
+          showToast(`Updated ${DAY_SHORT[day.dayOfWeek]} ${trainKey === 'train1' ? 'Train 1' : 'Train 2'} ${field}.`, 'success');
+        }
+      }
+
+      function getTrainOverrideConflicts(t) {
+        if (!t) return [];
+        const warnings = [];
+        const pIds = new Set(t.passengerIds || []);
+        if (t.conductorId && t.vipId && t.conductorId === t.vipId) {
+          warnings.push(`${t.conductorName || 'Member'} is assigned as both Conductor and VIP.`);
+        }
+        if (t.conductorId && pIds.has(t.conductorId)) {
+          warnings.push(`${t.conductorName || 'Conductor'} is also listed as a Passenger on this train.`);
+        }
+        if (t.vipId && pIds.has(t.vipId)) {
+          warnings.push(`${t.vipName || 'VIP'} is also listed as a Passenger on this train.`);
+        }
+        return warnings;
       }
 
       function publishDraftWeek() {
@@ -2317,6 +2343,18 @@
                 ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40">${escapeHtml(t.conductorTag)}</span>`
                 : '';
 
+              const shiftedFromLabel = t.vipShiftedFrom
+                ? `${formatShortDate(t.vipShiftedFrom)}${t.vipShiftedFromTrain ? (t.vipShiftedFromTrain === 'train1' ? ' T1' : ' T2') : ''}`
+                : '';
+              const shiftedBadge = shiftedFromLabel
+                ? `<div class="text-[10px] text-amber-300/80">Shifted from ${escapeHtml(shiftedFromLabel)}</div>`
+                : '';
+
+              const conflicts = getTrainOverrideConflicts(t);
+              const conflictBanner = conflicts.length > 0
+                ? `<div class="p-2.5 rounded-xl bg-red-950/60 border border-red-700/60 text-[11px] text-red-200 space-y-0.5">${conflicts.map(c => `<div>&#9888; ${escapeHtml(c)}</div>`).join('')}</div>`
+                : '';
+
               const leftCol = (t.passengerNames || []).slice(0, 14);
               const rightCol = (t.passengerNames || []).slice(14, 28);
 
@@ -2334,6 +2372,8 @@
                         : '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Editable</span>')
                       : ''}
                   </div>
+
+                  ${conflictBanner}
 
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div class="p-2.5 rounded-xl bg-[#0f172a] border border-[#1e293b] space-y-1">
@@ -2358,6 +2398,7 @@
                           ${makeMemberOptions(t.vipId)}
                         </select>
                       ` : `<div class="text-sm font-bold text-amber-200 truncate">${escapeHtml(t.vipName || '— Unassigned —')}</div>`}
+                      ${shiftedBadge}
                     </div>
                   </div>
 
@@ -2395,6 +2436,49 @@
             `;
           }).join('');
 
+          // Pending Deferred Queues Panel (carryover after this week)
+          const endDefVips = (week.endState && week.endState.deferredVips) || [];
+          const endDefPass = (week.endState && week.endState.deferredPassengers) || [];
+          let deferredPanelHtml = '';
+          if (isR4 && (endDefVips.length > 0 || endDefPass.length > 0)) {
+            const memberNameById = (id) => {
+              const found = appState.members.find(m => m.id === id);
+              return found ? found.name : id;
+            };
+            const vipChips = endDefVips.map(item => `
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs bg-amber-500/15 border border-amber-500/35 text-amber-200">
+                <strong>${escapeHtml(memberNameById(item.memberId))}</strong>
+                ${item.reason ? `<span class="text-[10px] text-amber-300/90">(${escapeHtml(item.reason)})</span>` : `<span class="text-[10px] text-amber-300/80">(${escapeHtml(item.role || 'VIP')})</span>`}
+              </span>
+            `).join('');
+            const passChips = endDefPass.map(item => `
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs bg-sky-500/15 border border-sky-500/35 text-sky-200">
+                ${escapeHtml(memberNameById(item.memberId))}
+              </span>
+            `).join('');
+
+            deferredPanelHtml = `
+              <div class="p-4 rounded-2xl bg-[#0f172a] border border-[#1e293b] space-y-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Carryover Queues (Next Week Priority)</h3>
+                  <span class="text-[11px] text-slate-500">Auto-placed on first eligible train</span>
+                </div>
+                ${endDefVips.length > 0 ? `
+                  <div class="space-y-1.5">
+                    <div class="text-[11px] font-semibold text-amber-400">Deferred VIPs (${endDefVips.length})</div>
+                    <div class="flex flex-wrap gap-1.5">${vipChips}</div>
+                  </div>
+                ` : ''}
+                ${endDefPass.length > 0 ? `
+                  <div class="space-y-1.5">
+                    <div class="text-[11px] font-semibold text-sky-400">Deferred Passengers (${endDefPass.length})</div>
+                    <div class="flex flex-wrap gap-1.5">${passChips}</div>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }
+
           bodyHtml = `
             <div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-[#0f172a] border border-[#1e293b]">
               <div>
@@ -2405,6 +2489,7 @@
                 Generate 7 Daily Images (JPG)
               </button>
             </div>
+            ${deferredPanelHtml}
             <div class="space-y-4">${dayCards}</div>
           `;
         }
@@ -2612,6 +2697,11 @@
         renderRosterTab();
       }
 
+      function setRosterSort(mode) {
+        rosterSort = mode === 'alpha' ? 'alpha' : 'joined';
+        renderRosterTab();
+      }
+
       function renderRosterTab() {
         const container = document.getElementById('view-roster');
         if (!container) return;
@@ -2627,6 +2717,10 @@
             return true;
           });
 
+        if (rosterSort === 'alpha') {
+          filtered.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+        }
+
         const rows = filtered.map(m => `
           <tr class="border-t border-[#1e293b] hover:bg-slate-800/30">
             <td class="px-4 py-3 text-xs text-slate-500 font-mono">${m.orderIdx}</td>
@@ -2637,7 +2731,11 @@
             <td class="px-4 py-3">
               <span class="text-xs font-bold px-2 py-0.5 rounded-md ${m.role === 'R4' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' : 'bg-slate-800 text-slate-300'}">${m.role}</span>
             </td>
-            <td class="px-4 py-3 text-xs text-slate-300">${m.birthday ? `🎂 ${escapeHtml(formatMmDdShort(m.birthday))} <span class="text-slate-500">(${escapeHtml(m.birthday)})</span>` : '<span class="text-slate-600">—</span>'}</td>
+            <td class="px-4 py-3 text-xs text-slate-300">
+              ${m.birthday
+                ? `🎂 ${escapeHtml(formatMmDdShort(m.birthday))} <span class="text-slate-500">(${escapeHtml(m.birthday)})</span>${m.lastBirthdayAwardedYear ? ` <span class="ml-1.5 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">VIP ${m.lastBirthdayAwardedYear}</span>` : ''}`
+                : '<span class="text-slate-600">—</span>'}
+            </td>
             <td class="px-4 py-3 text-right space-x-2 whitespace-nowrap">
               <button onclick="window.App.openEditMemberModal('${escapeHtml(m.id)}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#0b0f19] border border-[#1e293b] text-slate-300 hover:border-amber-500/50 hover:text-amber-300">Edit</button>
               <button onclick="window.App.openDeleteMemberModal('${escapeHtml(m.id)}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-red-950/50 border border-red-900/60 text-red-300 hover:bg-red-900/60">Delete</button>
@@ -2679,17 +2777,23 @@
           <div class="rounded-2xl bg-[#0f172a] border border-[#1e293b] overflow-hidden">
             <div class="p-4 border-b border-[#1e293b] flex flex-wrap items-center justify-between gap-3">
               <input type="text" value="${escapeHtml(rosterSearch)}" oninput="window.App.setRosterSearch(this.value)" placeholder="Search commanders..." class="w-full sm:w-64 px-3 py-1.5 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-xs text-white focus:outline-none focus:border-amber-500" />
-              <div class="flex items-center gap-1.5">
-                ${['ALL', 'R4', 'R3'].map(r => `
-                  <button onclick="window.App.setRosterRoleFilter('${r}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border ${rosterRoleFilter === r ? 'bg-amber-500/20 border-amber-500/50 text-amber-300' : 'bg-[#0b0f19] border-[#1e293b] text-slate-400'}">${r}</button>
-                `).join('')}
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="flex items-center gap-1 bg-[#0b0f19] p-1 rounded-xl border border-[#1e293b]">
+                  <button onclick="window.App.setRosterSort('joined')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${rosterSort === 'joined' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-slate-200'}">Join Order</button>
+                  <button onclick="window.App.setRosterSort('alpha')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${rosterSort === 'alpha' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-slate-200'}">A &ndash; Z</button>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  ${['ALL', 'R4', 'R3'].map(r => `
+                    <button onclick="window.App.setRosterRoleFilter('${r}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border ${rosterRoleFilter === r ? 'bg-amber-500/20 border-amber-500/50 text-amber-300' : 'bg-[#0b0f19] border-[#1e293b] text-slate-400'}">${r}</button>
+                  `).join('')}
+                </div>
               </div>
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse">
                 <thead class="bg-[#0b0f19] text-[11px] font-bold uppercase tracking-wider text-slate-400">
                   <tr>
-                    <th class="px-4 py-3">#</th>
+                    <th class="px-4 py-3" title="Rotation / Join Order">#</th>
                     <th class="px-4 py-3">Commander</th>
                     <th class="px-4 py-3">Role</th>
                     <th class="px-4 py-3">Birthday</th>
@@ -2769,7 +2873,20 @@
         if (!templateDraft) templateDraft = deepClone(appState.template);
 
         const missing = getMissingRequiredReasons(templateDraft);
+        const reasonUsage = getTemplateReasonUsage(templateDraft);
         const orderedDays = Array.from({ length: 7 }, (_, i) => (appState.settings.listCreationDay + i) % 7);
+
+        const reasonSummaryItems = [
+          { label: 'Conductor DICE', slot: reasonUsage.conductor.DICE },
+          { label: 'VIP VS', slot: reasonUsage.vip.VS },
+          { label: 'VIP Donations', slot: reasonUsage.vip.Donations },
+          { label: 'VIP DICE', slot: reasonUsage.vip.DICE }
+        ].map(item => `
+          <div class="px-3 py-2 rounded-xl border ${item.slot ? 'bg-amber-500/10 border-amber-500/35 text-amber-200' : 'bg-red-950/50 border-red-800/60 text-red-200'} flex items-center justify-between gap-2 text-xs">
+            <span class="font-bold">${item.label}</span>
+            <span class="font-mono text-[11px]">${item.slot ? escapeHtml(item.slot.label) : 'Unassigned'}</span>
+          </div>
+        `).join('');
 
         const renderSlotButtons = (dow, tk, slotType) => {
           const cur = templateDraft[dow][tk][slotType];
@@ -2842,6 +2959,10 @@
 
             ${missing.length > 0 ? `<div class="p-3 rounded-xl bg-red-950/60 border border-red-800/60 text-xs text-red-200">Missing required unique reasons: <strong>${escapeHtml(missing.join(', '))}</strong></div>` : ''}
 
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              ${reasonSummaryItems}
+            </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label class="block text-xs font-semibold text-slate-300 mb-1">Week Start Day</label>
@@ -2911,9 +3032,11 @@
         if (!isR4) return;
         const todayIso = getServerTodayIso();
         const sample = [];
-        for (let i = 1; i <= 60; i++) {
-          const isOfficer = i <= 8;
-          const bdayIso = i % 12 === 0 ? addDaysIso(todayIso, (i / 12)) : '';
+        const bdayOffsets = [0, 1, 2, 3, 4, 5, 6];
+        for (let i = 1; i <= 99; i++) {
+          const isOfficer = i <= 11;
+          const bdayIdx = i % 14 === 0 ? Math.floor((i / 14) - 1) % bdayOffsets.length : -1;
+          const bdayIso = bdayIdx !== -1 ? addDaysIso(todayIso, bdayOffsets[bdayIdx]) : '';
           sample.push({
             id: `sample_${i}`,
             name: isOfficer ? `Officer_${String(i).padStart(2, '0')}` : `Commander_${String(i).padStart(2, '0')}`,
@@ -2926,7 +3049,43 @@
         appState.members = sample;
         saveState();
         renderAll();
-        showToast('Loaded 60 sample commanders (8 R4, 52 R3).', 'success');
+        showToast('Loaded 99 sample commanders (11 R4, 88 R3).', 'success');
+      }
+
+      const FIRESTORE_RULES_SNIPPET = `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Allow alliance members to view the schedule, but ONLY authenticated R4s can write
+    match /trainApp/main {
+      allow read: if true;
+      allow write: if request.auth != null
+                   && request.auth.token.email in [
+                     "r4-leader@example.com",
+                     "r4-officer@example.com"
+                   ];
+    }
+
+    // Deny all other paths by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}`;
+
+      function copyFirestoreRules() {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = FIRESTORE_RULES_SNIPPET;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('Firestore security rules copied to clipboard.', 'success');
+        } catch (err) {
+          showToast('Could not copy rules automatically. Please select and copy manually.', 'error');
+        }
       }
 
       function confirmResetAll() {
@@ -2959,21 +3118,49 @@
 
             <div class="p-5 rounded-2xl bg-[#0f172a] border border-[#1e293b] space-y-3">
               <h2 class="text-base font-bold text-white">Test Tools &amp; Reset</h2>
-              <p class="text-xs text-slate-400">Populate sample members for testing or wipe local data.</p>
+              <p class="text-xs text-slate-400">Populate 99 sample commanders (11 R4, 88 R3) with sample birthdays for testing, or wipe local data.</p>
               <div class="flex flex-wrap items-center gap-2 pt-1">
-                <button onclick="window.App.loadSampleRoster()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#0b0f19] border border-[#1e293b] text-slate-200 hover:border-amber-500/50">Load 60 Sample Members</button>
+                <button onclick="window.App.loadSampleRoster()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#0b0f19] border border-[#1e293b] text-slate-200 hover:border-amber-500/50">Load 99 Sample Members (11 R4)</button>
                 ${!isFirebaseLive ? `<button onclick="window.App.openModal('resetModal')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-red-950/60 border border-red-800/60 text-red-200 hover:bg-red-900/60">Reset Local Data</button>` : ''}
               </div>
             </div>
           </div>
 
-          <div class="p-5 rounded-2xl bg-[#0f172a] border border-[#1e293b] space-y-2">
-            <h2 class="text-base font-bold text-white">Sync Status: ${isFirebaseLive ? 'Firebase Live' : 'Local Test Mode'}</h2>
-            <p class="text-xs text-slate-400 leading-relaxed">
-              ${isFirebaseLive
-                ? 'Connected to Firestore document <code>trainApp/main</code> with Firebase Email/Password authentication for R4 Admins.'
-                : 'Currently storing data in browser localStorage. To enable real-time multi-device sync, replace the placeholder keys in <code>FIREBASE_CONFIG</code> at the top of this file.'}
-            </p>
+          <div class="p-5 rounded-2xl bg-[#0f172a] border border-[#1e293b] space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold text-white">Firebase Live Setup &amp; Security Guide</h2>
+                <p class="text-xs text-slate-400 mt-0.5">
+                  Current Mode: <strong class="${isFirebaseLive ? 'text-emerald-400' : 'text-amber-400'}">${isFirebaseLive ? 'Firebase Live (Synced)' : 'Local Test Mode (Browser Only)'}</strong>
+                </p>
+              </div>
+            </div>
+
+            <ol class="list-decimal list-inside space-y-2.5 text-xs text-slate-300 leading-relaxed">
+              <li>
+                <strong class="text-white">Create a Firebase Project:</strong> Go to <code class="text-amber-300">console.firebase.google.com</code>, create a project, and register a <strong>Web App (&lt;/&gt;)</strong>. Copy the <code class="text-amber-300">firebaseConfig</code> object and paste it into <code class="text-amber-300">FIREBASE_CONFIG</code> inside <code class="text-amber-300">train-schedule.html</code>.
+              </li>
+              <li>
+                <strong class="text-white">Enable R4 Authentication:</strong> Open <em>Build &rarr; Authentication &rarr; Sign-in method</em>, enable <strong>Email/Password</strong>, and manually add your R4 accounts under the <em>Users</em> tab. (Because this app has no public sign-up form, only accounts you create can sign in.)
+              </li>
+              <li>
+                <strong class="text-white">Create Firestore Database:</strong> Open <em>Build &rarr; Firestore Database</em> and create a database in <strong>Production Mode</strong>. All schedule state is stored in document <code class="text-amber-300">trainApp/main</code>.
+              </li>
+              <li>
+                <strong class="text-white">Lock Down Firestore Rules:</strong> Paste the rules below into <em>Firestore &rarr; Rules</em> and replace the example emails with your real R4 emails so only authorized R4s can modify schedules.
+              </li>
+              <li>
+                <strong class="text-white">Restrict API Key &amp; Authorized Domains:</strong> In <em>Authentication &rarr; Settings &rarr; Authorized domains</em>, keep only your hosting domain (e.g. GitHub Pages). In <em>Google Cloud Console &rarr; APIs &amp; Services &rarr; Credentials</em>, restrict your Browser API Key by <strong>HTTP referrer</strong> to your site URL.
+              </li>
+            </ol>
+
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-300">Recommended Firestore Security Rules</span>
+                <button onclick="window.App.copyFirestoreRules()" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40">Copy Rules</button>
+              </div>
+              <pre class="p-3.5 rounded-xl bg-[#0b0f19] border border-[#1e293b] text-[11px] text-emerald-300 overflow-x-auto leading-relaxed"><code>${escapeHtml(FIRESTORE_RULES_SNIPPET)}</code></pre>
+            </div>
           </div>
         `;
       }
@@ -3024,11 +3211,20 @@
       function openZoomModal(idx) {
         const img = generatedImages[idx];
         if (!img) return;
+        zoomedImageIdx = idx;
         const titleEl = document.getElementById('zoomTitle');
         const imgEl = document.getElementById('zoomImg');
         if (titleEl) titleEl.textContent = `${img.label} (1080×2200 JPG)`;
         if (imgEl) imgEl.src = img.dataUrl;
         openModal('zoomModal');
+      }
+
+      function downloadZoomedImage() {
+        downloadSingleImage(zoomedImageIdx);
+      }
+
+      function copyZoomedImage() {
+        copySingleImage(zoomedImageIdx);
       }
 
       function downloadSingleImage(idx) {
@@ -3097,6 +3293,7 @@
         confirmDeleteMember,
         setRosterSearch,
         setRosterRoleFilter,
+        setRosterSort,
         setTemplateSlot,
         saveTemplateAndSettings,
         resetDefaultTemplate,
@@ -3104,10 +3301,13 @@
         exportBackupJson,
         importBackupJson,
         loadSampleRoster,
+        copyFirestoreRules,
         confirmResetAll,
         openImagesModal,
         openSingleDayImage,
         openZoomModal,
+        downloadZoomedImage,
+        copyZoomedImage,
         downloadSingleImage,
         downloadAllGeneratedImages,
         copySingleImage
