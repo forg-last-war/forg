@@ -227,6 +227,29 @@
     </div>
   </div>
 
+  <!-- Swap Conflict Confirmation Modal -->
+  <div id="swapConflictModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) window.App.cancelSwapConflict()">
+    <div class="w-full max-w-lg bg-[#0f172a] border border-amber-500/50 rounded-2xl p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-lg font-bold text-amber-400">&#9888; Swap Conflict Detected</h2>
+        <button onclick="window.App.cancelSwapConflict()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <p id="swapConflictSummary" class="text-sm font-semibold text-white"></p>
+      <div class="p-3.5 rounded-xl bg-red-950/50 border border-red-800/60 space-y-1.5">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-red-300">Reason for Warning</div>
+        <ul id="swapConflictReasons" class="list-disc list-inside text-xs text-red-100 space-y-1"></ul>
+      </div>
+      <div class="p-3.5 rounded-xl bg-[#0b0f19] border border-[#1e293b] space-y-1.5">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300">If Accepted (Priority: Conductor &gt; VIP &gt; Passenger)</div>
+        <ul id="swapConflictActions" class="list-disc list-inside text-xs text-slate-300 space-y-1"></ul>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="window.App.cancelSwapConflict()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#0b0f19] border border-[#1e293b] text-slate-300 hover:text-white">Cancel</button>
+        <button type="button" onclick="window.App.confirmSwapConflict()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950">Accept &amp; Resolve</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Roster Limit Prompt Modal -->
   <div id="limitPromptModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) window.App.closeModal('limitPromptModal')">
     <div class="w-full max-w-md bg-[#0f172a] border border-amber-500/50 rounded-2xl p-6 shadow-2xl space-y-4">
@@ -1703,6 +1726,7 @@
       let zoomedImageIdx = 0;
       let clockInterval = null;
       let pendingSwap = null; // { dayIdx, trainKey, field: 'conductor' | 'vip' }
+      let pendingSwapResolution = null;
 
       function isFirebaseConfigured() {
         return Boolean(
@@ -2106,6 +2130,7 @@
 
       function cancelDraftSwap() {
         pendingSwap = null;
+        pendingSwapResolution = null;
         renderScheduleTab();
       }
 
@@ -2129,38 +2154,36 @@
         return checkTrain(tA, idB, src.field) || checkTrain(tB, idA, src.field);
       }
 
-      function executeDraftSwap(targetDayIdx, targetTrainKey) {
-        if (!isR4 || !appState.draftWeek || !pendingSwap) return;
-        const draft = appState.draftWeek;
-        const src = pendingSwap;
-        if (src.dayIdx === targetDayIdx && src.trainKey === targetTrainKey) {
-          pendingSwap = null;
-          renderScheduleTab();
-          return;
-        }
+      /**
+       * Simulates a Conductor or VIP swap on a deep clone of `draft`, detects all
+       * same-train clashes, and resolves them using strict priority order:
+       *   1. Conductor  >  2. VIP  >  3. Passenger
+       * Boarded trains are never modified.
+       */
+      function simulateSwapResolution(draft, src, targetDayIdx, targetTrainKey) {
+        const clone = deepClone(draft);
+        clone.endState = clone.endState || {
+          pointers: { ...appState.rotationPointers },
+          deferredVips: deepClone(appState.deferredVips || []),
+          deferredPassengers: deepClone(appState.deferredPassengers || [])
+        };
+        clone.endState.pointers = clone.endState.pointers || { ...appState.rotationPointers };
+        clone.endState.deferredVips = clone.endState.deferredVips || [];
+        clone.endState.deferredPassengers = clone.endState.deferredPassengers || [];
 
-        const srcDay = draft.days[src.dayIdx];
-        const dstDay = draft.days[targetDayIdx];
-        if (!srcDay || !dstDay || !srcDay[src.trainKey] || !dstDay[targetTrainKey]) {
-          pendingSwap = null;
-          renderScheduleTab();
-          return;
-        }
-
-        const srcUtc = src.trainKey === 'train1' ? draft.train1Utc : draft.train2Utc;
-        const dstUtc = targetTrainKey === 'train1' ? draft.train1Utc : draft.train2Utc;
-        if (hasTrainPassed(srcDay.date, srcUtc) || hasTrainPassed(dstDay.date, dstUtc)) {
-          pendingSwap = null;
-          renderScheduleTab();
-          showToast('Cannot swap with a train that has already boarded.', 'error');
-          return;
-        }
-
+        const srcDay = clone.days[src.dayIdx];
+        const dstDay = clone.days[targetDayIdx];
         const tA = srcDay[src.trainKey];
         const tB = dstDay[targetTrainKey];
+
+        const labelA = `${DAY_SHORT[srcDay.dayOfWeek]} ${src.trainKey === 'train1' ? 'T1' : 'T2'}`;
+        const labelB = `${DAY_SHORT[dstDay.dayOfWeek]} ${targetTrainKey === 'train1' ? 'T1' : 'T2'}`;
+        const roleLabel = src.field === 'conductor' ? 'Conductors' : 'VIPs';
+
         let nameA = '';
         let nameB = '';
 
+        // 1. Apply the raw swap on the clone
         if (src.field === 'conductor') {
           nameA = tA.conductorName || 'Unassigned';
           nameB = tB.conductorName || 'Unassigned';
@@ -2207,20 +2230,341 @@
           tB.vipShiftedFromTrain = tmp.vipShiftedFromTrain;
         }
 
+        // Flatten all 14 trains in chronological order
+        const trains = [];
+        clone.days.forEach((d, dIdx) => {
+          ['train1', 'train2'].forEach(tk => {
+            const tUtc = tk === 'train1' ? clone.train1Utc : clone.train2Utc;
+            trains.push({
+              idx: trains.length,
+              dayIdx: dIdx,
+              trainKey: tk,
+              date: d.date,
+              label: `${DAY_SHORT[d.dayOfWeek]} ${tk === 'train1' ? 'T1' : 'T2'}`,
+              train: d[tk],
+              locked: hasTrainPassed(d.date, tUtc)
+            });
+          });
+        });
+
+        const reasons = [];
+        const actions = [];
+
+        const extractVip = t => ({
+          vipId: t.vipId,
+          vipName: t.vipName,
+          vipTag: t.vipTag || '',
+          isBirthdayVip: Boolean(t.isBirthdayVip),
+          birthdayAwardedYear: t.birthdayAwardedYear || null,
+          vipBirthday: t.vipBirthday || '',
+          vipShiftedFrom: t.vipShiftedFrom || '',
+          vipShiftedFromTrain: t.vipShiftedFromTrain || ''
+        });
+
+        const applyVip = (t, v) => {
+          t.vipId = v.vipId;
+          t.vipName = v.vipName;
+          t.vipTag = v.vipTag;
+          t.isBirthdayVip = v.isBirthdayVip;
+          t.birthdayAwardedYear = v.birthdayAwardedYear;
+          t.vipBirthday = v.vipBirthday;
+          t.vipShiftedFrom = v.vipShiftedFrom;
+          t.vipShiftedFromTrain = v.vipShiftedFromTrain;
+        };
+
+        // 2. Resolve Priority 1 (Conductor) vs Priority 2 (VIP) clashes
+        for (let i = 0; i < trains.length; i++) {
+          const cur = trains[i];
+          if (cur.locked) continue;
+          const t = cur.train;
+          if (!t.conductorId || !t.vipId || t.conductorId !== t.vipId) continue;
+
+          const clashName = t.conductorName || 'Member';
+          reasons.push(`${cur.label}: ${clashName} would be both Conductor and VIP.`);
+
+          const displacedVip = extractVip(t);
+          if (!displacedVip.vipShiftedFrom) {
+            displacedVip.vipShiftedFrom = cur.date;
+            displacedVip.vipShiftedFromTrain = cur.trainKey;
+          }
+
+          // Prefer shifting into the next unboarded role-VIP train; fallback to any eligible later train
+          let targetIdx = trains.findIndex((cand, j) =>
+            j > i &&
+            !cand.locked &&
+            cand.train.conductorId !== displacedVip.vipId &&
+            cand.train.vipId !== t.conductorId &&
+            !cand.train.vipTag &&
+            !cand.train.isBirthdayVip
+          );
+          if (targetIdx === -1) {
+            targetIdx = trains.findIndex((cand, j) =>
+              j > i &&
+              !cand.locked &&
+              cand.train.conductorId !== displacedVip.vipId &&
+              cand.train.vipId !== t.conductorId
+            );
+          }
+
+          if (targetIdx !== -1) {
+            const target = trains[targetIdx];
+            const replacementVip = extractVip(target.train);
+            applyVip(target.train, displacedVip);
+            applyVip(t, replacementVip);
+            actions.push(
+              `${clashName} remains Conductor on ${cur.label}; their VIP shifts to ${target.label}, and ${replacementVip.vipName || 'Unassigned'} moves into ${cur.label} VIP.`
+            );
+          } else {
+            // No later eligible train this week -> defer VIP to next week and fill from deferred/rotation
+            const memberObj = appState.members.find(m => m.id === displacedVip.vipId);
+            clone.endState.deferredVips.push({
+              memberId: displacedVip.vipId,
+              reason: displacedVip.vipTag || '',
+              role: memberObj ? memberObj.role : 'R3',
+              originDate: displacedVip.vipShiftedFrom || cur.date,
+              originTrain: displacedVip.vipShiftedFromTrain || cur.trainKey,
+              isBirthday: Boolean(displacedVip.isBirthdayVip),
+              birthdayAwardedYear: displacedVip.birthdayAwardedYear || null
+            });
+
+            const excludeSet = new Set([t.conductorId]);
+            const defIdx = clone.endState.deferredVips.findIndex(item => {
+              const m = getMemberById(appState.members, item.memberId);
+              return m && !excludeSet.has(m.id);
+            });
+
+            if (defIdx !== -1) {
+              const defItem = clone.endState.deferredVips.splice(defIdx, 1)[0];
+              const defMember = getMemberById(appState.members, defItem.memberId);
+              applyVip(t, {
+                vipId: defMember.id,
+                vipName: defMember.name,
+                vipTag: defItem.reason || '',
+                isBirthdayVip: Boolean(defItem.isBirthday),
+                birthdayAwardedYear: defItem.birthdayAwardedYear || null,
+                vipBirthday: defMember.birthday || '',
+                vipShiftedFrom: defItem.originDate || '',
+                vipShiftedFromTrain: defItem.originTrain || ''
+              });
+              actions.push(
+                `${clashName} remains Conductor on ${cur.label}; their VIP is deferred to next week, and ${defMember.name} fills ${cur.label} VIP from the deferred queue.`
+              );
+            } else {
+              const fallbackRole = (t.vipSlot && t.vipSlot.role === 'R4') ? 'R4' : 'R3';
+              const pool = getRotationPool(appState.members, fallbackRole);
+              const ptrKey = fallbackRole === 'R4' ? 'vipR4' : 'vipR3';
+              const res = pickFromRoleQueue(pool, clone.endState.pointers[ptrKey], excludeSet);
+              clone.endState.pointers[ptrKey] = res.nextPointerId;
+              applyVip(t, {
+                vipId: res.member ? res.member.id : null,
+                vipName: res.member ? res.member.name : '',
+                vipTag: '',
+                isBirthdayVip: false,
+                birthdayAwardedYear: null,
+                vipBirthday: '',
+                vipShiftedFrom: '',
+                vipShiftedFromTrain: ''
+              });
+              actions.push(
+                `${clashName} remains Conductor on ${cur.label}; their VIP is deferred to next week, and ${res.member ? res.member.name : 'Unassigned'} fills ${cur.label} VIP from the ${fallbackRole} rotation.`
+              );
+            }
+          }
+        }
+
+        // 3. Resolve Priority 1 & 2 (Conductor / VIP) vs Priority 3 (Passenger) clashes
+        const poolAll = getRotationPool(appState.members, null);
+        for (let i = 0; i < trains.length; i++) {
+          const cur = trains[i];
+          if (cur.locked) continue;
+          const t = cur.train;
+          t.passengerIds = Array.isArray(t.passengerIds) ? t.passengerIds : [];
+          t.passengerNames = Array.isArray(t.passengerNames) ? t.passengerNames : [];
+
+          const clashRoles = [];
+          if (t.conductorId && t.passengerIds.includes(t.conductorId)) {
+            clashRoles.push({ id: t.conductorId, name: t.conductorName || 'Member', role: 'Conductor' });
+          }
+          if (t.vipId && t.vipId !== t.conductorId && t.passengerIds.includes(t.vipId)) {
+            clashRoles.push({ id: t.vipId, name: t.vipName || 'Member', role: 'VIP' });
+          }
+
+          clashRoles.forEach(clash => {
+            const pIdx = t.passengerIds.indexOf(clash.id);
+            if (pIdx === -1) return;
+
+            reasons.push(`${cur.label}: ${clash.name} is ${clash.role} and also listed as a Passenger.`);
+
+            // Remove from this train's passengers
+            t.passengerIds.splice(pIdx, 1);
+            t.passengerNames.splice(pIdx, 1);
+
+            const occupiedCur = new Set([t.conductorId, t.vipId].filter(Boolean));
+
+            // Find next unboarded train where clash.id is eligible to ride as a passenger
+            const nextIdx = trains.findIndex((cand, j) =>
+              j > i &&
+              !cand.locked &&
+              cand.train.conductorId !== clash.id &&
+              cand.train.vipId !== clash.id &&
+              !(Array.isArray(cand.train.passengerIds) && cand.train.passengerIds.includes(clash.id))
+            );
+
+            if (nextIdx !== -1) {
+              const nextTrain = trains[nextIdx];
+              const nt = nextTrain.train;
+              nt.passengerIds = Array.isArray(nt.passengerIds) ? nt.passengerIds : [];
+              nt.passengerNames = Array.isArray(nt.passengerNames) ? nt.passengerNames : [];
+
+              // Pull first eligible passenger from nextTrain back into cur to keep seats balanced
+              let pulledName = '';
+              if (nt.passengerIds.length >= PASSENGERS_PER_TRAIN) {
+                const pullIdx = nt.passengerIds.findIndex(pid => !occupiedCur.has(pid) && !t.passengerIds.includes(pid));
+                if (pullIdx !== -1) {
+                  const pulledId = nt.passengerIds.splice(pullIdx, 1)[0];
+                  pulledName = nt.passengerNames.splice(pullIdx, 1)[0];
+                  t.passengerIds.push(pulledId);
+                  t.passengerNames.push(pulledName);
+                }
+              }
+
+              // Place deferred passenger at front of nextTrain (matching normal deferredPassengers priority)
+              nt.passengerIds.unshift(clash.id);
+              nt.passengerNames.unshift(clash.name);
+
+              actions.push(
+                pulledName
+                  ? `${clash.name} remains ${clash.role} on ${cur.label} and shifts to ${nextTrain.label} Passengers; ${pulledName} moves from ${nextTrain.label} to fill ${cur.label}'s open seat.`
+                  : `${clash.name} remains ${clash.role} on ${cur.label} and shifts to ${nextTrain.label} Passengers.`
+              );
+            } else {
+              // No later eligible train this week -> defer to next week's deferredPassengers
+              if (!clone.endState.deferredPassengers.some(dp => dp.memberId === clash.id)) {
+                clone.endState.deferredPassengers.push({
+                  memberId: clash.id,
+                  originDate: cur.date,
+                  originTrain: cur.trainKey
+                });
+              }
+
+              // Fill open seat on cur from next eligible passenger in rotation
+              let replacement = null;
+              if (poolAll.length > 0 && t.passengerIds.length < Math.min(PASSENGERS_PER_TRAIN, poolAll.length)) {
+                let cursor = 0;
+                if (clone.endState.pointers.passenger) {
+                  const found = poolAll.findIndex(m => m.id === clone.endState.pointers.passenger);
+                  if (found !== -1) cursor = found;
+                }
+                let checked = 0;
+                while (checked < poolAll.length) {
+                  const cand = poolAll[cursor];
+                  cursor = (cursor + 1) % poolAll.length;
+                  checked++;
+                  if (!occupiedCur.has(cand.id) && !t.passengerIds.includes(cand.id)) {
+                    replacement = cand;
+                    break;
+                  }
+                }
+                clone.endState.pointers.passenger = poolAll[cursor].id;
+              }
+
+              if (replacement) {
+                t.passengerIds.push(replacement.id);
+                t.passengerNames.push(replacement.name);
+                actions.push(
+                  `${clash.name} remains ${clash.role} on ${cur.label} and is deferred to next week's Passenger queue; ${replacement.name} fills ${cur.label}'s open seat.`
+                );
+              } else {
+                actions.push(
+                  `${clash.name} remains ${clash.role} on ${cur.label} and is deferred to next week's Passenger queue.`
+                );
+              }
+            }
+          });
+        }
+
+        return {
+          resolvedDraft: clone,
+          summary: `Swap ${roleLabel}: ${nameA} (${labelA}) ⇄ ${nameB} (${labelB})`,
+          toastMsg: `Swapped ${roleLabel}: ${nameA} (${labelA}) ⇄ ${nameB} (${labelB}).`,
+          reasons,
+          actions
+        };
+      }
+
+      function executeDraftSwap(targetDayIdx, targetTrainKey) {
+        if (!isR4 || !appState.draftWeek || !pendingSwap) return;
+        const draft = appState.draftWeek;
+        const src = pendingSwap;
+        if (src.dayIdx === targetDayIdx && src.trainKey === targetTrainKey) {
+          pendingSwap = null;
+          renderScheduleTab();
+          return;
+        }
+
+        const srcDay = draft.days[src.dayIdx];
+        const dstDay = draft.days[targetDayIdx];
+        if (!srcDay || !dstDay || !srcDay[src.trainKey] || !dstDay[targetTrainKey]) {
+          pendingSwap = null;
+          renderScheduleTab();
+          return;
+        }
+
+        const srcUtc = src.trainKey === 'train1' ? draft.train1Utc : draft.train2Utc;
+        const dstUtc = targetTrainKey === 'train1' ? draft.train1Utc : draft.train2Utc;
+        if (hasTrainPassed(srcDay.date, srcUtc) || hasTrainPassed(dstDay.date, dstUtc)) {
+          pendingSwap = null;
+          renderScheduleTab();
+          showToast('Cannot swap with a train that has already boarded.', 'error');
+          return;
+        }
+
+        const sim = simulateSwapResolution(draft, src, targetDayIdx, targetTrainKey);
+
+        // If any clash was detected, prompt confirmation instead of swapping immediately
+        if (sim.reasons.length > 0) {
+          pendingSwapResolution = sim;
+          const summaryEl = document.getElementById('swapConflictSummary');
+          const reasonsEl = document.getElementById('swapConflictReasons');
+          const actionsEl = document.getElementById('swapConflictActions');
+          if (summaryEl) summaryEl.textContent = sim.summary;
+          if (reasonsEl) {
+            reasonsEl.innerHTML = sim.reasons.map(r => `<li>${escapeHtml(r)}</li>`).join('');
+          }
+          if (actionsEl) {
+            actionsEl.innerHTML = sim.actions.map(a => `<li>${escapeHtml(a)}</li>`).join('');
+          }
+          openModal('swapConflictModal');
+          return;
+        }
+
+        // No conflicts -> apply swap directly
+        appState.draftWeek = sim.resolvedDraft;
         pendingSwap = null;
+        pendingSwapResolution = null;
         saveState();
         renderScheduleTab();
+        showToast(sim.toastMsg, 'success');
+      }
 
-        const labelA = `${DAY_SHORT[srcDay.dayOfWeek]} ${src.trainKey === 'train1' ? 'T1' : 'T2'}`;
-        const labelB = `${DAY_SHORT[dstDay.dayOfWeek]} ${targetTrainKey === 'train1' ? 'T1' : 'T2'}`;
-        const roleLabel = src.field === 'conductor' ? 'Conductors' : 'VIPs';
-        const conflicts = [...getTrainOverrideConflicts(tA), ...getTrainOverrideConflicts(tB)];
-
-        if (conflicts.length > 0) {
-          showToast(`Swapped ${roleLabel}: ${nameA} (${labelA}) ⇄ ${nameB} (${labelB}) — check conflict warning!`, 'error');
-        } else {
-          showToast(`Swapped ${roleLabel}: ${nameA} (${labelA}) ⇄ ${nameB} (${labelB}).`, 'success');
+      function confirmSwapConflict() {
+        if (!isR4 || !pendingSwapResolution) {
+          closeModal('swapConflictModal');
+          return;
         }
+        const sim = pendingSwapResolution;
+        appState.draftWeek = sim.resolvedDraft;
+        pendingSwap = null;
+        pendingSwapResolution = null;
+        closeModal('swapConflictModal');
+        saveState();
+        renderScheduleTab();
+        showToast(`${sim.toastMsg} Conflicts resolved automatically.`, 'success');
+      }
+
+      function cancelSwapConflict() {
+        pendingSwapResolution = null;
+        closeModal('swapConflictModal');
       }
 
       function getTrainOverrideConflicts(t) {
@@ -3542,6 +3886,8 @@ service cloud.firestore {
         startDraftSwap,
         cancelDraftSwap,
         executeDraftSwap,
+        confirmSwapConflict,
+        cancelSwapConflict,
         publishDraftWeek,
         discardDraftWeek,
         openUnpublishModal,
