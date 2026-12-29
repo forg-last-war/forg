@@ -241,12 +241,12 @@
     </div>
   </div>
 
-  <!-- Daily Train Images Modal (7 Days, 1080x1920 JPG) -->
+  <!-- Daily Train Images Modal (7 Days, 1080x2200 JPG) -->
   <div id="imagesModal" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
     <div class="w-full max-w-6xl max-h-[92vh] bg-[#0f172a] border border-[#1e293b] rounded-2xl shadow-2xl flex flex-col overflow-hidden">
       <div class="px-5 py-4 border-b border-[#1e293b] flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id="imagesModalTitle" class="text-base sm:text-lg font-bold text-white">Daily Train Images (1080&times;1920)</h2>
+          <h2 id="imagesModalTitle" class="text-base sm:text-lg font-bold text-white">Daily Train Images (1080&times;2200)</h2>
           <p class="text-xs text-slate-400">High-resolution JPG cards ready for Last War chat or Discord.</p>
         </div>
         <div class="flex items-center gap-2">
@@ -1222,7 +1222,7 @@
       }
 
       /* =====================================================================
-         5. HIGH-RES 1080x1920 JPG IMAGE GENERATOR
+         5. HIGH-RES 1080x2200 JPG IMAGE GENERATOR
          ===================================================================== */
       function formatMmDdShort(mmdd) {
         if (!mmdd || !/^\d{2}-\d{2}$/.test(mmdd)) return '';
@@ -1420,7 +1420,7 @@
         const vipY = y + h - vipH - (compact ? 18 : 24);
         const gridY = passHeaderY + (compact ? 28 : 34);
         const availGridH = vipY - gridY - 12;
-        const rowH = Math.min(38, Math.floor(availGridH / 14));
+        const rowH = Math.min(46, Math.floor(availGridH / 14));
         const colW = (pw - 14) / 2;
         const names = train.passengerNames || [];
 
@@ -1434,7 +1434,7 @@
             ctx.fill();
           }
           ctx.fillStyle = '#e2e8f0';
-          ctx.font = compact ? '600 20px Inter, sans-serif' : '600 24px Inter, sans-serif';
+          ctx.font = compact ? '600 21px Inter, sans-serif' : '600 26px Inter, sans-serif';
           if (names[r]) ctx.fillText(truncateCanvasText(ctx, names[r], colW - 18), px + 12, ry + rowH / 2);
           if (names[r + 14]) ctx.fillText(truncateCanvasText(ctx, names[r + 14], colW - 18), px + colW + 18, ry + rowH / 2);
         }
@@ -1564,10 +1564,10 @@
       function renderDayToCanvasDataUrl(dayObj, weekObj, dayIdx, members) {
         const canvas = document.createElement('canvas');
         canvas.width = 1080;
-        canvas.height = 1920;
+        canvas.height = 2200;
         const ctx = canvas.getContext('2d');
         ctx.fillStyle = '#070a12';
-        ctx.fillRect(0, 0, 1080, 1920);
+        ctx.fillRect(0, 0, 1080, 2200);
 
         const dateLabel = formatLongDate(dayObj.date);
         const t1Time = `${utcTimeToServerCompact(weekObj.train1Utc)} Server Time (approx)`;
@@ -1578,11 +1578,11 @@
 
         if (waitingBirthdays.length === 0) {
           // Full-width Train 1 & Train 2 cards (exclude right-side section completely)
-          drawTrainCard(ctx, 36, 28, 1008, 916, 'TRAIN 1', t1Time, '#6d28d9', '#4c1d95', dateLabel, dayObj.train1, false, t1BdayShort);
-          drawTrainCard(ctx, 36, 976, 1008, 916, 'TRAIN 2', t2Time, '#059669', '#065f46', dateLabel, dayObj.train2, false, t2BdayShort);
+          drawTrainCard(ctx, 36, 36, 1008, 1048, 'TRAIN 1', t1Time, '#6d28d9', '#4c1d95', dateLabel, dayObj.train1, false, t1BdayShort);
+          drawTrainCard(ctx, 36, 1116, 1008, 1048, 'TRAIN 2', t2Time, '#059669', '#065f46', dateLabel, dayObj.train2, false, t2BdayShort);
         } else {
           // Full-width top header
-          drawRoundedRect(ctx, 28, 24, 1024, 72, 18);
+          drawRoundedRect(ctx, 28, 28, 1024, 76, 18);
           ctx.fillStyle = '#0f172a';
           ctx.fill();
           ctx.lineWidth = 2;
@@ -1593,14 +1593,14 @@
           ctx.textBaseline = 'middle';
           ctx.fillStyle = '#fb923c';
           ctx.font = '900 36px Inter, sans-serif';
-          ctx.fillText(`FoRG TRAIN  •  ${dateLabel}`, 540, 60);
+          ctx.fillText(`FoRG TRAIN  •  ${dateLabel}`, 540, 66);
 
           // Left Column (~736px wide): Train 1 & Train 2
-          drawTrainCard(ctx, 28, 114, 736, 878, 'TRAIN 1', t1Time, '#6d28d9', '#4c1d95', '', dayObj.train1, true, t1BdayShort);
-          drawTrainCard(ctx, 28, 1014, 736, 878, 'TRAIN 2', t2Time, '#059669', '#065f46', '', dayObj.train2, true, t2BdayShort);
+          drawTrainCard(ctx, 28, 124, 736, 1012, 'TRAIN 1', t1Time, '#6d28d9', '#4c1d95', '', dayObj.train1, true, t1BdayShort);
+          drawTrainCard(ctx, 28, 1160, 736, 1012, 'TRAIN 2', t2Time, '#059669', '#065f46', '', dayObj.train2, true, t2BdayShort);
 
           // Right Column (~272px wide, 16px gap): Waiting Birthday VIP panel
-          drawWaitingBirthdaysPanel(ctx, 780, 114, 272, 1778, waitingBirthdays);
+          drawWaitingBirthdaysPanel(ctx, 780, 124, 272, 2048, waitingBirthdays);
         }
 
         return canvas.toDataURL('image/jpeg', 0.92);
@@ -2481,7 +2481,7 @@
         },
 
         /* ===================================================================
-           8. DAILY TRAIN IMAGES MODAL (1080x1920 JPG)
+           8. DAILY TRAIN IMAGES MODAL (1080x2200 JPG)
            =================================================================== */
         openWeekImagesModal(weekRef) {
           const weekObj = weekRef === 'draft'
@@ -2498,7 +2498,7 @@
 
           const titleEl = document.getElementById('imagesModalTitle');
           if (titleEl) {
-            titleEl.textContent = `Daily Train Images — ${formatWeekRange(weekObj.startDate)} (1080×1920)`;
+            titleEl.textContent = `Daily Train Images — ${formatWeekRange(weekObj.startDate)} (1080×2200)`;
           }
           const dlAllBtn = document.getElementById('downloadAllImagesBtn');
           if (dlAllBtn) dlAllBtn.classList.remove('hidden');
@@ -2523,7 +2523,7 @@
 
           const titleEl = document.getElementById('imagesModalTitle');
           if (titleEl) {
-            titleEl.textContent = `Train Image — ${formatLongDate(dayObj.date)} (1080×1920)`;
+            titleEl.textContent = `Train Image — ${formatLongDate(dayObj.date)} (1080×2200)`;
           }
           const dlAllBtn = document.getElementById('downloadAllImagesBtn');
           if (dlAllBtn) dlAllBtn.classList.add('hidden');
@@ -2557,7 +2557,7 @@
           const zoomImg = document.getElementById('zoomImg');
           const zoomTitle = document.getElementById('zoomTitle');
           if (zoomImg) zoomImg.src = img.dataUrl;
-          if (zoomTitle) zoomTitle.textContent = `${img.label} (1080×1920)`;
+          if (zoomTitle) zoomTitle.textContent = `${img.label} (1080×2200)`;
           this.openModal('zoomModal');
         },
 
