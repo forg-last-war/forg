@@ -2309,6 +2309,7 @@
           </button>
         `;
       }
+
       function renderActiveChecklist(sections, mode = 'squad') {
         let totalVisible = 0;
         const dataAttr = mode === 'tech' ? 'data-tech-key' : 'data-check-key';
@@ -2897,7 +2898,7 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `last_war_pvp_squad_tracker_${new Date().toISOString().slice(0, 10)}.json`;
+            a.download = `last-war-pvp-squad-tracker-${new Date().toISOString().slice(0, 10)}.json`;
             a.click();
             URL.revokeObjectURL(url);
             showToast('Backup file downloaded.');
