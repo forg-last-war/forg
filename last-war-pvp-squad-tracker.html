@@ -25,16 +25,14 @@
     };
   </script>
   <style>
-    *, *::before, *::after {
-      box-sizing: border-box;
-    }
+    *, *::before, *::after { box-sizing: border-box; }
     body {
       background-color: #0b101b;
       color: #e5e7eb;
       font-family: 'Inter', system-ui, sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
-    /* Unified custom <select> styling: crisp inset SVG chevron, zero overflow */
+    /* Unified custom <select> styling with crisp inset SVG chevron */
     select {
       appearance: none;
       -webkit-appearance: none;
@@ -50,17 +48,13 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    select option {
-      background-color: #0f172a;
-      color: #e5e7eb;
-    }
-    /* Compact chevron spacing for the strict 2x3 Drone Chips mobile grid */
+    select option { background-color: #0f172a; color: #e5e7eb; }
     .drone-chip-grid select {
       background-position: right 6px center;
       background-size: 10px 10px;
       padding-right: 20px !important;
     }
-    /* Strict 2x3 Drone Chip Grid - never collapses to 1 column on mobile */
+    /* Strict 2x3 Drone Chip Grid */
     .drone-chip-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -76,9 +70,7 @@
       0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55); }
       50% { box-shadow: 0 0 0 5px rgba(245, 158, 11, 0); }
     }
-    .pulse-swap {
-      animation: pulseAmber 1.8s infinite;
-    }
+    .pulse-swap { animation: pulseAmber 1.8s infinite; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #0b101b; }
     ::-webkit-scrollbar-thumb { background: #26334d; border-radius: 9999px; }
@@ -86,9 +78,8 @@
 </head>
 <body class="min-h-screen antialiased selection:bg-amber-500/30 selection:text-amber-200">
   <div id="app" class="max-w-[960px] mx-auto px-3 sm:px-6 py-4 md:py-6 pb-16">
-    <!-- HEADER: 3 Stacked Rows on mobile, clean aligned layout on desktop -->
+    <!-- HEADER -->
     <header class="bg-panel border border-borderdim rounded-2xl p-3.5 sm:p-4 md:p-5 mb-4 shadow-lg">
-      <!-- Row 1: Icon + Title + 1-line Subtitle -->
       <div class="flex items-start sm:items-center gap-2.5 mb-3">
         <div class="w-8 h-8 md:w-9 md:h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
           <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -101,22 +92,13 @@
         </div>
       </div>
 
-      <!-- Row 2 & Row 3: Stacked on mobile, cleanly aligned on desktop -->
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
-        <!-- Row 2: Compact Backup & Planner Actions -->
         <div class="flex flex-wrap items-center gap-2">
-          <button id="btn-open-export" type="button" class="px-3.5 py-1.5 md:py-2 text-xs font-semibold rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
-            Export
-          </button>
-          <button id="btn-open-import" type="button" class="px-3.5 py-1.5 md:py-2 text-xs font-semibold rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
-            Import
-          </button>
-          <button id="btn-open-spend-planner" type="button" class="px-3.5 py-1.5 md:py-2 text-xs font-semibold rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 transition cursor-pointer">
-            Spend Planner
-          </button>
+          <button id="btn-open-export" type="button" class="px-3.5 py-1.5 md:py-2 text-xs font-semibold rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">Export</button>
+          <button id="btn-open-import" type="button" class="px-3.5 py-1.5 md:py-2 text-xs font-semibold rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">Import</button>
+          <button id="btn-open-spend-planner" type="button" class="px-3.5 py-1.5 md:py-2 text-xs font-semibold rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 transition cursor-pointer">Spend Planner</button>
         </div>
 
-        <!-- Row 3: HQ and Season Selectors Side by Side -->
         <div class="grid grid-cols-2 gap-2.5 md:w-80">
           <label class="flex items-center gap-1.5 bg-slate-900/80 hover:border-slate-600 border border-slate-700/80 rounded-xl pl-3 pr-0 min-w-0 overflow-hidden transition">
             <span class="text-xs font-semibold text-slate-400 shrink-0">HQ</span>
@@ -130,7 +112,7 @@
       </div>
     </header>
 
-    <!-- TOP-LEVEL VIEW SWITCHER (SQUADS vs ACCOUNT-WIDE TECH) -->
+    <!-- TOP-LEVEL VIEW SWITCHER -->
     <nav id="top-view-nav" class="grid grid-cols-2 gap-2 bg-panel border border-borderdim rounded-2xl p-1.5 mb-4 shadow-md" aria-label="Primary View">
       <button id="btn-view-squads" type="button" class="min-h-[40px] rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer flex items-center justify-center gap-1.5">
         <span>Squads</span>
@@ -141,11 +123,11 @@
       </button>
     </nav>
 
-    <!-- MAIN CONTENT CONTAINER -->
+    <!-- MAIN CONTENT -->
     <main id="main-content"></main>
   </div>
 
-  <!-- TOAST NOTIFICATION -->
+  <!-- TOASTS -->
   <div id="toast-container" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-[92%] max-w-md flex flex-col gap-2"></div>
 
   <!-- MODAL: SQUAD EDITOR -->
@@ -161,7 +143,6 @@
           <span id="editor-affinity-pill" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 shrink-0">Empty</span>
         </div>
 
-        <!-- Squad Priority & Tech Tree Assignment -->
         <div class="grid grid-cols-2 gap-2.5">
           <label class="bg-slate-900/80 border border-slate-700/80 rounded-xl p-2 block min-w-0 overflow-hidden">
             <span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1 truncate">Squad Priority</span>
@@ -184,7 +165,6 @@
 
         <div>
           <p class="text-[11px] text-slate-400 mb-2">Tap a slot to select (tap again to deselect). Tap two filled slots to swap. Tap an available hero below to assign.</p>
-          <!-- Draft 5-slot formation: 2 Front, 3 Back -->
           <div class="space-y-2">
             <div id="editor-front-row" class="grid grid-cols-2 gap-2"></div>
             <div id="editor-back-row" class="grid grid-cols-3 gap-2"></div>
@@ -217,39 +197,39 @@
         <button id="btn-close-qs" type="button" class="text-slate-400 hover:text-white p-1 rounded-lg cursor-pointer">✕</button>
       </div>
       <div class="p-4 overflow-y-auto space-y-4">
-        <!-- Gear 2x2 -->
+        <!-- Gear 2x2 with 0/4-4/4 dot progress -->
         <div>
           <div class="flex items-center justify-between mb-2">
-            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Gear</h3>
-            <span class="text-[10px] text-slate-500">Tier + Dots (0/4–4/4)</span>
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Gear &amp; Dots</h3>
+            <span class="text-[10px] text-slate-500">Dots apply to Lv. 40–★4</span>
           </div>
           <div class="grid grid-cols-2 gap-2.5">
             <div class="bg-slate-900/80 border border-slate-700/80 rounded-xl p-2.5 min-w-0 overflow-hidden">
               <span class="block text-[11px] text-slate-400 mb-1 truncate">Gun / Railgun</span>
-              <div class="flex items-center gap-1.5 min-w-0">
+              <div class="flex items-center gap-1.5">
                 <select id="qs-gear-gun" class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-lg pl-2 py-1.5 text-xs text-white focus:outline-none cursor-pointer"></select>
-                <select id="qs-dots-gun" title="Sub-steps (dots) before next star" class="w-[62px] shrink-0 bg-slate-800 border border-slate-700 rounded-lg pl-1.5 py-1.5 text-xs text-amber-300 focus:outline-none cursor-pointer"></select>
+                <select id="qs-dots-gun" aria-label="Gun Dots" class="w-[62px] shrink-0 bg-slate-800 border border-slate-700 rounded-lg pl-1.5 py-1.5 text-[11px] text-amber-300 focus:outline-none cursor-pointer disabled:opacity-35"></select>
               </div>
             </div>
             <div class="bg-slate-900/80 border border-slate-700/80 rounded-xl p-2.5 min-w-0 overflow-hidden">
               <span class="block text-[11px] text-slate-400 mb-1 truncate">Armor</span>
-              <div class="flex items-center gap-1.5 min-w-0">
+              <div class="flex items-center gap-1.5">
                 <select id="qs-gear-armor" class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-lg pl-2 py-1.5 text-xs text-white focus:outline-none cursor-pointer"></select>
-                <select id="qs-dots-armor" title="Sub-steps (dots) before next star" class="w-[62px] shrink-0 bg-slate-800 border border-slate-700 rounded-lg pl-1.5 py-1.5 text-xs text-amber-300 focus:outline-none cursor-pointer"></select>
+                <select id="qs-dots-armor" aria-label="Armor Dots" class="w-[62px] shrink-0 bg-slate-800 border border-slate-700 rounded-lg pl-1.5 py-1.5 text-[11px] text-amber-300 focus:outline-none cursor-pointer disabled:opacity-35"></select>
               </div>
             </div>
             <div class="bg-slate-900/80 border border-slate-700/80 rounded-xl p-2.5 min-w-0 overflow-hidden">
               <span class="block text-[11px] text-slate-400 mb-1 truncate">Data Chip</span>
-              <div class="flex items-center gap-1.5 min-w-0">
+              <div class="flex items-center gap-1.5">
                 <select id="qs-gear-chip" class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-lg pl-2 py-1.5 text-xs text-white focus:outline-none cursor-pointer"></select>
-                <select id="qs-dots-chip" title="Sub-steps (dots) before next star" class="w-[62px] shrink-0 bg-slate-800 border border-slate-700 rounded-lg pl-1.5 py-1.5 text-xs text-amber-300 focus:outline-none cursor-pointer"></select>
+                <select id="qs-dots-chip" aria-label="Data Chip Dots" class="w-[62px] shrink-0 bg-slate-800 border border-slate-700 rounded-lg pl-1.5 py-1.5 text-[11px] text-amber-300 focus:outline-none cursor-pointer disabled:opacity-35"></select>
               </div>
             </div>
             <div class="bg-slate-900/80 border border-slate-700/80 rounded-xl p-2.5 min-w-0 overflow-hidden">
               <span class="block text-[11px] text-slate-400 mb-1 truncate">Radar</span>
-              <div class="flex items-center gap-1.5 min-w-0">
+              <div class="flex items-center gap-1.5">
                 <select id="qs-gear-radar" class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-lg pl-2 py-1.5 text-xs text-white focus:outline-none cursor-pointer"></select>
-                <select id="qs-dots-radar" title="Sub-steps (dots) before next star" class="w-[62px] shrink-0 bg-slate-800 border border-slate-700 rounded-lg pl-1.5 py-1.5 text-xs text-amber-300 focus:outline-none cursor-pointer"></select>
+                <select id="qs-dots-radar" aria-label="Radar Dots" class="w-[62px] shrink-0 bg-slate-800 border border-slate-700 rounded-lg pl-1.5 py-1.5 text-[11px] text-amber-300 focus:outline-none cursor-pointer disabled:opacity-35"></select>
               </div>
             </div>
           </div>
@@ -290,7 +270,6 @@
         </div>
       </div>
 
-      <!-- Strictly Apply, Close, Clear Hero -->
       <div class="flex items-center justify-between gap-2 px-4 py-3 border-t border-borderdim bg-slate-900/50">
         <button id="btn-qs-clear" type="button" class="px-3 py-2 text-xs font-semibold rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition cursor-pointer">Clear Hero</button>
         <div class="flex items-center gap-2">
@@ -320,7 +299,7 @@
     </div>
   </div>
 
-  <!-- MODAL: SQUAD GEAR MAP (COMPARE & APPLY IN-GAME) -->
+  <!-- MODAL: SQUAD GEAR MAP -->
   <div id="modal-gear-overview" class="fixed inset-0 z-40 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
     <div class="bg-panel border border-borderdim rounded-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="flex items-center justify-between px-4 py-3 border-b border-borderdim">
@@ -337,46 +316,62 @@
     </div>
   </div>
 
-  <!-- MODAL: GEAR SPEND PLANNER (MAIN VS SECONDARY + BP-UNLOCK ALERTS) -->
+  <!-- MODAL: SPEND PLANNER (GEAR + SKILLS + EW SHARDS & CHESTS) -->
   <div id="modal-spend-planner" class="fixed inset-0 z-40 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
     <div class="bg-panel border border-borderdim rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="flex items-center justify-between px-4 py-3 border-b border-borderdim">
         <div class="min-w-0 pr-2">
           <h2 class="text-sm sm:text-base font-bold text-white truncate">Spend Planner</h2>
-          <p class="text-[11px] text-slate-400 truncate">Main vs. Secondary Gear &amp; Skill Medal allocation + BP-unlock alerts</p>
+          <p class="text-[11px] text-slate-400 truncate">Main vs. Secondary Ore, Blueprints, Skill Medals &amp; EW Shards</p>
         </div>
         <button id="btn-close-spend-planner" type="button" class="text-slate-400 hover:text-white p-1 rounded-lg cursor-pointer shrink-0">✕</button>
       </div>
       <div class="p-3.5 sm:p-4 overflow-y-auto space-y-4">
         <div class="space-y-1.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <button type="button" data-planner-mode="strict" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer">Strict Main</button>
-              <button type="button" data-planner-mode="balanced" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer">Balanced (2-March)</button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" data-planner-mode="strict" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer bg-amber-500/20 text-amber-300 border-amber-500/40">Strict Main</button>
+              <button type="button" data-planner-mode="balanced" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer bg-slate-900 text-slate-400 border-slate-700">Balanced (2-March)</button>
             </div>
-            <span class="text-[10px] text-slate-500">Uses approx. milestone Ore, BP &amp; Medal costs</span>
+            <span class="text-[10px] text-slate-500">Uses approx. milestone costs</span>
           </div>
-          <p id="planner-mode-desc" class="text-[11px] text-slate-400 leading-snug"></p>
+          <p id="planner-mode-desc" class="text-[11px] text-slate-400 leading-relaxed"></p>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <!-- Top 4 Resource Inputs -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <label class="bg-slate-900/80 border border-slate-700/80 rounded-xl p-2.5 block min-w-0">
             <span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1 truncate">Upgrade Ore (k)</span>
-            <input id="planner-ore" type="number" min="0" step="10" value="150" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-amber-500" />
+            <input id="planner-ore" type="number" min="0" step="10" value="150" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-amber-500" />
           </label>
           <label class="bg-slate-900/80 border border-slate-700/80 rounded-xl p-2.5 block min-w-0">
             <span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1 truncate">Legendary BP</span>
-            <input id="planner-leg-bp" type="number" min="0" step="5" value="35" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-amber-500" />
+            <input id="planner-leg-bp" type="number" min="0" step="5" value="35" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-amber-500" />
           </label>
           <label class="bg-slate-900/80 border border-slate-700/80 rounded-xl p-2.5 block min-w-0">
             <span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1 truncate">Mythic BP</span>
-            <input id="planner-myth-bp" type="number" min="0" step="1" value="10" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-amber-500" />
+            <input id="planner-myth-bp" type="number" min="0" step="1" value="10" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-amber-500" />
           </label>
           <label class="bg-slate-900/80 border border-slate-700/80 rounded-xl p-2.5 block min-w-0">
             <span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1 truncate">Skill Medals (k)</span>
-            <input id="planner-medals" type="number" min="0" step="5" value="50" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-amber-500" />
+            <input id="planner-medals" type="number" min="0" step="5" value="50" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-amber-500" />
           </label>
         </div>
+
+        <!-- Collapsible Exclusive Weapon Shards & Choice Chests -->
+        <details id="planner-ew-extra" class="bg-slate-900/60 border border-slate-800 rounded-xl">
+          <summary class="px-3 py-2.5 text-xs font-semibold text-slate-200 cursor-pointer flex items-center justify-between gap-2 select-none">
+            <span class="flex items-center gap-2 min-w-0">
+              <svg class="w-4 h-4 text-purple-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4"/>
+              </svg>
+              <span class="truncate">Exclusive Weapon Shards &amp; Choice Chests</span>
+            </span>
+            <span id="planner-ew-extra-badge" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30 shrink-0">0 shards</span>
+          </summary>
+          <div id="planner-ew-sources" class="px-3 pb-3 pt-2 space-y-3 border-t border-slate-800/80"></div>
+        </details>
 
         <div id="spend-planner-body" class="space-y-3"></div>
       </div>
@@ -408,7 +403,7 @@
     </div>
   </div>
 
-  <!-- MODAL: CUSTOM CONFIRMATION (No window.confirm) -->
+  <!-- MODAL: CUSTOM CONFIRMATION -->
   <div id="modal-confirm" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
     <div class="bg-panel border border-borderdim rounded-2xl w-full max-w-sm p-4 shadow-2xl space-y-3">
       <h3 id="confirm-title" class="text-sm font-bold text-white">Confirm Action</h3>
@@ -425,7 +420,7 @@
       'use strict';
 
       // =========================================================================
-      // 1. CONSTANTS, ROSTER & METADATA (SINGLE SOURCE OF TRUTH)
+      // 1. CONSTANTS, ROSTER & METADATA
       // =========================================================================
       const STORAGE_KEY = 'lw_pvp_squad_tracker_v2';
       const SCHEMA_VERSION = 2;
@@ -438,12 +433,8 @@
         frontTank: { tactics: 1.05, passive: 1.15, basic: 0.25 }
       };
 
-      const ROLE_LABELS = {
-        carry: 'Carry',
-        hybrid: 'Hybrid',
-        support: 'Support',
-        frontTank: 'Front'
-      };
+      const ROLE_LABELS = { carry: 'Carry', hybrid: 'Hybrid', support: 'Support', frontTank: 'Front' };
+      const PRIORITY_LABELS = { main: 'Main', secondary: '2nd', flex: '3rd' };
 
       const AFFINITY_COLORS = {
         Tank: 'text-sky-300 bg-sky-500/15 border-sky-500/30',
@@ -477,10 +468,7 @@
         { id: 'violet',   name: 'Violet',   role: 'frontTank', affinity: 'Tank', urSeason: 2 },
         { id: 'scarlett', name: 'Scarlett', role: 'frontTank', affinity: 'Tank', urSeason: 3 },
         { id: 'sarah',    name: 'Sarah',    role: 'support',   affinity: 'Air',  urSeason: 4 }
-      ].map(h => ({
-        ...h,
-        skillBias: ROLE_SKILL_BIAS[h.role]
-      }));
+      ].map(h => ({ ...h, skillBias: ROLE_SKILL_BIAS[h.role] }));
 
       const HERO_MAP = Object.fromEntries(HERO_ROSTER.map(h => [h.id, h]));
 
@@ -502,6 +490,47 @@
         { id: 'radar', label: 'Radar' }
       ];
 
+      // Approximate Ore (k) and Blueprint costs per gear milestone & per 4-dot star tier
+      const GEAR_COSTS = {
+        '20': { oreK: 18, legBP: 0,  mythBP: 0 },
+        '40': { oreK: 42, legBP: 0,  mythBP: 0 },
+        'g2': { oreK: 30, legBP: 15, mythBP: 0 },
+        'g4': { oreK: 45, legBP: 35, mythBP: 0 },
+        'm5': { oreK: 60, legBP: 50, mythBP: 10 }
+      };
+      // Ore (k) for all 4 dots before the next star promotion
+      const DOT_TIER_ORE_K = { '40': 15, g1: 15, g2: 22.5, g3: 22.5, g4: 60 };
+
+      // Approximate UR Skill Medal (k) costs per milestone
+      const SKILL_MEDAL_COSTS_K = {
+        10: 6, 20: 20, 30: 55,
+        31: 14, 32: 16, 33: 18, 34: 20, 35: 22,
+        36: 25, 37: 28, 38: 31, 39: 35, 40: 40
+      };
+
+      // Cumulative in-game Hero Exclusive Weapon Shard Choice Chests (mid-season odd + full-season even)
+      const EW_CHOICE_CHESTS = [
+        { id: 'I',    season: 1, roman: 'I',    name: 'Hero Exclusive Weapon Shard Choice Chest I',    shortName: 'Choice Chest I',    summary: 'Kim, DVA (2)',                      heroes: ['kimberly', 'dva'] },
+        { id: 'II',   season: 1, roman: 'II',   name: 'Hero Exclusive Weapon Shard Choice Chest II',   shortName: 'Choice Chest II',   summary: 'All S1 (3 heroes)',                 heroes: ['kimberly', 'dva', 'tesla'] },
+        { id: 'III',  season: 2, roman: 'III',  name: 'Hero Exclusive Weapon Shard Choice Chest III',  shortName: 'Choice Chest III',  summary: 'S1 + Murphy, Carlie (5)',           heroes: ['kimberly', 'dva', 'tesla', 'murphy', 'carlie'] },
+        { id: 'IV',   season: 2, roman: 'IV',   name: 'Hero Exclusive Weapon Shard Choice Chest IV',   shortName: 'Choice Chest IV',   summary: 'All S1–S2 (6 heroes)',              heroes: ['kimberly', 'dva', 'tesla', 'murphy', 'carlie', 'swift'] },
+        { id: 'V',    season: 3, roman: 'V',    name: 'Hero Exclusive Weapon Shard Choice Chest V',    shortName: 'Choice Chest V',    summary: 'S1–S2 + Marshall, Schuyler (8)',    heroes: ['kimberly', 'dva', 'tesla', 'murphy', 'carlie', 'swift', 'marshall', 'schuyler'] },
+        { id: 'VI',   season: 3, roman: 'VI',   name: 'Hero Exclusive Weapon Shard Choice Chest VI',   shortName: 'Choice Chest VI',   summary: 'All S1–S3 (9 heroes)',              heroes: ['kimberly', 'dva', 'tesla', 'murphy', 'carlie', 'swift', 'marshall', 'schuyler', 'mcgregor'] },
+        { id: 'VII',  season: 4, roman: 'VII',  name: 'Hero Exclusive Weapon Shard Choice Chest VII',  shortName: 'Choice Chest VII',  summary: 'S1–S3 + Lucius, Adam (11)',         heroes: ['kimberly', 'dva', 'tesla', 'murphy', 'carlie', 'swift', 'marshall', 'schuyler', 'mcgregor', 'lucius', 'adam'] },
+        { id: 'VIII', season: 4, roman: 'VIII', name: 'Hero Exclusive Weapon Shard Choice Chest VIII', shortName: 'Choice Chest VIII', summary: 'All S1–S4 (12 heroes)',             heroes: ['kimberly', 'dva', 'tesla', 'murphy', 'carlie', 'swift', 'marshall', 'schuyler', 'mcgregor', 'lucius', 'adam', 'williams'] },
+        { id: 'IX',   season: 5, roman: 'IX',   name: 'Hero Exclusive Weapon Shard Choice Chest IX',   shortName: 'Choice Chest IX',   summary: 'S1–S4 + Fiona, Stetmann (14)',      heroes: ['kimberly', 'dva', 'tesla', 'murphy', 'carlie', 'swift', 'marshall', 'schuyler', 'mcgregor', 'lucius', 'adam', 'williams', 'fiona', 'stetmann'] },
+        { id: 'X',    season: 5, roman: 'X',    name: 'Hero Exclusive Weapon Shard Choice Chest X',    shortName: 'Choice Chest X',    summary: 'All S1–S5 (15 heroes)',             heroes: ['kimberly', 'dva', 'tesla', 'murphy', 'carlie', 'swift', 'marshall', 'schuyler', 'mcgregor', 'lucius', 'adam', 'williams', 'fiona', 'stetmann', 'morrison'] }
+      ];
+      const EW_CHEST_MAP = Object.fromEntries(EW_CHOICE_CHESTS.map(c => [c.id, c]));
+      const LEGACY_EW_BOX_KEY_MAP = { '1': 'II', '2': 'IV', '3': 'VI', '4': 'VIII', '5': 'X' };
+
+      // Approximate EW shard costs per milestone step
+      const EW_STEP_SHARDS = {
+        1: 50, 3: 30, 6: 90, 9: 150, 10: 60,
+        12: 140, 15: 240, 18: 270, 20: 200,
+        21: 110, 24: 360, 27: 420, 30: 480
+      };
+
       const EW_LEVELS = [1, 3, 6, 9, 10, 12, 15, 18, 20, 21, 24, 27, 30];
       const AWAKEN_LEVELS = ['unlocked', '1', '2', '3', '4', '5'];
       const SKILL_SLOTS = ['basic', 'tactics', 'passive'];
@@ -517,7 +546,6 @@
       const SLOT_NAMES = ['Front-Left', 'Front-Right', 'Back-Left', 'Back-Center', 'Back-Right'];
       const SLOT_PRESSURE = [1.10, 1.00, 0.50, 0.35, 0.50];
 
-      // Lightweight lineup-aware synergy rules for priority-flipping Adam counterattack combos
       const SYNERGY_RULES = [
         {
           id: 'adam_scarlett_counter',
@@ -553,6 +581,20 @@
         };
       }
 
+      function defaultPlannerState() {
+        return {
+          mode: 'strict',
+          ore: 150,
+          legBP: 35,
+          mythBP: 10,
+          medals: 50,
+          ewUniv: 0,
+          ewDualBox: 0,
+          ewBoxes: {},
+          ewHero: {}
+        };
+      }
+
       function defaultState() {
         return {
           schemaVersion: SCHEMA_VERSION,
@@ -566,7 +608,8 @@
           squads: [],
           progress: {},
           gearDots: {},
-          techProgress: {}
+          techProgress: {},
+          planner: defaultPlannerState()
         };
       }
 
@@ -583,17 +626,6 @@
         if (cat === 'ew' && slot !== 'ew') return false;
         if (cat === 'awaken' && slot !== 'awaken') return false;
         return true;
-      }
-
-      function loadState() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return defaultState();
-          const parsed = JSON.parse(raw);
-          return sanitizeState(parsed).state;
-        } catch (e) {
-          return defaultState();
-        }
       }
 
       function sanitizeState(raw) {
@@ -641,11 +673,9 @@
             }));
         }
 
-        if (raw.activeSquadId && base.squads.some(s => s.id === raw.activeSquadId)) {
-          base.activeSquadId = raw.activeSquadId;
-        } else {
-          base.activeSquadId = base.squads.length > 0 ? base.squads[0].id : null;
-        }
+        base.activeSquadId = (raw.activeSquadId && base.squads.some(s => s.id === raw.activeSquadId))
+          ? raw.activeSquadId
+          : (base.squads.length > 0 ? base.squads[0].id : null);
 
         if (raw.progress && typeof raw.progress === 'object') {
           for (const [k, v] of Object.entries(raw.progress)) {
@@ -654,6 +684,15 @@
               restoredKeys++;
             } else {
               skippedKeys++;
+            }
+          }
+        }
+
+        if (raw.gearDots && typeof raw.gearDots === 'object') {
+          for (const [k, v] of Object.entries(raw.gearDots)) {
+            const n = Math.min(4, Math.max(0, parseInt(v, 10) || 0));
+            if (n > 0 && typeof k === 'string' && k.split('::').length === 3) {
+              base.gearDots[k] = n;
             }
           }
         }
@@ -667,16 +706,42 @@
           }
         }
 
-        if (raw.gearDots && typeof raw.gearDots === 'object') {
-          for (const [k, v] of Object.entries(raw.gearDots)) {
-            const dots = parseInt(v, 10);
-            if (typeof k === 'string' && k.split('::').length === 3 && dots >= 1 && dots <= 4) {
-              base.gearDots[k] = dots;
+        if (raw.planner && typeof raw.planner === 'object') {
+          base.planner.mode = raw.planner.mode === 'balanced' ? 'balanced' : 'strict';
+          base.planner.ore = Math.max(0, parseFloat(raw.planner.ore) || 0);
+          base.planner.legBP = Math.max(0, parseInt(raw.planner.legBP, 10) || 0);
+          base.planner.mythBP = Math.max(0, parseInt(raw.planner.mythBP, 10) || 0);
+          base.planner.medals = Math.max(0, parseFloat(raw.planner.medals) || 0);
+          base.planner.ewUniv = Math.max(0, parseInt(raw.planner.ewUniv, 10) || 0);
+          base.planner.ewDualBox = Math.max(0, parseInt(raw.planner.ewDualBox, 10) || 0);
+          if (raw.planner.ewBoxes && typeof raw.planner.ewBoxes === 'object') {
+            for (const [k, v] of Object.entries(raw.planner.ewBoxes)) {
+              const n = Math.max(0, parseInt(v, 10) || 0);
+              const mappedKey = LEGACY_EW_BOX_KEY_MAP[String(k)] || String(k);
+              if (n > 0 && EW_CHEST_MAP[mappedKey]) {
+                base.planner.ewBoxes[mappedKey] = (base.planner.ewBoxes[mappedKey] || 0) + n;
+              }
+            }
+          }
+          if (raw.planner.ewHero && typeof raw.planner.ewHero === 'object') {
+            for (const [k, v] of Object.entries(raw.planner.ewHero)) {
+              const n = Math.max(0, parseInt(v, 10) || 0);
+              if (n > 0 && HERO_MAP[k]) base.planner.ewHero[k] = n;
             }
           }
         }
 
         return { state: base, restoredKeys, skippedKeys };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          return sanitizeState(JSON.parse(raw)).state;
+        } catch (e) {
+          return defaultState();
+        }
       }
 
       let state = loadState();
@@ -688,14 +753,31 @@
         }
       }
 
-      // Persist one-time migration cleanup on load
+      function getPlannerState() {
+        if (!state.planner || typeof state.planner !== 'object') {
+          state.planner = defaultPlannerState();
+        }
+        if (!state.planner.ewBoxes || typeof state.planner.ewBoxes !== 'object') state.planner.ewBoxes = {};
+        if (!state.planner.ewHero || typeof state.planner.ewHero !== 'object') state.planner.ewHero = {};
+        return state.planner;
+      }
+
+      // Persist sanitized state on load
       saveState();
 
       // =========================================================================
-      // 3. HERO-SCOPED PROGRESS HELPERS
+      // 3. HERO-SCOPED PROGRESS & GEAR DOT HELPERS
       // =========================================================================
       function makeKey(squadId, heroId, cat, slot, level) {
         return `${squadId}::${heroId}::${cat}::${slot}::${level}`;
+      }
+
+      function makeDotKey(squadId, heroId, gearSlot) {
+        return `${squadId}::${heroId}::${gearSlot}`;
+      }
+
+      function canHaveGearDots(gearId) {
+        return ['40', 'g1', 'g2', 'g3', 'g4'].includes(gearId);
       }
 
       function getActiveSquad() {
@@ -742,6 +824,20 @@
         return best;
       }
 
+      function getHeroGearDots(squadId, heroId, gearSlot) {
+        const curGear = getHeroGearLevel(squadId, heroId, gearSlot);
+        if (!canHaveGearDots(curGear)) return 0;
+        return Math.min(4, Math.max(0, parseInt(state.gearDots[makeDotKey(squadId, heroId, gearSlot)], 10) || 0));
+      }
+
+      function setHeroGearDots(squadId, heroId, gearSlot, dots) {
+        const key = makeDotKey(squadId, heroId, gearSlot);
+        const curGear = getHeroGearLevel(squadId, heroId, gearSlot);
+        const val = canHaveGearDots(curGear) ? Math.min(4, Math.max(0, parseInt(dots, 10) || 0)) : 0;
+        if (val > 0) state.gearDots[key] = val;
+        else delete state.gearDots[key];
+      }
+
       function getHeroAwakenLevel(squadId, heroId) {
         let best = null;
         for (const lvl of AWAKEN_LEVELS) {
@@ -750,32 +846,11 @@
         return best;
       }
 
-      const DOT_ELIGIBLE_TIERS = ['40', 'g1', 'g2', 'g3', 'g4'];
-
-      function getHeroGearDots(squadId, heroId, gearSlot) {
-        const tier = getHeroGearLevel(squadId, heroId, gearSlot);
-        if (!DOT_ELIGIBLE_TIERS.includes(tier)) return 0;
-        const val = parseInt(state.gearDots?.[`${squadId}::${heroId}::${gearSlot}`], 10) || 0;
-        return Math.min(4, Math.max(0, val));
-      }
-
-      function setHeroGearDots(squadId, heroId, gearSlot, dots) {
-        if (!state.gearDots) state.gearDots = {};
-        const key = `${squadId}::${heroId}::${gearSlot}`;
-        const tier = getHeroGearLevel(squadId, heroId, gearSlot);
-        const clamped = Math.min(4, Math.max(0, parseInt(dots, 10) || 0));
-        if (!DOT_ELIGIBLE_TIERS.includes(tier) || clamped === 0) {
-          delete state.gearDots[key];
-        } else {
-          state.gearDots[key] = clamped;
-        }
-      }
-
       function setHeroGearToLevel(squadId, heroId, gearSlot, targetId) {
         for (const g of GEAR_LEVELS) {
           if (g.id !== 'none') delete state.progress[makeKey(squadId, heroId, 'gear', gearSlot, g.id)];
         }
-        if (state.gearDots) delete state.gearDots[`${squadId}::${heroId}::${gearSlot}`];
+        delete state.gearDots[makeDotKey(squadId, heroId, gearSlot)];
         const targetRank = GEAR_RANK_MAP[targetId] || 0;
         if (targetRank === 0) return;
         for (const g of GEAR_LEVELS) {
@@ -819,10 +894,8 @@
         for (const k of Object.keys(state.progress)) {
           if (k.startsWith(prefix)) delete state.progress[k];
         }
-        if (state.gearDots) {
-          for (const k of Object.keys(state.gearDots)) {
-            if (k.startsWith(prefix)) delete state.gearDots[k];
-          }
+        for (const k of Object.keys(state.gearDots)) {
+          if (k.startsWith(prefix)) delete state.gearDots[k];
         }
       }
 
@@ -920,7 +993,6 @@
 
         const { atkBonus, defBonus } = getHeroChipBonuses(squad, hero);
 
-        // Data Chip grants HP alongside Attack, so it contributes meaningfully to front-line survivability
         const effectiveFrontDEF =
           gearTierScore[radR] * 1.45 +
           gearTierScore[armR] * 1.20 +
@@ -938,7 +1010,6 @@
           (skTactics * 0.9 + skPassive * 0.7 + skBasic * 0.4) +
           atkBonus;
 
-        // Role-weighted offensive impact (with Scarlett + Adam counterattack override)
         const hasScarlettCounter = squad.slots.includes('adam') && (squad.slots[0] === 'scarlett' || squad.slots[1] === 'scarlett');
         let roleAtkMult = hero.role === 'carry' ? 1.00 : hero.role === 'hybrid' ? 0.80 : hero.role === 'support' ? 0.40 : 0.35;
         if (hasScarlettCounter && heroId === 'scarlett') roleAtkMult = 0.85;
@@ -977,14 +1048,13 @@
         return parts.join('|');
       }
 
-      // Major gear tier buckets to avoid nagging over minor Lv. 20 or odd-star gaps
       function getGearMajorTier(gearId) {
         const r = GEAR_RANK_MAP[gearId] || 0;
-        if (r >= 7) return 4; // Mythic 5★
-        if (r >= 6) return 3; // ★4
-        if (r >= 4) return 2; // ★2 - ★3
-        if (r >= 2) return 1; // Lv. 40 - ★1
-        return 0;             // None / Lv. 20
+        if (r >= 7) return 4;
+        if (r >= 6) return 3;
+        if (r >= 4) return 2;
+        if (r >= 2) return 1;
+        return 0;
       }
 
       function isMeaningfulGearGap(idA, idB) {
@@ -1001,7 +1071,6 @@
         return map[slotId] || slotId;
       }
 
-      // Transient session tracker to highlight recently swapped gear inside Gear Map
       let lastGearMoves = null;
 
       function getGearTierBadgeClass(gearId) {
@@ -1046,7 +1115,6 @@
 
         let bestPartition = [0, 1];
         let bestPartitionScore = -Infinity;
-
         for (let i = 0; i < 5; i++) {
           for (let j = i + 1; j < 5; j++) {
             const frontPair = [i, j];
@@ -1054,8 +1122,7 @@
             const orderedFront = scores[i].frontDEF >= scores[j].frontDEF ? [i, j] : [j, i];
             const sortedBack = [...backTriple].sort((a, b) => scores[a].frontDEF - scores[b].frontDEF);
             const orderedBack = [sortedBack[1], sortedBack[0], sortedBack[2]];
-            const cand = [...orderedFront, ...orderedBack];
-            const sc = scoreArrangement(cand, scores, survFloor);
+            const sc = scoreArrangement([...orderedFront, ...orderedBack], scores, survFloor);
             if (sc > bestPartitionScore) {
               bestPartitionScore = sc;
               bestPartition = frontPair;
@@ -1074,17 +1141,13 @@
             ? minSwapThreshold * 2
             : minSwapThreshold;
           if ((frontHero.id === 'swift' && hasSwiftFrontSynergy) || (frontHero.id === 'kimberly' && hasKimFrontSynergy)) {
-            if (frontDEFVal >= survFloor * 0.9) {
-              req = Math.max(req, minSwapThreshold * 2.75);
-            }
+            if (frontDEFVal >= survFloor * 0.9) req = Math.max(req, minSwapThreshold * 2.75);
           }
           return req;
         }
 
-        // 1. Evaluate Position-Only Swaps (current gear stays glued)
         let bestPosSwap = null;
         let bestPosGain = 0;
-
         for (let f = 0; f < 2; f++) {
           for (let b = 2; b < 5; b++) {
             if (bestPartition.includes(b) && !bestPartition.includes(f)) {
@@ -1093,18 +1156,11 @@
               const gain = scoreArrangement(swapped, scores, survFloor) - currentTotal;
               const frontHero = HERO_MAP[slots[f]];
               const incomingHero = HERO_MAP[slots[b]];
-
               if (scores[b].frontDEF < survFloor && scores[b].frontDEF < scores[f].frontDEF) continue;
-
-              const reqThreshold = getFrontRetentionThreshold(frontHero, scores[f].frontDEF);
-              if (gain > reqThreshold && gain > bestPosGain) {
+              if (gain > getFrontRetentionThreshold(frontHero, scores[f].frontDEF) && gain > bestPosGain) {
                 bestPosGain = gain;
                 bestPosSwap = {
-                  type: 'position',
-                  a: f,
-                  b: b,
-                  gearSwaps: [],
-                  gain,
+                  type: 'position', a: f, b: b, gearSwaps: [], gain,
                   reason: `${incomingHero.name} has stronger front readiness than ${frontHero.name}`
                 };
               }
@@ -1112,10 +1168,8 @@
           }
         }
 
-        // 2. Evaluate Combined Position + Gear Moves (free gear transfer unlocks better formation)
         let bestCombinedSwap = null;
         let bestCombinedGain = 0;
-
         for (let f = 0; f < 2; f++) {
           for (let b = 2; b < 5; b++) {
             const frontHero = HERO_MAP[slots[f]];
@@ -1125,10 +1179,8 @@
             const simGearB = { ...currentGear[b] };
 
             for (const defSlot of ['radar', 'armor']) {
-              if (
-                GEAR_RANK_MAP[currentGear[f][defSlot]] > GEAR_RANK_MAP[currentGear[b][defSlot]] &&
-                isMeaningfulGearGap(currentGear[f][defSlot], currentGear[b][defSlot])
-              ) {
+              if (GEAR_RANK_MAP[currentGear[f][defSlot]] > GEAR_RANK_MAP[currentGear[b][defSlot]] &&
+                  isMeaningfulGearGap(currentGear[f][defSlot], currentGear[b][defSlot])) {
                 [simGearF[defSlot], simGearB[defSlot]] = [simGearB[defSlot], simGearF[defSlot]];
                 movedSlots.push(defSlot);
               }
@@ -1138,10 +1190,8 @@
             const incomingIsPureFront = incomingHero.role === 'frontTank' && !(hasScarlettCounter && incomingHero.id === 'scarlett');
             if (frontWantsOffense && incomingIsPureFront) {
               for (const offSlot of ['gun', 'chip']) {
-                if (
-                  GEAR_RANK_MAP[currentGear[b][offSlot]] > GEAR_RANK_MAP[currentGear[f][offSlot]] &&
-                  isMeaningfulGearGap(currentGear[b][offSlot], currentGear[f][offSlot])
-                ) {
+                if (GEAR_RANK_MAP[currentGear[b][offSlot]] > GEAR_RANK_MAP[currentGear[f][offSlot]] &&
+                    isMeaningfulGearGap(currentGear[b][offSlot], currentGear[f][offSlot])) {
                   [simGearF[offSlot], simGearB[offSlot]] = [simGearB[offSlot], simGearF[offSlot]];
                   movedSlots.push(offSlot);
                 }
@@ -1149,31 +1199,20 @@
             }
 
             if (movedSlots.length === 0) continue;
-
             const simScores = [...scores];
             simScores[f] = computeHeroCombatScores(squad, slots[f], simGearF);
             simScores[b] = computeHeroCombatScores(squad, slots[b], simGearB);
-            const simAvgDef = simScores.reduce((acc, s) => acc + s.frontDEF, 0) / 5;
-            const simFloor = simAvgDef * 0.85;
-
+            const simFloor = (simScores.reduce((acc, s) => acc + s.frontDEF, 0) / 5) * 0.85;
             if (simScores[b].frontDEF < simFloor && simScores[b].frontDEF < scores[f].frontDEF) continue;
 
             const swapped = [...currentOrder];
             [swapped[f], swapped[b]] = [swapped[b], swapped[f]];
             const gain = scoreArrangement(swapped, simScores, simFloor) - currentTotal;
-            const reqThreshold = getFrontRetentionThreshold(frontHero, scores[f].frontDEF) + 6;
-
-            if (gain > reqThreshold && gain > bestCombinedGain) {
+            if (gain > getFrontRetentionThreshold(frontHero, scores[f].frontDEF) + 6 && gain > bestCombinedGain) {
               bestCombinedGain = gain;
               bestCombinedSwap = {
-                type: 'combined',
-                a: f,
-                b: b,
-                gearSwaps: movedSlots.map(slotId => ({
-                  slotId,
-                  fromA: currentGear[f][slotId],
-                  fromB: currentGear[b][slotId]
-                })),
+                type: 'combined', a: f, b: b,
+                gearSwaps: movedSlots.map(slotId => ({ slotId, fromA: currentGear[f][slotId], fromB: currentGear[b][slotId] })),
                 gain,
                 reason: `Moving gear lets ${incomingHero.name} anchor the front while ${frontHero.name} fires safely from the back`
               };
@@ -1181,99 +1220,66 @@
           }
         }
 
-        // 3. Evaluate Gear-Only Swaps (keep current formation, fix misplaced gear tiers)
         let bestGearSwap = null;
         let bestGearGain = 0;
-
         for (let i = 0; i < 5; i++) {
           for (let j = i + 1; j < 5; j++) {
             const heroI = HERO_MAP[slots[i]];
             const heroJ = HERO_MAP[slots[j]];
             const beneficialSlots = [];
-
             for (const gSlot of GEAR_SLOTS) {
               const sId = gSlot.id;
               if (!isMeaningfulGearGap(currentGear[i][sId], currentGear[j][sId])) continue;
-
               if (hasScarlettCounter && sId === 'gun') {
                 if ((heroI.id === 'scarlett' && GEAR_RANK_MAP[currentGear[i].gun] > GEAR_RANK_MAP[currentGear[j].gun] && heroJ.role !== 'carry') ||
                     (heroJ.id === 'scarlett' && GEAR_RANK_MAP[currentGear[j].gun] > GEAR_RANK_MAP[currentGear[i].gun] && heroI.role !== 'carry')) {
                   continue;
                 }
               }
-
-              const testGearI = { ...currentGear[i], [sId]: currentGear[j][sId] };
-              const testGearJ = { ...currentGear[j], [sId]: currentGear[i][sId] };
               const testScores = [...scores];
-              testScores[i] = computeHeroCombatScores(squad, slots[i], testGearI);
-              testScores[j] = computeHeroCombatScores(squad, slots[j], testGearJ);
+              testScores[i] = computeHeroCombatScores(squad, slots[i], { ...currentGear[i], [sId]: currentGear[j][sId] });
+              testScores[j] = computeHeroCombatScores(squad, slots[j], { ...currentGear[j], [sId]: currentGear[i][sId] });
               const testAvgDef = testScores.reduce((acc, s) => acc + s.frontDEF, 0) / 5;
-              const slotGain = scoreArrangement(currentOrder, testScores, testAvgDef * 0.85) - currentTotal;
-
-              if (slotGain > 8) {
-                beneficialSlots.push(sId);
-              }
+              if (scoreArrangement(currentOrder, testScores, testAvgDef * 0.85) - currentTotal > 8) beneficialSlots.push(sId);
             }
-
             if (beneficialSlots.length === 0) continue;
-
             const bundleGearI = { ...currentGear[i] };
             const bundleGearJ = { ...currentGear[j] };
-            for (const sId of beneficialSlots) {
-              [bundleGearI[sId], bundleGearJ[sId]] = [bundleGearJ[sId], bundleGearI[sId]];
-            }
+            for (const sId of beneficialSlots) [bundleGearI[sId], bundleGearJ[sId]] = [bundleGearJ[sId], bundleGearI[sId]];
             const bundleScores = [...scores];
             bundleScores[i] = computeHeroCombatScores(squad, slots[i], bundleGearI);
             bundleScores[j] = computeHeroCombatScores(squad, slots[j], bundleGearJ);
             const bundleAvgDef = bundleScores.reduce((acc, s) => acc + s.frontDEF, 0) / 5;
             const totalGain = scoreArrangement(currentOrder, bundleScores, bundleAvgDef * 0.85) - currentTotal;
-
             if (totalGain > 18 && totalGain > bestGearGain) {
               bestGearGain = totalGain;
-              const slotNames = beneficialSlots.map(getGearSlotShortName).join(' & ');
               bestGearSwap = {
-                type: 'gear',
-                a: i,
-                b: j,
-                gearSwaps: beneficialSlots.map(slotId => ({
-                  slotId,
-                  fromA: currentGear[i][slotId],
-                  fromB: currentGear[j][slotId]
-                })),
+                type: 'gear', a: i, b: j,
+                gearSwaps: beneficialSlots.map(slotId => ({ slotId, fromA: currentGear[i][slotId], fromB: currentGear[j][slotId] })),
                 gain: totalGain,
-                reason: `Swapping ${slotNames} better matches front-row survival and back-row output`
+                reason: `Swapping ${beneficialSlots.map(getGearSlotShortName).join(' & ')} better matches front-row survival and back-row output`
               };
             }
           }
         }
 
         let bestSwap = null;
-        if (bestCombinedSwap && (!bestPosSwap || bestCombinedSwap.gain > bestPosSwap.gain + 8)) {
-          bestSwap = bestCombinedSwap;
-        } else if (bestPosSwap) {
-          bestSwap = bestPosSwap;
-        } else if (bestGearSwap) {
-          bestSwap = bestGearSwap;
-        }
-
-        if (bestGearSwap && bestSwap && bestSwap.type === 'position' && bestGearSwap.gain > bestSwap.gain + 18) {
-          bestSwap = bestGearSwap;
-        }
-
+        if (bestCombinedSwap && (!bestPosSwap || bestCombinedSwap.gain > bestPosSwap.gain + 8)) bestSwap = bestCombinedSwap;
+        else if (bestPosSwap) bestSwap = bestPosSwap;
+        else if (bestGearSwap) bestSwap = bestGearSwap;
+        if (bestGearSwap && bestSwap && bestSwap.type === 'position' && bestGearSwap.gain > bestSwap.gain + 18) bestSwap = bestGearSwap;
         if (!bestSwap) return null;
 
         const currentSnapshot = computeSquadPowerSnapshot(squad);
         if (squad.swapDismissal) {
           const elapsed = Date.now() - (squad.swapDismissal.dismissedAt || 0);
-          const sameSnapshot = squad.swapDismissal.powerSnapshot === currentSnapshot;
-          if (elapsed < SEVEN_DAYS_MS && sameSnapshot) return null;
+          if (elapsed < SEVEN_DAYS_MS && squad.swapDismissal.powerSnapshot === currentSnapshot) return null;
         }
-
         return bestSwap;
       }
 
       // =========================================================================
-      // 5. CLEAN-SLATE PRIORITY CHECKLIST GENERATORS
+      // 5. PRIORITY CHECKLIST GENERATORS (GEAR / SKILLS / EW / AWAKEN / TECH)
       // =========================================================================
       function buildGearChecklist(squad) {
         const mode = squad.gearMode || 'Balanced';
@@ -1305,7 +1311,6 @@
         for (const hId of squad.slots) {
           const hero = HERO_MAP[hId];
           if (!hero) continue;
-
           for (const slot of GEAR_SLOTS) {
             const currentId = getHeroGearLevel(squad.id, hId, slot.id);
             const currentRank = GEAR_RANK_MAP[currentId] || 0;
@@ -1314,18 +1319,15 @@
             for (const m of milestones) {
               if (m.reqLeg && !allowLeg) continue;
               if (m.reqMyth && !allowMyth) continue;
-
               const mRank = GEAR_RANK_MAP[m.id];
               const checked = effectiveRank >= mRank;
-
               let score = m.baseStep;
               let group = 'later';
               let synergyTag = '';
 
               if (m.id === '20' || m.id === '40') {
                 group = 'now';
-                const slotTie = slot.id === 'radar' ? 4 : slot.id === 'armor' ? 3 : slot.id === 'gun' ? 2 : 1;
-                score += slotTie;
+                score += slot.id === 'radar' ? 4 : slot.id === 'armor' ? 3 : slot.id === 'gun' ? 2 : 1;
               } else {
                 const isScarlettSynergyGun = hasScarlettCounter && hId === 'scarlett' && slot.id === 'gun';
                 const isSwiftSynergyDef = hasSwiftFront && hId === 'swift' && (slot.id === 'radar' || slot.id === 'armor');
@@ -1345,35 +1347,16 @@
                 }
 
                 if (isScarlettSynergyGun) synergyTag = '⚡';
-                if (isSwiftSynergyDef) {
-                  slotVal += 24;
-                  synergyTag = '⚡';
-                }
-                if (isKimSynergyDef) {
-                  slotVal += 26;
-                  synergyTag = '⚡';
-                }
+                if (isSwiftSynergyDef) { slotVal += 24; synergyTag = '⚡'; }
+                if (isKimSynergyDef) { slotVal += 26; synergyTag = '⚡'; }
 
                 if (mode === 'Anti-Counter') {
-                  if ((slot.id === 'radar' || slot.id === 'armor') && (hero.role === 'support' || hero.role === 'hybrid')) {
-                    slotVal += 28;
-                  }
-                  if ((slot.id === 'gun' || slot.id === 'chip') && hero.role === 'carry') {
-                    slotVal -= 18;
-                  }
+                  if ((slot.id === 'radar' || slot.id === 'armor') && (hero.role === 'support' || hero.role === 'hybrid')) slotVal += 28;
+                  if ((slot.id === 'gun' || slot.id === 'chip') && hero.role === 'carry') slotVal -= 18;
                 }
-
-                if (m.id === 'm5' && slot.id === 'armor' && heroMythicDefCount[hId] >= 1 && squadUnmythickedRadars > 0) {
-                  slotVal -= 30;
-                }
-
-                if (m.id === 'm5' && slot.id === 'chip') {
-                  slotVal -= 95;
-                }
-
-                if ((hero.role === 'frontTank' || hero.role === 'support') && (slot.id === 'gun' || slot.id === 'chip') && !isScarlettSynergyGun) {
-                  score -= 160;
-                }
+                if (m.id === 'm5' && slot.id === 'armor' && heroMythicDefCount[hId] >= 1 && squadUnmythickedRadars > 0) slotVal -= 30;
+                if (m.id === 'm5' && slot.id === 'chip') slotVal -= 95;
+                if ((hero.role === 'frontTank' || hero.role === 'support') && (slot.id === 'gun' || slot.id === 'chip') && !isScarlettSynergyGun) score -= 160;
 
                 score += slotVal + roleVal;
 
@@ -1394,16 +1377,9 @@
 
               items.push({
                 key: makeKey(squad.id, hId, 'gear', slot.id, m.id),
-                heroId: hId,
-                slotId: slot.id,
-                level: m.id,
-                label: `${hero.name} · ${slot.label}`,
-                badge: m.label,
-                synergyTag,
-                checked,
-                locked: false,
-                score,
-                group
+                heroId: hId, slotId: slot.id, level: m.id,
+                label: `${hero.name} · ${slot.label}`, badge: m.label,
+                synergyTag, checked, locked: false, score, group
               });
             }
           }
@@ -1439,15 +1415,11 @@
             let synergyTag = '';
 
             if (hasScarlettCounter && hId === 'scarlett' && sSlot === 'basic') {
-              bias = 1.05;
-              isWeakBasic = false;
-              synergyTag = '⚡';
+              bias = 1.05; isWeakBasic = false; synergyTag = '⚡';
             } else if (hasScarlettCounter && hId === 'adam' && (sSlot === 'tactics' || sSlot === 'passive')) {
-              bias += 0.15;
-              synergyTag = '⚡';
+              bias += 0.15; synergyTag = '⚡';
             } else if (hasSwiftFront && hId === 'swift' && sSlot === 'basic') {
-              bias += 0.30;
-              synergyTag = '⚡';
+              bias += 0.30; synergyTag = '⚡';
             }
 
             for (const lvl of [10, 20, 30]) {
@@ -1455,24 +1427,13 @@
               const score = (rWeight * bias) - (lvl * 0.012);
               const row = {
                 key: makeKey(squad.id, hId, 'skill', sSlot, lvl),
-                heroId: hId,
-                slotId: sSlot,
-                level: lvl,
-                label: `${hero.name} · ${SKILL_LABELS[sSlot]}`,
-                badge: `Lv. ${lvl}`,
-                synergyTag,
-                checked,
-                locked: false,
-                score
+                heroId: hId, slotId: sSlot, level: lvl,
+                label: `${hero.name} · ${SKILL_LABELS[sSlot]}`, badge: `Lv. ${lvl}`,
+                synergyTag, checked, locked: false, score
               };
-
-              if (isWeakBasic) {
-                laterRows.push(row);
-              } else if (lvl <= 20 && !(hero.role === 'carry' && sSlot === 'basic' && lvl === 20 && !synergyTag)) {
-                nowRows.push(row);
-              } else {
-                nextRows.push(row);
-              }
+              if (isWeakBasic) laterRows.push(row);
+              else if (lvl <= 20 && !(hero.role === 'carry' && sSlot === 'basic' && lvl === 20 && !synergyTag)) nowRows.push(row);
+              else nextRows.push(row);
             }
 
             for (let lvl = 31; lvl <= maxSkill; lvl++) {
@@ -1480,15 +1441,9 @@
               const score = (rWeight * bias) - (lvl * 0.015);
               const row = {
                 key: makeKey(squad.id, hId, 'skill', sSlot, lvl),
-                heroId: hId,
-                slotId: sSlot,
-                level: lvl,
-                label: `${hero.name} · ${SKILL_LABELS[sSlot]}`,
-                badge: `Lv. ${lvl}`,
-                synergyTag,
-                checked,
-                locked: false,
-                score
+                heroId: hId, slotId: sSlot, level: lvl,
+                label: `${hero.name} · ${SKILL_LABELS[sSlot]}`, badge: `Lv. ${lvl}`,
+                synergyTag, checked, locked: false, score
               };
               if (isWeakBasic) laterRows.push(row);
               else nextRows.push(row);
@@ -1499,20 +1454,13 @@
               const reqEwStart = (nextLockedLvl - 30) * 3;
               const rangeText = nextLockedLvl === 40 ? 'Lv. 40' : `Lv. ${nextLockedLvl} → 40`;
               const ewBadge = reqEwStart === 30 ? '🔒 EW Lv. 30' : `🔒 EW Lv. ${reqEwStart}–30`;
-              const previewScore = (rWeight * bias) - (nextLockedLvl * 0.015) - 0.05;
               const previewRow = {
                 key: `locked::${squad.id}::${hId}::${sSlot}`,
-                heroId: hId,
-                slotId: sSlot,
-                level: nextLockedLvl,
+                heroId: hId, slotId: sSlot, level: nextLockedLvl,
                 label: `${hero.name} · ${SKILL_LABELS[sSlot]} (${rangeText})`,
-                badge: ewBadge,
-                synergyTag,
-                checked: false,
-                locked: true,
-                score: previewScore
+                badge: ewBadge, synergyTag, checked: false, locked: true,
+                score: (rWeight * bias) - (nextLockedLvl * 0.015) - 0.05
               };
-
               if (isWeakBasic) laterRows.push(previewRow);
               else nextRows.push(previewRow);
             }
@@ -1532,8 +1480,7 @@
         const coreRows = [];
         const lateRows = [];
         const lockedRows = [];
-        const activeSynergies = getActiveSynergies(squad);
-        const hasSwiftFront = activeSynergies.some(s => s.id === 'adam_swift_frontline');
+        const hasSwiftFront = getActiveSynergies(squad).some(s => s.id === 'adam_swift_frontline');
 
         const sortedHeroes = squad.slots
           .map(id => HERO_MAP[id])
@@ -1551,13 +1498,10 @@
 
           if (!unlocked) {
             lockedRows.push({
-              key: `ewlock::${squad.id}::${hero.id}`,
-              heroId: hero.id,
+              key: `ewlock::${squad.id}::${hero.id}`, heroId: hero.id,
               label: `${hero.name} (EW S${hero.ewSeason})`,
               badge: squad.toggles.ewEnabled ? `S${hero.ewSeason}` : 'Off',
-              synergyTag: '',
-              checked: false,
-              locked: true
+              synergyTag: '', checked: false, locked: true
             });
             continue;
           }
@@ -1565,10 +1509,8 @@
           for (const lvl of EW_LEVELS) {
             const row = {
               key: makeKey(squad.id, hero.id, 'ew', 'ew', lvl),
-              heroId: hero.id,
-              level: lvl,
-              label: `${hero.name} · Exclusive Weapon`,
-              badge: `Lv. ${lvl}`,
+              heroId: hero.id, level: lvl,
+              label: `${hero.name} · Exclusive Weapon`, badge: `Lv. ${lvl}`,
               synergyTag,
               checked: Boolean(state.progress[makeKey(squad.id, hero.id, 'ew', 'ew', lvl)]),
               locked: false
@@ -1590,41 +1532,30 @@
       function buildAwakenChecklist(squad) {
         const activeRows = [];
         const futureRows = [];
-
         for (const hId of squad.slots) {
           const hero = HERO_MAP[hId];
           if (!hero || !hero.awakenSeason) continue;
-
           if (state.season < hero.awakenSeason) {
             futureRows.push({
-              key: `awklock::${squad.id}::${hero.id}`,
-              heroId: hero.id,
-              label: `${hero.name} (Awaken S${hero.awakenSeason})`,
-              badge: `S${hero.awakenSeason}`,
-              synergyTag: '',
-              checked: false,
-              locked: true
+              key: `awklock::${squad.id}::${hero.id}`, heroId: hero.id,
+              label: `${hero.name} (Awaken S${hero.awakenSeason})`, badge: `S${hero.awakenSeason}`,
+              synergyTag: '', checked: false, locked: true
             });
             continue;
           }
-
           const ewReady = squad.toggles.ewEnabled && getHeroEWLevel(squad.id, hero.id) >= 20;
           for (const lvl of AWAKEN_LEVELS) {
-            const labelText = lvl === 'unlocked' ? `${hero.name} · Unlock (50 Shards)` : `${hero.name} · Awakening`;
-            const badgeText = lvl === 'unlocked' ? (ewReady ? 'Unlock' : 'Req EW 20') : `${lvl}★`;
             activeRows.push({
               key: makeKey(squad.id, hero.id, 'awaken', 'awaken', lvl),
-              heroId: hero.id,
-              level: lvl,
-              label: labelText,
-              badge: badgeText,
+              heroId: hero.id, level: lvl,
+              label: lvl === 'unlocked' ? `${hero.name} · Unlock (50 Shards)` : `${hero.name} · Awakening`,
+              badge: lvl === 'unlocked' ? (ewReady ? 'Unlock' : 'Req EW 20') : `${lvl}★`,
               synergyTag: '',
               checked: Boolean(state.progress[makeKey(squad.id, hero.id, 'awaken', 'awaken', lvl)]),
               locked: !ewReady
             });
           }
         }
-
         return [
           { id: 'active', title: 'Awakening Milestones', rows: activeRows },
           { id: 'future', title: 'Future Awakening Waves', rows: futureRows }
@@ -1636,19 +1567,11 @@
         let done = 0;
         for (const sec of sections) {
           for (const r of sec.rows) {
-            if (!r.locked) {
-              total++;
-              if (r.checked) done++;
-            }
+            if (!r.locked) { total++; if (r.checked) done++; }
           }
         }
         return { done, total, pct: total === 0 ? 0 : Math.round((done / total) * 100) };
       }
-
-      // =========================================================================
-      // 5B. ACCOUNT-WIDE TECH RESEARCH ENGINE (PRIORITY & 4+1 FLEX AWARE)
-      // =========================================================================
-      const PRIORITY_LABELS = { main: 'Main', secondary: '2nd', flex: '3rd' };
 
       function getDominantAffinityType(slots) {
         const counts = { Tank: 0, Air: 0, Missile: 0 };
@@ -1674,15 +1597,10 @@
         let mainFlexDef = null;
         let mainFlexOff = null;
         if (mainSquad) {
-          const flexHeroes = mainSquad.slots
-            .map(id => HERO_MAP[id])
-            .filter(h => h && h.affinity !== mainType);
+          const flexHeroes = mainSquad.slots.map(id => HERO_MAP[id]).filter(h => h && h.affinity !== mainType);
           for (const fh of flexHeroes) {
-            if ((fh.role === 'frontTank' || fh.role === 'support') && !mainFlexDef) {
-              mainFlexDef = { type: fh.affinity, heroName: fh.name };
-            } else if ((fh.role === 'carry' || fh.role === 'hybrid') && !mainFlexOff) {
-              mainFlexOff = { type: fh.affinity, heroName: fh.name };
-            }
+            if ((fh.role === 'frontTank' || fh.role === 'support') && !mainFlexDef) mainFlexDef = { type: fh.affinity, heroName: fh.name };
+            else if ((fh.role === 'carry' || fh.role === 'hybrid') && !mainFlexOff) mainFlexOff = { type: fh.affinity, heroName: fh.name };
           }
         }
 
@@ -1691,24 +1609,15 @@
           if (!sq) return;
           const slotNum = sq.techSquadSlot || 1;
           const existing = assignedSlots.get(slotNum);
-          if (!existing || rank < existing.rank) {
-            assignedSlots.set(slotNum, { slotNum, rank, squadName: sq.name, priority: sq.priority });
-          }
+          if (!existing || rank < existing.rank) assignedSlots.set(slotNum, { slotNum, rank, squadName: sq.name, priority: sq.priority });
         };
         if (mainSquad) registerSlot(mainSquad, 1);
         if (secSquad) registerSlot(secSquad, 2);
         flexSquads.forEach(fs => registerSlot(fs, 3));
-        if (assignedSlots.size === 0) {
-          assignedSlots.set(1, { slotNum: 1, rank: 1, squadName: 'Main Squad', priority: 'main' });
-        }
+        if (assignedSlots.size === 0) assignedSlots.set(1, { slotNum: 1, rank: 1, squadName: 'Main Squad', priority: 'main' });
 
         return {
-          mainSquad,
-          secSquad,
-          mainType,
-          secType,
-          mainFlexDef,
-          mainFlexOff,
+          mainSquad, secSquad, mainType, secType, mainFlexDef, mainFlexOff,
           assignedSlots: Array.from(assignedSlots.values()).sort((a, b) => a.rank - b.rank || a.slotNum - b.slotNum)
         };
       }
@@ -1718,15 +1627,9 @@
         const tp = state.techProgress || {};
         const sf80Done = Boolean(tp['tech::sf::80']);
         const items = [];
-
         const pushItem = (key, cat, label, badge, group, score, opts = {}) => {
           items.push({
-            key,
-            cat,
-            label,
-            badge,
-            group,
-            score,
+            key, cat, label, badge, group, score,
             synergyTag: opts.synergyTag || '',
             locked: Boolean(opts.locked),
             checked: opts.locked ? false : Boolean(tp[key])
@@ -1738,7 +1641,6 @@
           const tag = sInfo.rank === 1 ? 'Main' : sInfo.rank === 2 ? '2nd' : '3rd';
           const group = sInfo.rank === 1 ? 'now' : sInfo.rank === 2 ? 'next' : 'later';
           const baseScore = sInfo.rank === 1 ? 960 : sInfo.rank === 2 ? 560 : 220;
-
           pushItem(`tech::sq${n}::core`, 'core', `Squad ${n} Tech · Core Combat (ATK / DEF / HP)`, `${tag} · 50%`, group, baseScore + 20);
           pushItem(`tech::sq${n}::max`, 'core', `Squad ${n} Tech · Full Tree Completion`, `${tag} · 100%`, group, baseScore);
         }
@@ -1748,13 +1650,11 @@
         pushItem('tech::sf::morale', 'core', 'Special Forces · Morale (Lv. 10)', 'PvP Core', 'now', 900);
         pushItem('tech::sf::80', 'core', 'Special Forces · Unit ATK / DEF / HP to 80% (Skip Hospital/Train)', 'Gate 80%', 'now', 800);
         pushItem('tech::sf::combat_max', 'core', 'Special Forces · Finish Remaining Unit Combat Nodes', 'Post-80%', 'later', 310);
-
         pushItem('tech::units::core', 'core', 'Units · ATK / DEF / HP Tiers I–IV (Skip Load)', 'No Valor', 'now', 875);
         pushItem('tech::units::adv', 'core', 'Units · ATK / DEF / HP Tier V to ~95% (Skip Load V)', 'Scaling', 'next', 640);
 
         const allTypes = ['Tank', 'Air', 'Missile'];
         const typeLabel = { Tank: 'Tank', Air: 'Aircraft', Missile: 'Missile' };
-
         pushItem(`tech::hero::${ctx.mainType.toLowerCase()}_g1`, 'hero', `Hero · ${typeLabel[ctx.mainType]} · Group 1 (Tier 1 Quad)`, 'Main · G1', 'now', 860);
         pushItem('tech::hero::bottom4', 'hero', 'Hero · Bottom 4 Global Nodes (via 3/5 Group 2 Prereqs)', 'All Squads', 'now', 845);
         pushItem(`tech::hero::${ctx.mainType.toLowerCase()}_g2`, 'hero', `Hero · ${typeLabel[ctx.mainType]} · Group 2 (Finish Tier 2 Quad)`, 'Main · G2', 'now', 835);
@@ -1776,7 +1676,6 @@
 
         const mainMastName = `${typeLabel[ctx.mainType]} Mastery`;
         const mainMastSlug = ctx.mainType.toLowerCase();
-
         if (!sf80Done) {
           pushItem(`tech::mast::${mainMastSlug}::locked`, 'mastery', `${mainMastName} (20% → 100%)`, '🔒 Req SF 80%', 'now', 790, { locked: true });
           if (ctx.secType) {
@@ -1788,7 +1687,6 @@
           pushItem(`tech::mast::${mainMastSlug}::60`, 'mastery', `${mainMastName} · 60% Milestone`, 'Main · 60%', 'now', 770);
           pushItem(`tech::mast::${mainMastSlug}::80`, 'mastery', `${mainMastName} · 80% Milestone`, 'Main · 80%', 'next', 680);
           pushItem(`tech::mast::${mainMastSlug}::100`, 'mastery', `${mainMastName} · 100% Complete`, 'Main · 100%', 'later', 340);
-
           if (ctx.secType) {
             const secName = `${typeLabel[ctx.secType]} Mastery`;
             const secSlug = ctx.secType.toLowerCase();
@@ -1809,28 +1707,18 @@
         pushItem('tech::df::core', 'core', 'Defense Fortifications · Defender ATK / DEF / HP (Tiers I–II)', 'PvP Def', 'now', 772);
         pushItem('tech::s2s::late', 'core', 'Siege to Seize & Defense Fortifications · Tier III & Capstones', 'Endgame', 'later', 290);
 
-        const filtered = state.techFilter === 'all'
-          ? items
-          : items.filter(i => i.cat === state.techFilter);
-
+        const filtered = state.techFilter === 'all' ? items : items.filter(i => i.cat === state.techFilter);
         const sortDesc = (a, b) => b.score - a.score;
-        return {
-          ctx,
-          allSections: [
-            { id: 'now', title: 'Now — Core PvP & Main Priority', rows: items.filter(i => i.group === 'now').sort(sortDesc) },
-            { id: 'next', title: 'Next — Scaling, 4+1 Flex & 2nd Squad', rows: items.filter(i => i.group === 'next').sort(sortDesc) },
-            { id: 'later', title: 'Later — Expensive Capstones & 3rd Type', rows: items.filter(i => i.group === 'later').sort(sortDesc) }
-          ],
-          visibleSections: [
-            { id: 'now', title: 'Now — Core PvP & Main Priority', rows: filtered.filter(i => i.group === 'now').sort(sortDesc) },
-            { id: 'next', title: 'Next — Scaling, 4+1 Flex & 2nd Squad', rows: filtered.filter(i => i.group === 'next').sort(sortDesc) },
-            { id: 'later', title: 'Later — Expensive Capstones & 3rd Type', rows: filtered.filter(i => i.group === 'later').sort(sortDesc) }
-          ]
-        };
+        const makeSecs = list => [
+          { id: 'now', title: 'Now — Core PvP & Main Priority', rows: list.filter(i => i.group === 'now').sort(sortDesc) },
+          { id: 'next', title: 'Next — Scaling, 4+1 Flex & 2nd Squad', rows: list.filter(i => i.group === 'next').sort(sortDesc) },
+          { id: 'later', title: 'Later — Expensive Capstones & 3rd Type', rows: list.filter(i => i.group === 'later').sort(sortDesc) }
+        ];
+        return { ctx, allSections: makeSecs(items), visibleSections: makeSecs(filtered) };
       }
 
       // =========================================================================
-      // 6. UI RENDERING
+      // 6. UI RENDERING (DASHBOARD & TECH VIEW)
       // =========================================================================
       function renderHeaderControls() {
         const hqSel = document.getElementById('select-hq');
@@ -1846,18 +1734,15 @@
 
         const seaSel = document.getElementById('select-season');
         if (!seaSel.options.length) {
-          const seasons = [
-            { v: 0, t: 'Pre-Season' },
-            { v: 1, t: 'S1' }, { v: 2, t: 'S2' }, { v: 3, t: 'S3' },
-            { v: 4, t: 'S4' }, { v: 5, t: 'S5' }, { v: 6, t: 'S6' },
-            { v: 7, t: 'S7+' }
-          ];
-          for (const s of seasons) {
+          [
+            { v: 0, t: 'Pre-Season' }, { v: 1, t: 'S1' }, { v: 2, t: 'S2' }, { v: 3, t: 'S3' },
+            { v: 4, t: 'S4' }, { v: 5, t: 'S5' }, { v: 6, t: 'S6' }, { v: 7, t: 'S7+' }
+          ].forEach(s => {
             const opt = document.createElement('option');
             opt.value = s.v;
             opt.textContent = s.t;
             seaSel.appendChild(opt);
-          }
+          });
         }
         seaSel.value = String(state.season);
       }
@@ -1906,7 +1791,6 @@
           : null;
 
         main.innerHTML = `
-          <!-- ACCOUNT TECH CONTEXT & PROGRESS -->
           <section class="bg-panel border border-borderdim rounded-2xl p-3.5 sm:p-4 mb-4">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
               <div>
@@ -1915,18 +1799,15 @@
               </div>
               <span class="text-xs font-bold text-amber-400">${techStats.pct}% (${techStats.done}/${techStats.total})</span>
             </div>
-
             <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mb-3">
               <div class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width: ${techStats.pct}%"></div>
             </div>
-
             <div class="flex flex-wrap items-center gap-1.5 mb-3">
               <span class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">${escapeHtml(mainSqLabel)}</span>
               ${secSqLabel ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${escapeHtml(secSqLabel)}</span>` : ''}
               ${ctx.mainFlexDef ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">⚡ 4+1 Flex: ${escapeHtml(ctx.mainFlexDef.heroName)} (${ctx.mainFlexDef.type} DEF)</span>` : ''}
               ${ctx.mainFlexOff ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">⚡ 4+1 Flex: ${escapeHtml(ctx.mainFlexOff.heroName)} (${ctx.mainFlexOff.type} ATK)</span>` : ''}
             </div>
-
             <div class="space-y-1.5">
               <span class="block text-[11px] font-semibold text-slate-400">Next Tech Priorities</span>
               ${nextTechFeed.length ? nextTechFeed.map(item => `
@@ -1941,7 +1822,6 @@
             </div>
           </section>
 
-          <!-- TECH CHECKLIST -->
           <section class="bg-panel border border-borderdim rounded-2xl p-3.5 sm:p-4">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div class="flex flex-wrap items-center gap-1.5">
@@ -1963,14 +1843,8 @@
                 <span>Hide completed</span>
               </label>
             </div>
-
-            <p class="text-[11px] text-slate-500 mb-3">
-              Tip: Keep Alliance Duel &amp; Development rolling on the side for Valor Badges and research speed.
-            </p>
-
-            <div class="space-y-4">
-              ${renderActiveChecklist(visibleSections, 'tech')}
-            </div>
+            <p class="text-[11px] text-slate-500 mb-3">Tip: Keep Alliance Duel &amp; Development rolling on the side for Valor Badges and research speed.</p>
+            <div class="space-y-4">${renderActiveChecklist(visibleSections, 'tech')}</div>
           </section>
         `;
 
@@ -1981,13 +1855,11 @@
             renderApp();
           });
         });
-
         document.getElementById('toggle-hide-completed-tech')?.addEventListener('change', e => {
           state.hideCompleted = e.target.checked;
           saveState();
           renderApp();
         });
-
         document.querySelectorAll('[data-tech-key]').forEach(cb => {
           cb.addEventListener('change', () => {
             const key = cb.dataset.techKey;
@@ -2068,9 +1940,7 @@
         firstUnchecked(awkSections, 'Awaken');
 
         main.innerHTML = `
-          <!-- SQUAD BAR (2-Row Mobile-First, Side-by-Side on Desktop >= 768px) -->
           <section class="bg-panel border border-borderdim rounded-2xl p-3 sm:p-3.5 md:p-4 mb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 md:gap-3">
-            <!-- Row 1: Full-Width Squad Switcher + Affinity Pill -->
             <div class="flex items-center gap-2 min-w-0 flex-1">
               <select id="select-active-squad" aria-label="Active Squad" class="flex-1 w-full min-w-0 min-h-[44px] bg-slate-900 hover:border-slate-600 border border-slate-700 rounded-xl pl-3 py-2 text-[15px] font-bold text-white focus:outline-none focus:border-amber-500 cursor-pointer transition">
                 ${state.squads.map(s => `<option value="${s.id}" ${s.id === squad.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('')}
@@ -2078,7 +1948,6 @@
               <span class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-amber-300 border border-slate-700 shrink-0 whitespace-nowrap">${affinity}</span>
               <span class="hidden sm:inline-block px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-slate-300 border border-slate-700 shrink-0 whitespace-nowrap">${PRIORITY_LABELS[squad.priority] || 'Main'} · Sq ${squad.techSquadSlot || 1}</span>
             </div>
-            <!-- Row 2: Dedicated Squad Actions -->
             <div class="flex items-center gap-2 md:shrink-0">
               <button id="btn-new-squad" type="button" class="flex-1 md:flex-none min-h-[40px] md:min-h-[44px] px-3.5 py-2 text-xs font-bold rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 transition cursor-pointer">+ New</button>
               <button id="btn-edit-squad" type="button" class="flex-1 md:flex-none min-h-[40px] md:min-h-[44px] px-3.5 py-2 text-xs font-semibold rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">Edit</button>
@@ -2086,7 +1955,6 @@
             </div>
           </section>
 
-          <!-- FORMATION & SWAP ENGINE -->
           <section class="bg-panel border border-borderdim rounded-2xl p-3.5 sm:p-4 mb-4">
             <div class="flex items-center justify-between gap-2 mb-3">
               <div>
@@ -2094,29 +1962,21 @@
                 <p class="text-[11px] text-slate-500">Tap any hero card for Quick-Set</p>
               </div>
               <div class="flex flex-wrap items-center justify-end gap-1.5">
-                <button id="btn-open-gear-overview" type="button" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 cursor-pointer">
-                  Gear Map
-                </button>
-                <button id="btn-toggle-chip-mode" type="button" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer">
-                  Chips: ${squad.droneChipMode}
-                </button>
+                <button id="btn-open-gear-overview" type="button" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 cursor-pointer">Gear Map</button>
+                <button id="btn-toggle-chip-mode" type="button" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer">Chips: ${squad.droneChipMode}</button>
                 ${squad.droneChipMode === 'Simple' ? `
                   <select id="select-simple-chip" class="bg-slate-900 border border-slate-700 rounded-lg pl-2 py-1 text-[11px] font-semibold text-amber-300 focus:outline-none cursor-pointer">
                     ${['None', 'Tank', 'Air', 'Missile'].map(t => `<option value="${t}" ${squad.droneChipSet === t ? 'selected' : ''}>${t}</option>`).join('')}
                   </select>
                 ` : `
-                  <button id="btn-open-chips-modal" type="button" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 cursor-pointer">
-                    Configure
-                  </button>
+                  <button id="btn-open-chips-modal" type="button" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 cursor-pointer">Configure</button>
                 `}
               </div>
             </div>
 
             ${activeSynergies.length ? `
               <div class="flex flex-wrap items-center gap-1.5 mb-3">
-                ${activeSynergies.map(syn => `
-                  <span class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">${syn.badge}</span>
-                `).join('')}
+                ${activeSynergies.map(syn => `<span class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">${syn.badge}</span>`).join('')}
               </div>
             ` : ''}
 
@@ -2124,11 +1984,7 @@
               <div class="mb-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/35">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                   <div class="text-xs font-semibold text-amber-200">
-                    ${swapSuggestion.type === 'combined'
-                      ? 'Suggested Swap + Gear Move:'
-                      : swapSuggestion.type === 'gear'
-                        ? 'Suggested Gear Swap:'
-                        : 'Suggested Swap:'}
+                    ${swapSuggestion.type === 'combined' ? 'Suggested Swap + Gear Move:' : swapSuggestion.type === 'gear' ? 'Suggested Gear Swap:' : 'Suggested Swap:'}
                     <span class="text-white">${HERO_MAP[squad.slots[swapSuggestion.a]].name}</span> ↔ <span class="text-white">${HERO_MAP[squad.slots[swapSuggestion.b]].name}</span>
                   </div>
                   <div class="flex items-center gap-1.5">
@@ -2173,7 +2029,6 @@
             </div>
           </section>
 
-          <!-- PROGRESS & NEXT UPGRADES -->
           <section class="bg-panel border border-borderdim rounded-2xl p-3.5 sm:p-4 mb-4">
             <div class="flex items-center justify-between mb-2">
               <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Overall Progress</span>
@@ -2196,7 +2051,6 @@
             </div>
           </section>
 
-          <!-- PRIORITY CHECKLIST TABS -->
           <section class="bg-panel border border-borderdim rounded-2xl overflow-hidden">
             <div class="grid grid-cols-4 border-b border-borderdim bg-slate-900/60">
               ${renderTabButton('gear', 'Gear', gearStats.pct)}
@@ -2275,9 +2129,7 @@
               <span class="text-xs font-bold text-white truncate">${hero.name}</span>
               <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold border shrink-0 ${affClass}">${ROLE_LABELS[hero.role]}</span>
             </div>
-            <div class="text-[10px] text-slate-300 font-medium truncate mb-1.5">
-              🛡 ${scores.frontDEF} · ⚔ ${scores.backATK}
-            </div>
+            <div class="text-[10px] text-slate-300 font-medium truncate mb-1.5">🛡 ${scores.frontDEF} · ⚔ ${scores.backATK}</div>
             <div class="flex items-center justify-between gap-1">
               ${statusPill}
               <span class="text-[9px] text-slate-500 truncate">${SLOT_NAMES[slotIdx]}</span>
@@ -2355,14 +2207,8 @@
         document.getElementById('btn-delete-squad')?.addEventListener('click', () => {
           openConfirm('Delete Squad', `Delete "${squad.name}" and all its tracked progress?`, () => {
             const prefix = `${squad.id}::`;
-            for (const k of Object.keys(state.progress)) {
-              if (k.startsWith(prefix)) delete state.progress[k];
-            }
-            if (state.gearDots) {
-              for (const k of Object.keys(state.gearDots)) {
-                if (k.startsWith(prefix)) delete state.gearDots[k];
-              }
-            }
+            for (const k of Object.keys(state.progress)) if (k.startsWith(prefix)) delete state.progress[k];
+            for (const k of Object.keys(state.gearDots)) if (k.startsWith(prefix)) delete state.gearDots[k];
             state.squads = state.squads.filter(s => s.id !== squad.id);
             state.activeSquadId = state.squads.length ? state.squads[0].id : null;
             saveState();
@@ -2391,33 +2237,26 @@
               const dotsA = getHeroGearDots(squad.id, heroA, gs.slotId);
               const dotsB = getHeroGearDots(squad.id, heroB, gs.slotId);
               setHeroGearToLevel(squad.id, heroA, gs.slotId, lvlB);
-              setHeroGearDots(squad.id, heroA, gs.slotId, dotsB);
               setHeroGearToLevel(squad.id, heroB, gs.slotId, lvlA);
+              setHeroGearDots(squad.id, heroA, gs.slotId, dotsB);
               setHeroGearDots(squad.id, heroB, gs.slotId, dotsA);
               movedA.push(gs.slotId);
               movedB.push(gs.slotId);
             }
-            lastGearMoves = {
-              squadId: squad.id,
-              moves: { [heroA]: movedA, [heroB]: movedB }
-            };
+            lastGearMoves = { squadId: squad.id, moves: { [heroA]: movedA, [heroB]: movedB } };
           }
-
-          if (swapSuggestion.type !== 'gear') {
-            [squad.slots[a], squad.slots[b]] = [squad.slots[b], squad.slots[a]];
-          }
+          if (swapSuggestion.type !== 'gear') [squad.slots[a], squad.slots[b]] = [squad.slots[b], squad.slots[a]];
 
           squad.swapDismissal = null;
           saveState();
           renderApp();
           showToast(
-            swapSuggestion.type === 'combined'
-              ? 'Formation & gear updated. Open Gear Map to compare.'
-              : swapSuggestion.type === 'gear'
-                ? 'Gear swapped. Open Gear Map to compare.'
+            swapSuggestion.type === 'combined' ? 'Formation & gear updated. Open Gear Map to compare.'
+              : swapSuggestion.type === 'gear' ? 'Gear swapped. Open Gear Map to compare.'
                 : 'Formation updated.'
           );
         });
+
         document.getElementById('btn-dismiss-swap')?.addEventListener('click', () => {
           squad.swapDismissal = {
             dismissedAt: Date.now(),
@@ -2442,43 +2281,17 @@
         document.getElementById('btn-open-chips-modal')?.addEventListener('click', () => openDroneChipsModal(squad));
         document.getElementById('btn-open-gear-overview')?.addEventListener('click', () => openGearOverviewModal(squad));
 
-        document.getElementById('toggle-leg-bp')?.addEventListener('change', e => {
-          squad.toggles.legendaryBP = e.target.checked;
-          saveState();
-          renderApp();
-        });
-        document.getElementById('toggle-myth-bp')?.addEventListener('change', e => {
-          squad.toggles.mythicBP = e.target.checked;
-          saveState();
-          renderApp();
-        });
-        document.getElementById('toggle-ew')?.addEventListener('change', e => {
-          squad.toggles.ewEnabled = e.target.checked;
-          saveState();
-          renderApp();
-        });
+        document.getElementById('toggle-leg-bp')?.addEventListener('change', e => { squad.toggles.legendaryBP = e.target.checked; saveState(); renderApp(); });
+        document.getElementById('toggle-myth-bp')?.addEventListener('change', e => { squad.toggles.mythicBP = e.target.checked; saveState(); renderApp(); });
+        document.getElementById('toggle-ew')?.addEventListener('change', e => { squad.toggles.ewEnabled = e.target.checked; saveState(); renderApp(); });
 
         document.querySelectorAll('[data-tab]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.activeTab = btn.dataset.tab;
-            saveState();
-            renderApp();
-          });
+          btn.addEventListener('click', () => { state.activeTab = btn.dataset.tab; saveState(); renderApp(); });
         });
-
         document.querySelectorAll('[data-gear-mode]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            squad.gearMode = btn.dataset.gearMode;
-            saveState();
-            renderApp();
-          });
+          btn.addEventListener('click', () => { squad.gearMode = btn.dataset.gearMode; saveState(); renderApp(); });
         });
-
-        document.getElementById('toggle-hide-completed')?.addEventListener('change', e => {
-          state.hideCompleted = e.target.checked;
-          saveState();
-          renderApp();
-        });
+        document.getElementById('toggle-hide-completed')?.addEventListener('change', e => { state.hideCompleted = e.target.checked; saveState(); renderApp(); });
 
         document.querySelectorAll('[data-check-key]').forEach(cb => {
           cb.addEventListener('change', () => {
@@ -2486,6 +2299,11 @@
             if (!isValid5PartKey(key)) return;
             if (cb.checked) state.progress[key] = true;
             else delete state.progress[key];
+            // Auto-clear stale gear dots whenever a gear milestone is toggled in the checklist
+            const parts = key.split('::');
+            if (parts[2] === 'gear') {
+              delete state.gearDots[makeDotKey(parts[0], parts[1], parts[3])];
+            }
             saveState();
             renderApp();
           });
@@ -2493,7 +2311,7 @@
       }
 
       // =========================================================================
-      // 7. SQUAD EDITOR MODAL (EXACT STATE MACHINE)
+      // 7. SQUAD EDITOR MODAL
       // =========================================================================
       let editorState = { editingId: null, name: '', slots: [null, null, null, null, null], selectedSlot: 0, priority: 'main', techSquadSlot: 1 };
 
@@ -2528,12 +2346,9 @@
       }
 
       function renderSquadEditor() {
-        const aff = deriveAffinity(editorState.slots.filter(Boolean));
-        document.getElementById('editor-affinity-pill').textContent = aff;
-
+        document.getElementById('editor-affinity-pill').textContent = deriveAffinity(editorState.slots.filter(Boolean));
         const renderSlotBtn = idx => {
-          const hId = editorState.slots[idx];
-          const hero = HERO_MAP[hId];
+          const hero = HERO_MAP[editorState.slots[idx]];
           const isSel = editorState.selectedSlot === idx;
           return `
             <button type="button" data-editor-slot="${idx}" class="p-2.5 rounded-xl border text-left transition min-w-0 cursor-pointer ${
@@ -2545,20 +2360,16 @@
             </button>
           `;
         };
-
         document.getElementById('editor-front-row').innerHTML = [0, 1].map(renderSlotBtn).join('');
         document.getElementById('editor-back-row').innerHTML = [2, 3, 4].map(renderSlotBtn).join('');
 
         const usedSet = new Set(editorState.slots.filter(Boolean));
         document.getElementById('editor-roster-grid').innerHTML = HERO_ROSTER.map(hero => {
-          const isUsed = usedSet.has(hero.id);
-          const urLocked = hero.urSeason && state.season < hero.urSeason;
-          const disabled = isUsed || urLocked;
+          const disabled = usedSet.has(hero.id) || (hero.urSeason && state.season < hero.urSeason);
           const badges = [];
           if (hero.ewSeason) badges.push(`EW S${hero.ewSeason}`);
           if (hero.awakenSeason) badges.push(`Awk S${hero.awakenSeason}`);
           if (hero.urSeason) badges.push(`UR S${hero.urSeason}`);
-
           return `
             <button type="button" data-roster-hero="${hero.id}" ${disabled ? 'disabled' : ''} class="p-2 rounded-xl border text-left transition ${
               disabled ? 'bg-slate-900/40 border-slate-800 opacity-40 cursor-not-allowed' : 'bg-slate-900 border-slate-700 hover:border-amber-500/60 cursor-pointer'
@@ -2568,7 +2379,7 @@
                 <span class="text-[9px] font-semibold text-slate-400">${hero.affinity}</span>
               </div>
               <div class="flex flex-wrap gap-1 mt-1">
-                ${badges.map(b => `<span class="text-[9px] px-1 py-0.2 rounded bg-slate-800 text-slate-400">${b}</span>`).join('')}
+                ${badges.map(b => `<span class="text-[9px] px-1 rounded bg-slate-800 text-slate-400">${b}</span>`).join('')}
               </div>
             </button>
           `;
@@ -2578,19 +2389,12 @@
           btn.addEventListener('click', () => {
             const j = parseInt(btn.dataset.editorSlot, 10);
             const i = editorState.selectedSlot;
-            if (i === null) {
-              editorState.selectedSlot = j;
-            } else if (i === j) {
+            if (i === null) editorState.selectedSlot = j;
+            else if (i === j) editorState.selectedSlot = null;
+            else if (!editorState.slots[j] || !editorState.slots[i]) editorState.selectedSlot = j;
+            else {
+              [editorState.slots[i], editorState.slots[j]] = [editorState.slots[j], editorState.slots[i]];
               editorState.selectedSlot = null;
-            } else if (!editorState.slots[j]) {
-              editorState.selectedSlot = j;
-            } else {
-              if (!editorState.slots[i]) {
-                editorState.selectedSlot = j;
-              } else {
-                [editorState.slots[i], editorState.slots[j]] = [editorState.slots[j], editorState.slots[i]];
-                editorState.selectedSlot = null;
-              }
             }
             renderSquadEditor();
           });
@@ -2616,48 +2420,47 @@
 
       function updateSaveSquadBtn() {
         const nameVal = document.getElementById('input-squad-name').value.trim();
-        const allFilled = editorState.slots.every(Boolean);
-        document.getElementById('btn-save-squad').disabled = !(nameVal && allFilled);
+        document.getElementById('btn-save-squad').disabled = !(nameVal && editorState.slots.every(Boolean));
       }
 
       // =========================================================================
-      // 8. QUICK-SET MODAL (BOUND ONCE AT INIT)
+      // 8. QUICK-SET MODAL (WITH 0/4-4/4 GEAR DOTS)
       // =========================================================================
       let activeQuickSet = null;
 
       function populateQuickSetStaticOptions() {
         const gearHtml = GEAR_LEVELS.map(g => `<option value="${g.id}">${g.label}</option>`).join('');
-        ['qs-gear-gun', 'qs-gear-armor', 'qs-gear-chip', 'qs-gear-radar'].forEach(id => {
-          document.getElementById(id).innerHTML = gearHtml;
+        const dotHtml = [0, 1, 2, 3, 4].map(d => `<option value="${d}">${d}/4</option>`).join('');
+        ['gun', 'armor', 'chip', 'radar'].forEach(slot => {
+          document.getElementById(`qs-gear-${slot}`).innerHTML = gearHtml;
+          document.getElementById(`qs-dots-${slot}`).innerHTML = dotHtml;
         });
 
-        const dotsHtml = [0, 1, 2, 3, 4].map(d => `<option value="${d}">${d}/4</option>`).join('');
-        ['qs-dots-gun', 'qs-dots-armor', 'qs-dots-chip', 'qs-dots-radar'].forEach(id => {
-          document.getElementById(id).innerHTML = dotsHtml;
-        });
+        document.getElementById('qs-ew-level').innerHTML =
+          [`<option value="0">None (0)</option>`].concat(EW_LEVELS.map(l => `<option value="${l}">Lv. ${l}</option>`)).join('');
 
-        const ewHtml = [`<option value="0">None (0)</option>`]
-          .concat(EW_LEVELS.map(l => `<option value="${l}">Lv. ${l}</option>`)).join('');
-        document.getElementById('qs-ew-level').innerHTML = ewHtml;
-
-        const skillOpts = [`<option value="0">Lv. 0</option>`];
-        [10, 20, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40].forEach(l => {
-          skillOpts.push(`<option value="${l}">Lv. ${l}</option>`);
-        });
+        const skillOpts = [`<option value="0">Lv. 0</option>`]
+          .concat([10, 20, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40].map(l => `<option value="${l}">Lv. ${l}</option>`));
         ['qs-skill-basic', 'qs-skill-tactics', 'qs-skill-passive'].forEach(id => {
           document.getElementById(id).innerHTML = skillOpts.join('');
         });
 
-        const awkHtml = [
+        document.getElementById('qs-awaken-level').innerHTML = [
           `<option value="locked">Locked</option>`,
           `<option value="unlocked">Unlocked (50 Named Shards)</option>`,
-          `<option value="1">1★</option>`,
-          `<option value="2">2★</option>`,
-          `<option value="3">3★</option>`,
-          `<option value="4">4★</option>`,
-          `<option value="5">5★</option>`
+          `<option value="1">1★</option>`, `<option value="2">2★</option>`,
+          `<option value="3">3★</option>`, `<option value="4">4★</option>`, `<option value="5">5★</option>`
         ].join('');
-        document.getElementById('qs-awaken-level').innerHTML = awkHtml;
+      }
+
+      function syncQuickSetGearDots() {
+        ['gun', 'armor', 'chip', 'radar'].forEach(slot => {
+          const gearVal = document.getElementById(`qs-gear-${slot}`).value;
+          const dotSel = document.getElementById(`qs-dots-${slot}`);
+          const enabled = canHaveGearDots(gearVal);
+          dotSel.disabled = !enabled;
+          if (!enabled) dotSel.value = '0';
+        });
       }
 
       function syncQuickSetSkillCaps() {
@@ -2669,30 +2472,13 @@
         const ewAllowed = squad.toggles.ewEnabled && hero.ewSeason && state.season >= hero.ewSeason;
         const ewVal = ewAllowed ? (parseInt(document.getElementById('qs-ew-level').value, 10) || 0) : 0;
         const maxSkill = ewAllowed ? Math.min(40, 30 + Math.floor(ewVal / 3)) : 30;
-
         document.getElementById('qs-max-skill-badge').textContent = `Max Skill Lv. ${maxSkill}`;
 
         ['qs-skill-basic', 'qs-skill-tactics', 'qs-skill-passive'].forEach(id => {
           const sel = document.getElementById(id);
-          for (const opt of sel.options) {
-            const v = parseInt(opt.value, 10);
-            opt.disabled = v > maxSkill;
-          }
-          if (parseInt(sel.value, 10) > maxSkill) {
-            sel.value = String(maxSkill);
-          }
+          for (const opt of sel.options) opt.disabled = parseInt(opt.value, 10) > maxSkill;
+          if (parseInt(sel.value, 10) > maxSkill) sel.value = String(maxSkill);
         });
-      }
-
-      function syncQuickSetGearDots() {
-        for (const slot of ['gun', 'armor', 'chip', 'radar']) {
-          const tierVal = document.getElementById(`qs-gear-${slot}`).value;
-          const dotSel = document.getElementById(`qs-dots-${slot}`);
-          const eligible = DOT_ELIGIBLE_TIERS.includes(tierVal);
-          dotSel.disabled = !eligible;
-          dotSel.classList.toggle('opacity-40', !eligible);
-          if (!eligible) dotSel.value = '0';
-        }
       }
 
       function openQuickSet(squadId, heroId) {
@@ -2704,30 +2490,10 @@
         document.getElementById('qs-hero-title').textContent = hero.name;
         document.getElementById('qs-hero-sub').textContent = `${hero.affinity} · ${ROLE_LABELS[hero.role]}`;
 
-        // Reset selects before hydrating
-        document.getElementById('qs-gear-gun').value = 'none';
-        document.getElementById('qs-gear-armor').value = 'none';
-        document.getElementById('qs-gear-chip').value = 'none';
-        document.getElementById('qs-gear-radar').value = 'none';
-        document.getElementById('qs-dots-gun').value = '0';
-        document.getElementById('qs-dots-armor').value = '0';
-        document.getElementById('qs-dots-chip').value = '0';
-        document.getElementById('qs-dots-radar').value = '0';
-        document.getElementById('qs-ew-level').value = '0';
-        document.getElementById('qs-skill-basic').value = '0';
-        document.getElementById('qs-skill-tactics').value = '0';
-        document.getElementById('qs-skill-passive').value = '0';
-        document.getElementById('qs-awaken-level').value = 'locked';
-
-        // Hydrate from hero-scoped progress
-        document.getElementById('qs-gear-gun').value = getHeroGearLevel(squadId, heroId, 'gun');
-        document.getElementById('qs-gear-armor').value = getHeroGearLevel(squadId, heroId, 'armor');
-        document.getElementById('qs-gear-chip').value = getHeroGearLevel(squadId, heroId, 'chip');
-        document.getElementById('qs-gear-radar').value = getHeroGearLevel(squadId, heroId, 'radar');
-        document.getElementById('qs-dots-gun').value = String(getHeroGearDots(squadId, heroId, 'gun'));
-        document.getElementById('qs-dots-armor').value = String(getHeroGearDots(squadId, heroId, 'armor'));
-        document.getElementById('qs-dots-chip').value = String(getHeroGearDots(squadId, heroId, 'chip'));
-        document.getElementById('qs-dots-radar').value = String(getHeroGearDots(squadId, heroId, 'radar'));
+        ['gun', 'armor', 'chip', 'radar'].forEach(slot => {
+          document.getElementById(`qs-gear-${slot}`).value = getHeroGearLevel(squadId, heroId, slot);
+          document.getElementById(`qs-dots-${slot}`).value = String(getHeroGearDots(squadId, heroId, slot));
+        });
         syncQuickSetGearDots();
 
         const ewAllowed = squad.toggles.ewEnabled && hero.ewSeason && state.season >= hero.ewSeason;
@@ -2752,12 +2518,11 @@
       }
 
       // =========================================================================
-      // 9. DRONE CHIPS MODAL (STRICT 2x3 GRID)
+      // 9. DRONE CHIPS & GEAR MAP MODALS
       // =========================================================================
       function openDroneChipsModal(squad) {
         const container = document.getElementById('drone-chip-grid-container');
         const chips = squad.droneChips || defaultDroneChips();
-
         container.innerHTML = DRONE_CHIPS_META.map(meta => {
           const cur = chips[meta.key] || { type: 'None', stars: 0 };
           return `
@@ -2780,24 +2545,14 @@
         }).join('');
 
         container.querySelectorAll('[data-chip-type]').forEach(sel => {
-          sel.addEventListener('change', () => {
-            squad.droneChips[sel.dataset.chipType].type = sel.value;
-            saveState();
-          });
+          sel.addEventListener('change', () => { squad.droneChips[sel.dataset.chipType].type = sel.value; saveState(); });
         });
         container.querySelectorAll('[data-chip-stars]').forEach(sel => {
-          sel.addEventListener('change', () => {
-            squad.droneChips[sel.dataset.chipStars].stars = parseInt(sel.value, 10) || 0;
-            saveState();
-          });
+          sel.addEventListener('change', () => { squad.droneChips[sel.dataset.chipStars].stars = parseInt(sel.value, 10) || 0; saveState(); });
         });
-
         document.getElementById('modal-drone-chips').classList.remove('hidden');
       }
 
-      // =========================================================================
-      // 9B. SQUAD GEAR MAP MODAL (FULL 5-HERO COMPARISON VIEW)
-      // =========================================================================
       function openGearOverviewModal(squad) {
         if (!squad) return;
         document.getElementById('gear-overview-title').textContent = `${squad.name} — Gear Map`;
@@ -2810,15 +2565,10 @@
           if (!hero) return '';
           const affClass = AFFINITY_COLORS[hero.affinity] || 'text-slate-300 bg-slate-800 border-slate-700';
           const movedSlots = (activeMoves && activeMoves[heroId]) ? activeMoves[heroId] : [];
-
-          // Order matches in-game 2x2: Top-Left Gun, Top-Right Armor, Bottom-Left Chip, Bottom-Right Radar
           const orderedSlots = [
-            { id: 'gun', label: 'Gun' },
-            { id: 'armor', label: 'Armor' },
-            { id: 'chip', label: 'Data Chip' },
-            { id: 'radar', label: 'Radar' }
+            { id: 'gun', label: 'Gun' }, { id: 'armor', label: 'Armor' },
+            { id: 'chip', label: 'Data Chip' }, { id: 'radar', label: 'Radar' }
           ];
-
           return `
             <div class="bg-card border border-borderdim rounded-xl p-3 flex flex-col justify-between min-w-0">
               <div class="flex items-center justify-between gap-2 mb-2.5">
@@ -2843,8 +2593,9 @@
                         <span class="text-[10px] text-slate-400 truncate">${slot.label}</span>
                         ${isMoved ? `<span class="text-[9px] font-bold text-amber-400 shrink-0" title="Recently swapped">⇄</span>` : ''}
                       </div>
-                      <div class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold border ${tierClass}">
-                        ${getGearShortLabel(gearId)}${dots > 0 ? ` · ${dots}/4` : ''}
+                      <div class="flex items-center gap-1 flex-wrap">
+                        <span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold border ${tierClass}">${getGearShortLabel(gearId)}</span>
+                        ${dots > 0 ? `<span class="text-[9px] font-semibold text-amber-300">${dots}/4</span>` : ''}
                       </div>
                     </div>
                   `;
@@ -2861,19 +2612,13 @@
               <button id="btn-clear-gear-highlights" type="button" class="px-2 py-0.5 text-[10px] font-semibold rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 shrink-0 cursor-pointer">Clear</button>
             </div>
           ` : ''}
-
           <div>
             <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Front Row</h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              ${[0, 1].map(renderHeroGearCard).join('')}
-            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${[0, 1].map(renderHeroGearCard).join('')}</div>
           </div>
-
           <div>
             <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Back Row</h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
-              ${[2, 3, 4].map(renderHeroGearCard).join('')}
-            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">${[2, 3, 4].map(renderHeroGearCard).join('')}</div>
           </div>
         `;
 
@@ -2883,20 +2628,16 @@
             openQuickSet(squad.id, btn.dataset.gearMapEdit);
           });
         });
-
         document.getElementById('btn-clear-gear-highlights')?.addEventListener('click', () => {
           lastGearMoves = null;
           openGearOverviewModal(squad);
         });
-
         document.getElementById('modal-gear-overview').classList.remove('hidden');
       }
 
       // =========================================================================
-      // 9C. GEAR SPEND PLANNER (MAIN VS SECONDARY + BP-UNLOCK ALERTS)
+      // 9C. SPEND PLANNER (ORE, BLUEPRINTS, DOTS, SKILL MEDALS & EW SHARDS)
       // =========================================================================
-      let plannerMode = 'strict';
-
       function getMainAndSecondarySquads() {
         const main = state.squads.find(s => s.priority === 'main') || state.squads[0] || null;
         const secondary = state.squads.find(s => s.id !== main?.id && s.priority === 'secondary')
@@ -2904,267 +2645,341 @@
         return { main, secondary };
       }
 
-      function computeSquadCoreTierStats(squad) {
-        if (!squad) return { avgRank: 0, lv40ReadyCount: 0, star4ReadyCount: 0 };
+      function computeSquadCoreTierScore(squad) {
+        if (!squad) return 0;
         let sum = 0;
         let count = 0;
-        let lv40ReadyCount = 0;
-        let star4ReadyCount = 0;
         for (const hId of squad.slots) {
           const h = HERO_MAP[hId];
           if (!h) continue;
           const slotsToCheck = h.role === 'carry' ? ['radar', 'armor', 'gun'] : ['radar', 'armor'];
           for (const sl of slotsToCheck) {
-            const r = GEAR_RANK_MAP[getHeroGearLevel(squad.id, hId, sl)] || 0;
-            sum += r;
+            sum += GEAR_RANK_MAP[getHeroGearLevel(squad.id, hId, sl)] || 0;
             count++;
-            if (r >= 2 && r < 4) lv40ReadyCount++;
-            if (r >= 6 && r < 7) star4ReadyCount++;
           }
         }
-        return {
-          avgRank: count ? sum / count : 0,
-          lv40ReadyCount,
-          star4ReadyCount
-        };
+        return count ? sum / count : 0;
       }
 
-      // Approx Ore (k) required for all 4 dots (sub-steps) before each star promotion
-      const DOT_STAGE_ORE_K = { '40': 15, g1: 15, g2: 20, g3: 25, g4: 60 };
-
-      function getDotsTo4Cost(currentId, currentDots = 0) {
-        const fullStage = DOT_STAGE_ORE_K[currentId] || 0;
-        if (!fullStage || currentDots >= 4) return 0;
-        return Math.max(1, Math.round(fullStage * ((4 - currentDots) / 4)));
+      function syncPlannerInputsFromState() {
+        const p = getPlannerState();
+        const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = String(v); };
+        setVal('planner-ore', p.ore);
+        setVal('planner-leg-bp', p.legBP);
+        setVal('planner-myth-bp', p.mythBP);
+        setVal('planner-medals', p.medals);
       }
 
-      // Accurate step cost accounting for odd-star intermediate states and 0/4–4/4 dots
-      function getGearUpgradeCost(currentId, targetId, currentDots = 0) {
+      function renderEWChestIcon(roman) {
+        return `
+          <svg class="w-6 h-6 shrink-0" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <rect x="2" y="5" width="24" height="19" rx="4" fill="#2e1065" stroke="#c084fc" stroke-width="1.6"/>
+            <path d="M2 12h24" stroke="#f59e0b" stroke-width="1.6"/>
+            <rect x="11" y="9.5" width="6" height="5" rx="1.2" fill="#f59e0b"/>
+            <text x="14" y="21.5" text-anchor="middle" fill="#fde68a" font-size="7.5" font-weight="800" font-family="Inter,sans-serif">${roman}</text>
+          </svg>
+        `;
+      }
+
+      function renderUnivShardIcon() {
+        return `
+          <svg class="w-6 h-6 shrink-0" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <path d="M17.5 3.5L23 11L12.5 24.5L5 17.5L17.5 3.5Z" fill="#581c87" stroke="#d8b4fe" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M17.5 3.5L14 14L23 11" fill="#a855f7" opacity="0.65"/>
+            <path d="M5 17.5L14 14L12.5 24.5" fill="#7e22ce" opacity="0.75"/>
+            <path d="M17.5 3.5L14 14L5 17.5" stroke="#e9d5ff" stroke-width="1.1" stroke-linejoin="round"/>
+            <path d="M7.5 5.5L8.4 7.6L10.5 8.5L8.4 9.4L7.5 11.5L6.6 9.4L4.5 8.5L6.6 7.6L7.5 5.5Z" fill="#fde047"/>
+          </svg>
+        `;
+      }
+
+      function renderDualChestIcon() {
+        return `
+          <svg class="w-6 h-6 shrink-0" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <rect x="2" y="5" width="24" height="19" rx="4" fill="#1e293b" stroke="#fbbf24" stroke-width="1.6"/>
+            <path d="M2 5h12v19H6a4 4 0 01-4-4V5z" fill="#b45309" opacity="0.55"/>
+            <path d="M14 5h10a4 4 0 014 4v11a4 4 0 01-4 4H14V5z" fill="#6b21a8" opacity="0.65"/>
+            <path d="M14 5v19" stroke="#fde68a" stroke-width="1.4"/>
+            <circle cx="9" cy="14.5" r="2.6" fill="#fbbf24"/>
+            <polygon points="19,11.5 22,14.5 19,17.5 16,14.5" fill="#d8b4fe"/>
+          </svg>
+        `;
+      }
+
+      function updatePlannerEWExtraBadge() {
+        const p = getPlannerState();
+        const univ = parseInt(p.ewUniv, 10) || 0;
+        const dual = parseInt(p.ewDualBox, 10) || 0;
+        const boxSum = Object.values(p.ewBoxes || {}).reduce((a, b) => a + (parseInt(b, 10) || 0), 0);
+        const heroSum = Object.values(p.ewHero || {}).reduce((a, b) => a + (parseInt(b, 10) || 0), 0);
+        const badge = document.getElementById('planner-ew-extra-badge');
+        if (badge) badge.textContent = `${univ + dual + boxSum + heroSum} shards`;
+      }
+
+      function renderPlannerEWSources() {
+        const container = document.getElementById('planner-ew-sources');
+        if (!container) return;
+        const p = getPlannerState();
+        const { main, secondary } = getMainAndSecondarySquads();
+
+        const orderedSquads = [];
+        if (main) orderedSquads.push({ sq: main, tag: 'Main' });
+        if (secondary) orderedSquads.push({ sq: secondary, tag: '2nd' });
+        for (const sq of state.squads) {
+          if (sq.id !== main?.id && sq.id !== secondary?.id) orderedSquads.push({ sq, tag: '3rd' });
+        }
+
+        const eligibleHeroes = [];
+        const seenIds = new Set();
+        for (const { sq, tag } of orderedSquads) {
+          for (const hId of sq.slots) {
+            if (seenIds.has(hId)) continue;
+            const h = HERO_MAP[hId];
+            if (h && h.ewSeason && state.season >= h.ewSeason) {
+              seenIds.add(hId);
+              eligibleHeroes.push({ hero: h, squadTag: tag, ewOff: !sq.toggles.ewEnabled });
+            }
+          }
+        }
+
+        const maxChestSeason = Math.min(5, Math.max(0, state.season));
+        const availableChests = EW_CHOICE_CHESTS.filter(c => c.season <= maxChestSeason);
+
+        if (maxChestSeason < 1) {
+          container.innerHTML = `<p class="text-[11px] text-slate-400">Exclusive Weapons unlock starting in Season 1.</p>`;
+          updatePlannerEWExtraBadge();
+          return;
+        }
+
+        container.innerHTML = `
+          <p class="text-[10px] text-slate-400 leading-relaxed">
+            <strong class="text-slate-200">Lv. 1 Unlock:</strong> Hero-Specific → oldest eligible Choice Chest.
+            <strong class="text-slate-200">Lv. 2–30:</strong> Hero-Specific → Universal EW → UR/EW Choice Chest → oldest eligible Choice Chest.
+          </p>
+
+          <div>
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Universal Shards &amp; Dual Choice Chest</span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <label class="bg-slate-900 border border-slate-700/80 rounded-xl p-2 flex items-center gap-2.5 min-w-0">
+                ${renderUnivShardIcon()}
+                <div class="flex-1 min-w-0">
+                  <span class="block text-[11px] font-semibold text-purple-200 truncate">Universal Exclusive Weapon Shard</span>
+                  <span class="block text-[9px] text-slate-400 truncate">Upgrades any unlocked EW (Lv. 2–30)</span>
+                </div>
+                <input id="planner-ew-univ" type="number" min="0" step="10" value="${p.ewUniv || 0}" class="w-16 shrink-0 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs font-semibold text-white text-right focus:outline-none focus:border-amber-500" />
+              </label>
+
+              <label class="bg-slate-900 border border-slate-700/80 rounded-xl p-2 flex items-center gap-2.5 min-w-0">
+                ${renderDualChestIcon()}
+                <div class="flex-1 min-w-0">
+                  <span class="block text-[11px] font-semibold text-amber-200 truncate">UR Hero / EW Universal Choice Chest</span>
+                  <span class="block text-[9px] text-slate-400 truncate">Pick UR Hero or Universal EW Shard</span>
+                </div>
+                <input id="planner-ew-dual" type="number" min="0" step="10" value="${p.ewDualBox || 0}" class="w-16 shrink-0 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs font-semibold text-white text-right focus:outline-none focus:border-amber-500" />
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Hero Exclusive Weapon Shard Choice Chests (Cumulative)</span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${availableChests.map(chest => {
+                const poolNames = chest.heroes.map(id => HERO_MAP[id]?.name || id).join(', ');
+                const curVal = p.ewBoxes[chest.id] || 0;
+                return `
+                  <label class="bg-slate-900 border border-slate-700/80 rounded-xl p-2 flex items-center gap-2.5 min-w-0" title="${chest.name} — Contains: ${poolNames}">
+                    ${renderEWChestIcon(chest.roman)}
+                    <div class="flex-1 min-w-0">
+                      <span class="block text-[11px] font-semibold text-amber-300 truncate">${chest.shortName}</span>
+                      <span class="block text-[9px] text-slate-400 truncate">${chest.summary}</span>
+                    </div>
+                    <input type="number" min="0" step="5" value="${curVal}" data-ew-box-id="${chest.id}" class="w-16 shrink-0 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs font-semibold text-white text-right focus:outline-none focus:border-amber-500" />
+                  </label>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Hero-Specific EW Shards (Your Squads)</span>
+              <span class="text-[10px] text-slate-500">${eligibleHeroes.length} hero${eligibleHeroes.length === 1 ? '' : 'es'}</span>
+            </div>
+            ${eligibleHeroes.length ? `
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                ${eligibleHeroes.map(({ hero: h, squadTag, ewOff }) => {
+                  const curVal = p.ewHero[h.id] || 0;
+                  const affDot = h.affinity === 'Tank' ? 'bg-sky-400' : h.affinity === 'Air' ? 'bg-emerald-400' : 'bg-rose-400';
+                  return `
+                    <label class="bg-slate-900 border border-slate-700/80 rounded-xl p-2 block min-w-0 ${ewOff ? 'opacity-65' : ''}">
+                      <div class="flex items-center justify-between gap-1 mb-1">
+                        <span class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-200 truncate">
+                          <span class="w-1.5 h-1.5 rounded-full shrink-0 ${affDot}"></span>
+                          <span class="truncate">${escapeHtml(h.name)}</span>
+                        </span>
+                        <span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 shrink-0">${squadTag}${ewOff ? '·Off' : ''}</span>
+                      </div>
+                      <input type="number" min="0" step="5" value="${curVal}" data-ew-hero-id="${h.id}" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs font-semibold text-white focus:outline-none focus:border-amber-500" />
+                    </label>
+                  `;
+                }).join('')}
+              </div>
+            ` : `<p class="text-[11px] text-slate-400">No heroes with Exclusive Weapons in your configured squads for Season ${state.season}.</p>`}
+          </div>
+        `;
+
+        document.getElementById('planner-ew-univ')?.addEventListener('input', e => {
+          p.ewUniv = Math.max(0, parseInt(e.target.value, 10) || 0);
+          saveState(); updatePlannerEWExtraBadge(); renderSpendPlanner();
+        });
+        document.getElementById('planner-ew-dual')?.addEventListener('input', e => {
+          p.ewDualBox = Math.max(0, parseInt(e.target.value, 10) || 0);
+          saveState(); updatePlannerEWExtraBadge(); renderSpendPlanner();
+        });
+        container.querySelectorAll('[data-ew-box-id]').forEach(inp => {
+          inp.addEventListener('input', () => {
+            const boxKey = inp.dataset.ewBoxId;
+            const val = Math.max(0, parseInt(inp.value, 10) || 0);
+            if (val > 0) p.ewBoxes[boxKey] = val; else delete p.ewBoxes[boxKey];
+            saveState(); updatePlannerEWExtraBadge(); renderSpendPlanner();
+          });
+        });
+        container.querySelectorAll('[data-ew-hero-id]').forEach(inp => {
+          inp.addEventListener('input', () => {
+            const hKey = inp.dataset.ewHeroId;
+            const val = Math.max(0, parseInt(inp.value, 10) || 0);
+            if (val > 0) p.ewHero[hKey] = val; else delete p.ewHero[hKey];
+            saveState(); updatePlannerEWExtraBadge(); renderSpendPlanner();
+          });
+        });
+
+        updatePlannerEWExtraBadge();
+      }
+
+      function computeRemainingMilestoneOreK(currentGearId, currentDots, targetMilestoneId) {
+        const baseOre = GEAR_COSTS[targetMilestoneId]?.oreK || 0;
         const dots = Math.min(4, Math.max(0, parseInt(currentDots, 10) || 0));
-        if (targetId === '20') return { oreK: 18, legBP: 0, mythBP: 0 };
-        if (targetId === '40') return { oreK: 56, legBP: 0, mythBP: 0 };
-        if (targetId === 'g2') {
-          if (currentId === 'g1') {
-            return { oreK: getDotsTo4Cost('g1', dots), legBP: 10, mythBP: 0 };
-          }
-          return { oreK: getDotsTo4Cost('40', dots) + DOT_STAGE_ORE_K.g1, legBP: 15, mythBP: 0 };
+        if (targetMilestoneId === 'g2') {
+          if (currentGearId === 'g1') return Math.max(0, Math.round(15 * (1 - dots / 4)));
+          if (currentGearId === '40') return Math.max(0, Math.round(baseOre - 15 * (dots / 4)));
+        } else if (targetMilestoneId === 'g4') {
+          if (currentGearId === 'g3') return Math.max(0, Math.round(22.5 * (1 - dots / 4)));
+          if (currentGearId === 'g2') return Math.max(0, Math.round(baseOre - 22.5 * (dots / 4)));
+        } else if (targetMilestoneId === 'm5' && currentGearId === 'g4') {
+          return Math.max(0, Math.round(baseOre * (1 - dots / 4)));
         }
-        if (targetId === 'g4') {
-          if (currentId === 'g3') {
-            return { oreK: getDotsTo4Cost('g3', dots), legBP: 20, mythBP: 0 };
-          }
-          return { oreK: getDotsTo4Cost('g2', dots) + DOT_STAGE_ORE_K.g3, legBP: 35, mythBP: 0 };
-        }
-        if (targetId === 'm5') return { oreK: getDotsTo4Cost('g4', dots), legBP: 0, mythBP: 10 };
-        return { oreK: 0, legBP: 0, mythBP: 0 };
-      }
-
-      // Approximate UR hero Skill Medal costs (in thousands) per milestone step
-      function getSkillUpgradeCost(currentLvl, targetLvl) {
-        const cur = parseInt(currentLvl, 10) || 0;
-        const tgt = parseInt(targetLvl, 10) || 0;
-        if (tgt <= cur) return 0;
-        if (tgt === 10) return 3;
-        if (tgt === 20) return cur >= 10 ? 19 : 22;
-        if (tgt === 30) return cur >= 20 ? 72 : cur >= 10 ? 91 : 94;
-        if (tgt >= 31 && tgt <= 40) {
-          let total = 0;
-          const start = Math.max(30, cur);
-          for (let lvl = start + 1; lvl <= tgt; lvl++) {
-            total += 10 + (lvl - 30);
-          }
-          return total;
-        }
-        return 0;
+        return baseOre;
       }
 
       function buildSpendPlan() {
-        let remOre = Math.max(0, parseFloat(document.getElementById('planner-ore')?.value) || 0);
-        let remLeg = Math.max(0, parseInt(document.getElementById('planner-leg-bp')?.value, 10) || 0);
-        let remMyth = Math.max(0, parseInt(document.getElementById('planner-myth-bp')?.value, 10) || 0);
-        let remMedals = Math.max(0, parseFloat(document.getElementById('planner-medals')?.value) || 0);
+        const p = getPlannerState();
+        const plannerMode = p.mode === 'balanced' ? 'balanced' : 'strict';
+        let remOre = Math.max(0, parseFloat(p.ore) || 0);
+        let remLeg = Math.max(0, parseInt(p.legBP, 10) || 0);
+        let remMyth = Math.max(0, parseInt(p.mythBP, 10) || 0);
+        let remMedals = Math.max(0, parseFloat(p.medals) || 0);
+        let remEWUniv = Math.max(0, parseInt(p.ewUniv, 10) || 0);
+        let remEWDual = Math.max(0, parseInt(p.ewDualBox, 10) || 0);
+        const remEWBoxes = { ...(p.ewBoxes || {}) };
+        const remEWHero = { ...(p.ewHero || {}) };
 
         const { main, secondary } = getMainAndSecondarySquads();
         const alerts = [];
-        const gearCandidates = [];
-        const skillCandidates = [];
+        const mainCoreAvg = computeSquadCoreTierScore(main);
+        const secCoreAvg = computeSquadCoreTierScore(secondary);
 
         if (main && secondary) {
-          const mainStats = computeSquadCoreTierStats(main);
-          const secStats = computeSquadCoreTierStats(secondary);
           const legThreshold = plannerMode === 'balanced' ? 4.0 : 5.2;
-
-          if (!secondary.toggles.legendaryBP && mainStats.avgRank >= legThreshold && secStats.lv40ReadyCount > 0) {
+          if (!secondary.toggles.legendaryBP && mainCoreAvg >= legThreshold) {
             alerts.push({
               type: 'leg',
-              text: `Ready for Legendary BP on ${secondary.name}: ${main.name} core gear is well established and ${secondary.name} has Lv. 40 pieces ready for ★2.`,
+              text: `Ready for Legendary BP on ${secondary.name}: ${main.name} core gear is ${plannerMode === 'balanced' ? '★2+' : '★4+'}, so ★2 secondary Radars/Guns now beat low-ROI Main slots.`,
               actionLabel: 'Enable Leg BP'
             });
           }
-          if (!secondary.toggles.mythicBP && mainStats.avgRank >= 6.5 && secStats.star4ReadyCount > 0) {
+          if (!secondary.toggles.mythicBP && mainCoreAvg >= 6.4 && secCoreAvg >= 4.0) {
             alerts.push({
               type: 'myth',
-              text: `Ready for Mythic BP on ${secondary.name}: ${main.name} core gear is near Mythic while ${secondary.name} has ★4 pieces waiting.`,
+              text: `Ready for Mythic BP on ${secondary.name}: ${main.name} is near Mythic while ${secondary.name} has ★2–★4 pieces waiting.`,
               actionLabel: 'Enable Myth BP'
             });
           }
         }
 
-        const addSquadGearCandidates = (sq, roleTag) => {
+        // 1. GEAR CANDIDATES (Cross-Squad Tiered Scoring: Main Core/BP > Secondary Lv20/40)
+        const gearCandidates = [];
+        const addGearCandidates = (sq, roleTag) => {
           if (!sq) return;
-          const gearSecs = buildGearChecklist(sq);
-          const seenPieces = new Set();
+          const secs = buildGearChecklist(sq);
+          const seenPiece = new Set();
+          for (const sec of secs) {
+            for (const r of sec.rows) {
+              if (r.locked || r.checked) continue;
+              const pieceKey = `${r.heroId}::${r.slotId}`;
+              if (seenPiece.has(pieceKey)) continue;
+              seenPiece.add(pieceKey);
 
-          for (const sec of gearSecs) {
-            for (const row of sec.rows) {
-              if (row.checked || row.locked) continue;
-              const pieceKey = `${sq.id}::${row.heroId}::${row.slotId}`;
-              if (seenPieces.has(pieceKey)) continue;
-              seenPieces.add(pieceKey);
+              const curGearId = getHeroGearLevel(sq.id, r.heroId, r.slotId);
+              const curDots = getHeroGearDots(sq.id, r.heroId, r.slotId);
+              const rawCost = GEAR_COSTS[r.level] || { oreK: 20, legBP: 0, mythBP: 0 };
+              const adjOreK = computeRemainingMilestoneOreK(curGearId, curDots, r.level);
+              const hero = HERO_MAP[r.heroId];
+              const slotMeta = GEAR_SLOTS.find(g => g.id === r.slotId);
 
-              const currentId = getHeroGearLevel(sq.id, row.heroId, row.slotId);
-              const currentDots = getHeroGearDots(sq.id, row.heroId, row.slotId);
-              const cost = getGearUpgradeCost(currentId, row.level, currentDots);
-              const hero = HERO_MAP[row.heroId];
-              const slotMeta = GEAR_SLOTS.find(s => s.id === row.slotId);
-
-              // Explicit cross-squad tiering so Secondary Lv. 20/40 never outscores Main's core BP upgrades
-              let tierScore = 0;
+              let tierBase = 0;
               if (roleTag === 'Main') {
-                if (row.group === 'now') tierScore = 10000;
-                else if (row.group === 'next') tierScore = 9000;
-                else tierScore = plannerMode === 'balanced' ? 6000 : 7500;
+                tierBase = sec.id === 'now' ? 2000 : sec.id === 'next' ? 1500 : 700;
               } else {
-                if (plannerMode === 'balanced') {
-                  if (row.group === 'now') tierScore = 8000;
-                  else if (row.group === 'next') tierScore = 7000;
-                  else tierScore = 4000;
+                if (plannerMode === 'strict') {
+                  tierBase = sec.id === 'now' ? 900 : sec.id === 'next' ? 600 : 300;
                 } else {
-                  if (row.group === 'now') tierScore = 5000;
-                  else if (row.group === 'next') tierScore = 4000;
-                  else tierScore = 2000;
+                  const isHighROI2nd = (r.level === 'g2' || r.level === '40' || r.level === '20') && sec.id === 'now';
+                  tierBase = isHighROI2nd ? 1200 : sec.id === 'now' ? 950 : sec.id === 'next' ? 650 : 300;
                 }
               }
 
               gearCandidates.push({
-                squadId: sq.id,
-                squadName: sq.name,
-                roleTag,
-                heroId: row.heroId,
-                heroName: hero ? hero.name : row.heroId,
-                slotId: row.slotId,
-                slotLabel: slotMeta ? slotMeta.label : row.slotId,
-                currentId,
-                currentDots,
-                milestoneId: row.level,
-                milestoneLabel: row.badge,
-                group: row.group,
-                cost,
-                score: tierScore + row.score
-              });
-            }
-          }
-        };
-
-        const addSquadSkillCandidates = (sq, roleTag) => {
-          if (!sq) return;
-          const skillSecs = buildSkillsChecklist(sq);
-          const seenSkills = new Set();
-
-          for (const sec of skillSecs) {
-            for (const row of sec.rows) {
-              if (row.checked || row.locked) continue;
-              const skillKey = `${sq.id}::${row.heroId}::${row.slotId}`;
-              if (seenSkills.has(skillKey)) continue;
-              seenSkills.add(skillKey);
-
-              const currentLvl = getHeroSkillLevel(sq.id, row.heroId, row.slotId);
-              const medalsK = getSkillUpgradeCost(currentLvl, row.level);
-              if (medalsK <= 0) continue;
-
-              const hero = HERO_MAP[row.heroId];
-              let tierScore = 0;
-              if (roleTag === 'Main') {
-                if (sec.id === 'now') tierScore = 10000;
-                else if (sec.id === 'next') tierScore = plannerMode === 'balanced' ? 8800 : 9000;
-                else tierScore = 5500;
-              } else {
-                if (plannerMode === 'balanced') {
-                  if (sec.id === 'now') tierScore = 9200;
-                  else if (sec.id === 'next') tierScore = 7500;
-                  else tierScore = 3000;
-                } else {
-                  if (sec.id === 'now') tierScore = 7200;
-                  else if (sec.id === 'next') tierScore = 4500;
-                  else tierScore = 2000;
-                }
-              }
-
-              skillCandidates.push({
-                squadId: sq.id,
-                squadName: sq.name,
-                roleTag,
-                heroId: row.heroId,
-                heroName: hero ? hero.name : row.heroId,
-                slotId: row.slotId,
-                slotLabel: SKILL_LABELS[row.slotId] || row.slotId,
-                milestoneId: row.level,
-                milestoneLabel: row.badge,
+                kind: 'milestone',
+                squadId: sq.id, roleTag, heroId: r.heroId, heroName: hero.name,
+                slotId: r.slotId, slotLabel: slotMeta ? slotMeta.label : r.slotId,
+                curGearId, curDots, milestoneId: r.level, milestoneLabel: r.badge,
                 group: sec.id,
-                medalsK,
-                score: tierScore + (row.score * 100)
+                cost: { oreK: adjOreK, legBP: rawCost.legBP, mythBP: rawCost.mythBP },
+                rankScore: tierBase + (r.score * 0.1)
               });
             }
           }
         };
 
-        addSquadGearCandidates(main, 'Main');
-        addSquadGearCandidates(secondary, '2nd');
-        gearCandidates.sort((a, b) => b.score - a.score);
-
-        addSquadSkillCandidates(main, 'Main');
-        addSquadSkillCandidates(secondary, '2nd');
-        skillCandidates.sort((a, b) => b.score - a.score);
+        addGearCandidates(main, 'Main');
+        addGearCandidates(secondary, '2nd');
+        gearCandidates.sort((a, b) => b.rankScore - a.rankScore);
 
         const gearPlan = [];
-        const skillPlan = [];
-        const split = { mainOre: 0, secOre: 0, mainLeg: 0, secLeg: 0, mainMyth: 0, secMyth: 0, mainMedals: 0, secMedals: 0 };
+        const split = { mainOre: 0, secOre: 0, mainLeg: 0, secLeg: 0, mainMyth: 0, secMyth: 0, mainMedals: 0, secMedals: 0, mainEW: 0, secEW: 0 };
+        const bpBlockedCorePieces = [];
         let holdLegTarget = null;
         let holdMythTarget = null;
-        let holdSkillTarget = null;
 
         for (const c of gearCandidates) {
-          const canAfford = remOre >= c.cost.oreK && remLeg >= c.cost.legBP && remMyth >= c.cost.mythBP;
-          if (!canAfford) {
-            const bpBlocked = (c.cost.legBP > 0 && remLeg < c.cost.legBP) || (c.cost.mythBP > 0 && remMyth < c.cost.mythBP);
-            if (c.roleTag === 'Main' && c.group !== 'later') {
-              if (!holdLegTarget && c.cost.legBP > 0 && remLeg < c.cost.legBP) holdLegTarget = c;
-              if (!holdMythTarget && c.cost.mythBP > 0 && remMyth < c.cost.mythBP) holdMythTarget = c;
-            }
-            // Ore-Rich / BP-Starved fallback: push high/mid-impact pieces to 4/4 dots (Ore only, 0 BP)
-            if (bpBlocked && c.group !== 'later' && DOT_ELIGIBLE_TIERS.includes(c.currentId) && c.currentDots < 4) {
-              const dotOreK = getDotsTo4Cost(c.currentId, c.currentDots);
-              if (dotOreK > 0 && remOre >= dotOreK) {
-                remOre -= dotOreK;
-                const dotStep = {
-                  ...c,
-                  dotsOnly: true,
-                  milestoneLabel: `${getGearShortLabel(c.currentId)} · 4/4 (No BP)`,
-                  cost: { oreK: dotOreK, legBP: 0, mythBP: 0 }
-                };
-                gearPlan.push(dotStep);
-                if (c.roleTag === 'Main') split.mainOre += dotOreK;
-                else split.secOre += dotOreK;
-              }
-            }
+          const needsLeg = c.cost.legBP > 0;
+          const needsMyth = c.cost.mythBP > 0;
+          if (needsLeg && remLeg < c.cost.legBP) {
+            if (!holdLegTarget && c.roleTag === 'Main' && c.group !== 'later') holdLegTarget = c;
+            if (canHaveGearDots(c.curGearId) && c.curDots < 4 && c.group !== 'later') bpBlockedCorePieces.push(c);
             continue;
           }
+          if (needsMyth && remMyth < c.cost.mythBP) {
+            if (!holdMythTarget && c.roleTag === 'Main' && c.group !== 'later') holdMythTarget = c;
+            if (canHaveGearDots(c.curGearId) && c.curDots < 4 && c.group !== 'later') bpBlockedCorePieces.push(c);
+            continue;
+          }
+          if (remOre < c.cost.oreK) continue;
 
-          if (holdLegTarget && c.cost.legBP > 0 && (c.group === 'later' || (c.roleTag === '2nd' && plannerMode === 'strict'))) {
-            continue;
-          }
-          if (holdMythTarget && c.cost.mythBP > 0 && (c.group === 'later' || c.roleTag === '2nd')) {
-            continue;
+          // Respect Main BP hold in Strict Main mode
+          if (plannerMode === 'strict' && c.roleTag === '2nd') {
+            if (holdLegTarget && needsLeg) continue;
+            if (holdMythTarget && needsMyth) continue;
           }
 
           remOre -= c.cost.oreK;
@@ -3172,141 +2987,330 @@
           remMyth -= c.cost.mythBP;
           gearPlan.push(c);
           if (c.roleTag === 'Main') {
-            split.mainOre += c.cost.oreK;
-            split.mainLeg += c.cost.legBP;
-            split.mainMyth += c.cost.mythBP;
+            split.mainOre += c.cost.oreK; split.mainLeg += c.cost.legBP; split.mainMyth += c.cost.mythBP;
           } else {
-            split.secOre += c.cost.oreK;
-            split.secLeg += c.cost.legBP;
-            split.secMyth += c.cost.mythBP;
+            split.secOre += c.cost.oreK; split.secLeg += c.cost.legBP; split.secMyth += c.cost.mythBP;
           }
         }
 
-        for (const s of skillCandidates) {
-          if (remMedals < s.medalsK) {
-            if (!holdSkillTarget && s.roleTag === 'Main' && s.group !== 'later') {
-              holdSkillTarget = s;
+        // Dot-push Ore dumps (full 4/4 or partial 1/4-3/4) on BP-blocked core gear
+        for (const b of bpBlockedCorePieces) {
+          if (remOre <= 0) break;
+          const tierOre = DOT_TIER_ORE_K[b.curGearId] || 15;
+          const orePerDot = tierOre / 4;
+          const dotsNeeded = 4 - b.curDots;
+          if (dotsNeeded <= 0) continue;
+
+          const affordableDots = Math.min(dotsNeeded, Math.floor(remOre / orePerDot));
+          if (affordableDots <= 0) continue;
+
+          const targetDots = b.curDots + affordableDots;
+          const spentOre = Math.round(affordableDots * orePerDot);
+          remOre -= spentOre;
+          gearPlan.push({
+            kind: 'dots',
+            squadId: b.squadId, roleTag: b.roleTag, heroId: b.heroId, heroName: b.heroName,
+            slotId: b.slotId, slotLabel: b.slotLabel,
+            targetDots,
+            milestoneLabel: `${getGearShortLabel(b.curGearId)} · ${targetDots}/4 (No BP)`,
+            cost: { oreK: spentOre, legBP: 0, mythBP: 0 }
+          });
+          if (b.roleTag === 'Main') split.mainOre += spentOre;
+          else split.secOre += spentOre;
+        }
+
+        // 2. SKILL MEDALS ALLOCATION
+        const skillCandidates = [];
+        const addSkillCandidates = (sq, roleTag) => {
+          if (!sq) return;
+          const secs = buildSkillsChecklist(sq);
+          const seenSkill = new Set();
+          for (const sec of secs) {
+            for (const r of sec.rows) {
+              if (r.locked || r.checked) continue;
+              const skKey = `${r.heroId}::${r.slotId}`;
+              if (seenSkill.has(skKey)) continue;
+              seenSkill.add(skKey);
+
+              const costK = SKILL_MEDAL_COSTS_K[r.level] || 20;
+              const hero = HERO_MAP[r.heroId];
+              let tierBase = 0;
+              if (roleTag === 'Main') {
+                tierBase = sec.id === 'now' ? 2000 : sec.id === 'next' ? 1400 : 600;
+              } else {
+                tierBase = plannerMode === 'balanced' && sec.id === 'now' ? 1500 : sec.id === 'now' ? 950 : sec.id === 'next' ? 600 : 250;
+              }
+              skillCandidates.push({
+                squadId: sq.id, roleTag, heroId: r.heroId, heroName: hero.name,
+                slotId: r.slotId, slotLabel: SKILL_LABELS[r.slotId],
+                level: r.level, badge: r.badge, group: sec.id, costK,
+                rankScore: tierBase + (r.score * 50)
+              });
             }
+          }
+        };
+        addSkillCandidates(main, 'Main');
+        addSkillCandidates(secondary, '2nd');
+        skillCandidates.sort((a, b) => b.rankScore - a.rankScore);
+
+        const skillPlan = [];
+        let holdSkillTarget = null;
+        for (const sk of skillCandidates) {
+          if (remMedals < sk.costK) {
+            if (!holdSkillTarget && sk.roleTag === 'Main' && sk.group !== 'later') holdSkillTarget = sk;
             continue;
           }
-
-          // Protect Skill Medals being saved for a higher-priority Main core skill
-          if (holdSkillTarget && (s.group === 'later' || (s.roleTag === '2nd' && plannerMode === 'strict'))) {
-            continue;
-          }
-
-          remMedals -= s.medalsK;
-          skillPlan.push(s);
-          if (s.roleTag === 'Main') split.mainMedals += s.medalsK;
-          else split.secMedals += s.medalsK;
+          if (plannerMode === 'strict' && holdSkillTarget && sk.roleTag === '2nd') continue;
+          remMedals -= sk.costK;
+          skillPlan.push(sk);
+          if (sk.roleTag === 'Main') split.mainMedals += sk.costK;
+          else split.secMedals += sk.costK;
         }
 
-        const holdTarget = holdLegTarget || holdMythTarget;
-        return { main, secondary, alerts, gearPlan, skillPlan, split, remOre, remLeg, remMyth, remMedals, holdTarget, holdSkillTarget };
+        // 3. EXCLUSIVE WEAPON SHARDS ALLOCATION
+        const ewCandidates = [];
+        const addEWCandidates = (sq, roleTag) => {
+          if (!sq || !sq.toggles.ewEnabled) return;
+          const secs = buildEWChecklist(sq);
+          const seenHero = new Set();
+          for (const sec of secs) {
+            if (sec.id === 'locked') continue;
+            for (const r of sec.rows) {
+              if (r.locked || r.checked || seenHero.has(r.heroId)) continue;
+              seenHero.add(r.heroId);
+              const hero = HERO_MAP[r.heroId];
+              const shardCost = EW_STEP_SHARDS[r.level] || 50;
+              let tierBase = 0;
+              if (roleTag === 'Main') {
+                tierBase = sec.id === 'spike' ? 2000 : sec.id === 'core' ? 1500 : 800;
+              } else {
+                tierBase = (plannerMode === 'balanced' && sec.id === 'spike') ? 1600 : sec.id === 'spike' ? 1050 : sec.id === 'core' ? 700 : 300;
+              }
+              ewCandidates.push({
+                squadId: sq.id, roleTag, heroId: r.heroId, heroName: hero.name,
+                ewSeason: hero.ewSeason, milestoneId: r.level, milestoneLabel: r.badge,
+                isUnlock: r.level === 1, group: sec.id, shardCost,
+                rankScore: tierBase - (hero.ewRank || 5) * 15
+              });
+            }
+          }
+        };
+        addEWCandidates(main, 'Main');
+        addEWCandidates(secondary, '2nd');
+        ewCandidates.sort((a, b) => b.rankScore - a.rankScore);
+
+        const ewPlan = [];
+        let holdEWTarget = null;
+
+        for (const ew of ewCandidates) {
+          const availHero = parseInt(remEWHero[ew.heroId], 10) || 0;
+          const eligibleChests = EW_CHOICE_CHESTS.filter(c => c.season <= state.season && c.heroes.includes(ew.heroId));
+          const availChestTotal = eligibleChests.reduce((sum, c) => sum + (parseInt(remEWBoxes[c.id], 10) || 0), 0);
+          const availUniv = ew.isUnlock ? 0 : remEWUniv;
+          const availDual = ew.isUnlock ? 0 : remEWDual;
+          const totalAvail = availHero + availUniv + availDual + availChestTotal;
+
+          if (totalAvail < ew.shardCost) {
+            if (!holdEWTarget && ew.roleTag === 'Main' && ew.group !== 'late') holdEWTarget = ew;
+            continue;
+          }
+
+          const usedHero = Math.min(availHero, ew.shardCost);
+          let need = ew.shardCost - usedHero;
+          const usedUniv = ew.isUnlock ? 0 : Math.min(availUniv, need);
+          need -= usedUniv;
+          const usedDual = ew.isUnlock ? 0 : Math.min(availDual, need);
+          need -= usedDual;
+
+          const usedBoxes = {};
+          for (const chest of eligibleChests) {
+            if (need <= 0) break;
+            const curB = parseInt(remEWBoxes[chest.id], 10) || 0;
+            if (curB <= 0) continue;
+            const take = Math.min(curB, need);
+            usedBoxes[chest.id] = take;
+            need -= take;
+          }
+
+          const usedBoxTotal = Object.values(usedBoxes).reduce((a, b) => a + b, 0);
+          const usesShared = (usedUniv + usedDual + usedBoxTotal) > 0;
+          if (holdEWTarget && usesShared && (ew.group === 'late' || (ew.roleTag === '2nd' && plannerMode === 'strict'))) {
+            continue;
+          }
+
+          remEWHero[ew.heroId] = availHero - usedHero;
+          remEWUniv -= usedUniv;
+          remEWDual -= usedDual;
+          for (const [boxId, amt] of Object.entries(usedBoxes)) {
+            remEWBoxes[boxId] = (parseInt(remEWBoxes[boxId], 10) || 0) - amt;
+          }
+
+          const parts = [];
+          if (usedHero > 0) parts.push(`${usedHero} Hero`);
+          if (usedUniv > 0) parts.push(`${usedUniv} Univ`);
+          if (usedDual > 0) parts.push(`${usedDual} Dual`);
+          for (const [boxId, amt] of Object.entries(usedBoxes)) {
+            parts.push(`${amt} Chest ${EW_CHEST_MAP[boxId]?.roman || boxId}`);
+          }
+
+          ewPlan.push({ ...ew, usedHero, usedUniv, usedDual, usedBoxes, sourceSummary: parts.join(' + ') });
+          if (ew.roleTag === 'Main') split.mainEW += ew.shardCost;
+          else split.secEW += ew.shardCost;
+        }
+
+        const remEWBoxTotal = Object.values(remEWBoxes).reduce((a, b) => a + (parseInt(b, 10) || 0), 0);
+        const remEWHeroTotal = Object.values(remEWHero).reduce((a, b) => a + (parseInt(b, 10) || 0), 0);
+
+        return {
+          main, secondary, alerts,
+          gearPlan, skillPlan, ewPlan,
+          split, remOre, remLeg, remMyth, remMedals,
+          remEWUniv, remEWDual, remEWBoxTotal, remEWHeroTotal,
+          holdTarget: holdLegTarget || holdMythTarget,
+          holdSkillTarget, holdEWTarget
+        };
       }
 
       function renderSpendPlanner() {
+        const p = getPlannerState();
+        const plannerMode = p.mode === 'balanced' ? 'balanced' : 'strict';
         const res = buildSpendPlan();
         const body = document.getElementById('spend-planner-body');
-        if (!body) return;
+        const modeDesc = document.getElementById('planner-mode-desc');
+
+        if (modeDesc) {
+          modeDesc.textContent = plannerMode === 'strict'
+            ? 'Strict Main: Funnels Blueprints, core Ore, Skill Medals, and EW Shards into your 1st march first. Secondary only gets leftover Ore when Main is waiting on Blueprints.'
+            : 'Balanced (2-March): Lets your 2nd march grab cheap, high-ROI upgrades (★2 Radars/Guns, Lv. 10–20 core skills, EW Lv. 10 spikes) ahead of Main late cleanup.';
+        }
 
         document.querySelectorAll('[data-planner-mode]').forEach(btn => {
           const active = btn.dataset.plannerMode === plannerMode;
           btn.className = `px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
-            active ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-slate-200'
+            active ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' : 'bg-slate-900 text-slate-400 border-slate-700'
           }`;
         });
-
-        const modeDesc = document.getElementById('planner-mode-desc');
-        if (modeDesc) {
-          modeDesc.textContent = plannerMode === 'strict'
-            ? 'Strict Main: Funnels all Blueprints, Skill Medals & core Ore into your 1st march first. Secondary only gets leftover resources when Main is capped or waiting on Blueprints. Best for 1v1 Arena & rallies.'
-            : 'Balanced (2-March): Lets Secondary grab high-ROI core gear (Lv. 20–40 & ★2 Radars/Guns) and cheap core skills (Lv. 10–20) ahead of Main’s expensive scaling and low-ROI slots. Best for 3v3 & 2-march wars.';
-        }
 
         if (!res.main) {
           body.innerHTML = `<p class="text-xs text-slate-400">Create a squad first to generate a spend plan.</p>`;
           return;
         }
 
-        const visibleGear = res.gearPlan.slice(0, 8);
-        const hiddenGearCount = Math.max(0, res.gearPlan.length - visibleGear.length);
-        const visibleSkills = res.skillPlan.slice(0, 8);
-        const hiddenSkillCount = Math.max(0, res.skillPlan.length - visibleSkills.length);
+        const ewRemParts = [`${res.remEWUniv} Univ`];
+        if (res.remEWDual > 0) ewRemParts.push(`${res.remEWDual} Dual`);
+        if (res.remEWBoxTotal > 0) ewRemParts.push(`${res.remEWBoxTotal} Chest`);
+        if (res.remEWHeroTotal > 0) ewRemParts.push(`${res.remEWHeroTotal} Hero`);
+
+        const maxVisibleGear = 12;
+        const shownGear = res.gearPlan.slice(0, maxVisibleGear);
+        const extraGearCount = Math.max(0, res.gearPlan.length - maxVisibleGear);
 
         body.innerHTML = `
           ${res.alerts.map(a => `
             <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-amber-500/10 border border-amber-500/35 text-xs text-amber-200">
-              <span class="flex-1 min-w-[200px] leading-relaxed">${escapeHtml(a.text)}</span>
-              <button type="button" data-enable-bp="${a.type}" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] cursor-pointer shrink-0">${a.actionLabel}</button>
+              <span class="flex-1 min-w-[200px]">${escapeHtml(a.text)}</span>
+              <button type="button" data-enable-bp="${a.type}" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] cursor-pointer shrink-0">${a.actionLabel}</button>
             </div>
           `).join('')}
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div class="bg-card border border-borderdim rounded-xl p-3 space-y-1">
-              <div class="text-[10px] font-bold uppercase text-sky-300 truncate">Main · ${escapeHtml(res.main.name)}</div>
-              <div class="text-xs text-slate-200">Ore: <b>${res.split.mainOre}k</b> · Leg BP: <b>${res.split.mainLeg}</b> · Mythic: <b>${res.split.mainMyth}</b></div>
-              <div class="text-xs text-slate-300">Skill Medals: <b class="text-amber-300">${res.split.mainMedals}k</b></div>
+              <div class="text-[10px] font-bold uppercase text-sky-300">Main · ${escapeHtml(res.main.name)}</div>
+              <div class="text-xs text-slate-200">Ore: <b>${Math.round(res.split.mainOre)}k</b> · Leg BP: <b>${res.split.mainLeg}</b> · Mythic: <b>${res.split.mainMyth}</b></div>
+              <div class="text-[11px] text-slate-300">Medals: <b>${Math.round(res.split.mainMedals)}k</b> · EW Shards: <b>${res.split.mainEW}</b></div>
             </div>
             <div class="bg-card border border-borderdim rounded-xl p-3 space-y-1">
-              <div class="text-[10px] font-bold uppercase text-emerald-300 truncate">Secondary · ${res.secondary ? escapeHtml(res.secondary.name) : 'None'}</div>
-              <div class="text-xs text-slate-200">Ore: <b>${res.split.secOre}k</b> · Leg BP: <b>${res.split.secLeg}</b> · Mythic: <b>${res.split.secMyth}</b></div>
-              <div class="text-xs text-slate-300">Skill Medals: <b class="text-amber-300">${res.split.secMedals}k</b></div>
+              <div class="text-[10px] font-bold uppercase text-emerald-300">Secondary · ${res.secondary ? escapeHtml(res.secondary.name) : 'None'}</div>
+              <div class="text-xs text-slate-200">Ore: <b>${Math.round(res.split.secOre)}k</b> · Leg BP: <b>${res.split.secLeg}</b> · Mythic: <b>${res.split.secMyth}</b></div>
+              <div class="text-[11px] text-slate-300">Medals: <b>${Math.round(res.split.secMedals)}k</b> · EW Shards: <b>${res.split.secEW}</b></div>
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-900/70 border border-slate-800 text-[11px] text-slate-400">
-            <span>Remaining / Hold: <span class="text-slate-200 font-semibold">${Math.round(res.remOre)}k Ore · ${res.remLeg} Leg BP · ${res.remMyth} Mythic BP · ${Math.round(res.remMedals)}k Medals</span></span>
+          <div class="px-3 py-2 rounded-xl bg-slate-900/70 border border-slate-800 text-[11px] text-slate-400">
+            Remaining / Hold: <span class="text-slate-200 font-semibold">${Math.round(res.remOre)}k Ore · ${res.remLeg} Leg BP · ${res.remMyth} Mythic BP · ${Math.round(res.remMedals)}k Medals · ${ewRemParts.join(' / ')} EW</span>
           </div>
 
           ${res.holdTarget ? `
             <div class="px-3 py-2 rounded-xl bg-sky-500/10 border border-sky-500/30 text-[11px] text-sky-200">
-              <strong>Gear Save Advice:</strong> Hold BP for <span class="text-white font-semibold">${escapeHtml(res.holdTarget.heroName)} · ${escapeHtml(res.holdTarget.slotLabel)} (${res.holdTarget.milestoneLabel})</span> — needs ${res.holdTarget.cost.oreK}k Ore${res.holdTarget.cost.legBP ? `, ${res.holdTarget.cost.legBP} Leg BP` : ''}${res.holdTarget.cost.mythBP ? `, ${res.holdTarget.cost.mythBP} Mythic BP` : ''}.
+              <strong>Gear Save Advice:</strong> Hold Blueprints for <span class="text-white font-semibold">${escapeHtml(res.holdTarget.heroName)} · ${escapeHtml(res.holdTarget.slotLabel)} (${res.holdTarget.milestoneLabel})</span> — needs ${res.holdTarget.cost.legBP ? `${res.holdTarget.cost.legBP} Leg BP` : ''}${res.holdTarget.cost.mythBP ? ` + ${res.holdTarget.cost.mythBP} Mythic BP` : ''}.
             </div>
           ` : ''}
 
           ${res.holdSkillTarget ? `
-            <div class="px-3 py-2 rounded-xl bg-sky-500/10 border border-sky-500/30 text-[11px] text-sky-200">
-              <strong>Skill Save Advice:</strong> Hold Skill Medals for <span class="text-white font-semibold">${escapeHtml(res.holdSkillTarget.heroName)} · ${escapeHtml(res.holdSkillTarget.slotLabel)} (${res.holdSkillTarget.milestoneLabel})</span> — needs ~${res.holdSkillTarget.medalsK}k Medals.
+            <div class="px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-200">
+              <strong>Skill Save Advice:</strong> Hold Skill Medals for <span class="text-white font-semibold">${escapeHtml(res.holdSkillTarget.heroName)} · ${escapeHtml(res.holdSkillTarget.slotLabel)} (${res.holdSkillTarget.badge})</span> — needs ~${res.holdSkillTarget.costK}k Medals.
             </div>
           ` : ''}
 
-          <div class="space-y-1.5">
-            <span class="block text-[11px] font-semibold text-slate-400">Gear Spend Order</span>
-            ${visibleGear.length ? visibleGear.map((item, idx) => `
-              <div class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-xl px-3 py-2 text-xs">
-                <div class="min-w-0 truncate">
-                  <span class="text-amber-400 font-bold mr-1">${idx + 1}.</span>
-                  <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold mr-1.5 ${item.roleTag === 'Main' ? 'bg-sky-500/15 text-sky-300' : 'bg-emerald-500/15 text-emerald-300'}">${item.roleTag}</span>
-                  <span class="text-white font-semibold">${escapeHtml(item.heroName)}</span>
-                  <span class="text-slate-400">· ${escapeHtml(item.slotLabel)} → <b class="text-amber-300">${item.milestoneLabel}</b></span>
+          ${res.holdEWTarget ? `
+            <div class="px-3 py-2 rounded-xl bg-purple-500/10 border border-purple-500/30 text-[11px] text-purple-200">
+              <strong>EW Save Advice:</strong> Hold ${res.holdEWTarget.isUnlock ? `Choice Chest ${EW_CHOICE_CHESTS.find(c => c.heroes.includes(res.holdEWTarget.heroId))?.roman || ''}+ / Hero shards` : 'EW Shards'} for <span class="text-white font-semibold">${escapeHtml(res.holdEWTarget.heroName)} (${res.holdEWTarget.milestoneLabel})</span> — needs ~${res.holdEWTarget.shardCost} shards.
+            </div>
+          ` : ''}
+
+          <!-- GEAR SPEND ORDER -->
+          <div>
+            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Gear Spend Order</h3>
+            <div class="space-y-1.5">
+              ${shownGear.length ? shownGear.map((item, idx) => `
+                <div class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-xl px-3 py-2 text-xs">
+                  <div class="min-w-0">
+                    <span class="text-amber-400 font-bold mr-1.5">${idx + 1}.</span>
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold mr-1.5 ${item.roleTag === 'Main' ? 'bg-sky-500/15 text-sky-300' : 'bg-emerald-500/15 text-emerald-300'}">${item.roleTag}</span>
+                    <span class="text-white font-semibold">${escapeHtml(item.heroName)}</span>
+                    <span class="text-slate-400">· ${escapeHtml(item.slotLabel)} → <b class="text-amber-300">${item.milestoneLabel}</b></span>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-[10px] text-slate-400">${item.cost.oreK}k${item.cost.legBP ? ` · ${item.cost.legBP}L` : ''}${item.cost.mythBP ? ` · ${item.cost.mythBP}M` : ''}</span>
+                    <button type="button" data-apply-gear="${idx}" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[10px] cursor-pointer">Apply</button>
+                  </div>
                 </div>
-                <div class="flex items-center gap-2 shrink-0">
-                  <span class="text-[10px] text-slate-400">${item.cost.oreK}k${item.cost.legBP ? ` · ${item.cost.legBP}L` : ''}${item.cost.mythBP ? ` · ${item.cost.mythBP}M` : ''}</span>
-                  <button type="button" data-apply-gear="${idx}" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[10px] cursor-pointer">Apply</button>
-                </div>
-              </div>
-            `).join('') : `<p class="text-xs text-slate-400 py-1.5">No affordable gear upgrades — hold Ore &amp; Blueprints for your next milestone.</p>`}
-            ${hiddenGearCount > 0 ? `<p class="text-[11px] text-slate-500 pt-0.5">+ ${hiddenGearCount} more affordable gear upgrade${hiddenGearCount > 1 ? 's' : ''} included in the budget split above.</p>` : ''}
+              `).join('') : `<p class="text-xs text-slate-400">No affordable gear milestones right now — consider holding for your next chest/event.</p>`}
+              ${extraGearCount > 0 ? `<p class="text-[10px] text-slate-500 text-center pt-1">+ ${extraGearCount} more affordable gear step(s) included in totals above</p>` : ''}
+            </div>
           </div>
 
-          <div class="space-y-1.5 pt-1">
-            <span class="block text-[11px] font-semibold text-slate-400">Skill Medal Spend Order</span>
-            ${visibleSkills.length ? visibleSkills.map((item, idx) => `
-              <div class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-xl px-3 py-2 text-xs">
-                <div class="min-w-0 truncate">
-                  <span class="text-amber-400 font-bold mr-1">${idx + 1}.</span>
-                  <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold mr-1.5 ${item.roleTag === 'Main' ? 'bg-sky-500/15 text-sky-300' : 'bg-emerald-500/15 text-emerald-300'}">${item.roleTag}</span>
-                  <span class="text-white font-semibold">${escapeHtml(item.heroName)}</span>
-                  <span class="text-slate-400">· ${escapeHtml(item.slotLabel)} → <b class="text-amber-300">${item.milestoneLabel}</b></span>
+          <!-- SKILL MEDAL SPEND ORDER -->
+          <div>
+            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Skill Medal Spend Order</h3>
+            <div class="space-y-1.5">
+              ${res.skillPlan.length ? res.skillPlan.slice(0, 8).map((item, idx) => `
+                <div class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-xl px-3 py-2 text-xs">
+                  <div class="min-w-0">
+                    <span class="text-emerald-400 font-bold mr-1.5">${idx + 1}.</span>
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold mr-1.5 ${item.roleTag === 'Main' ? 'bg-sky-500/15 text-sky-300' : 'bg-emerald-500/15 text-emerald-300'}">${item.roleTag}</span>
+                    <span class="text-white font-semibold">${escapeHtml(item.heroName)}</span>
+                    <span class="text-slate-400">· ${escapeHtml(item.slotLabel)} → <b class="text-emerald-300">${item.badge}</b></span>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-[10px] text-slate-400">${item.costK}k</span>
+                    <button type="button" data-apply-skill="${idx}" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-[10px] cursor-pointer">Apply</button>
+                  </div>
                 </div>
-                <div class="flex items-center gap-2 shrink-0">
-                  <span class="text-[10px] text-slate-400">~${item.medalsK}k</span>
-                  <button type="button" data-apply-skill="${idx}" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[10px] cursor-pointer">Apply</button>
+              `).join('') : `<p class="text-xs text-slate-400">No affordable skill milestones for your current medal budget.</p>`}
+            </div>
+          </div>
+
+          <!-- EW SHARD SPEND ORDER -->
+          <div>
+            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Exclusive Weapon Spend Order</h3>
+            <div class="space-y-1.5">
+              ${res.ewPlan.length ? res.ewPlan.slice(0, 8).map((item, idx) => `
+                <div class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-xl px-3 py-2 text-xs">
+                  <div class="min-w-0">
+                    <span class="text-purple-400 font-bold mr-1.5">${idx + 1}.</span>
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold mr-1.5 ${item.roleTag === 'Main' ? 'bg-sky-500/15 text-sky-300' : 'bg-emerald-500/15 text-emerald-300'}">${item.roleTag}</span>
+                    <span class="text-white font-semibold">${escapeHtml(item.heroName)}</span>
+                    <span class="text-slate-400">· EW → <b class="text-purple-300">${item.milestoneLabel}</b></span>
+                    <div class="text-[10px] text-slate-500 mt-0.5">Uses: ${escapeHtml(item.sourceSummary)}</div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-[10px] text-slate-400">${item.shardCost}</span>
+                    <button type="button" data-apply-ew="${idx}" class="px-2.5 py-1 rounded-lg bg-purple-500 hover:bg-purple-400 text-slate-950 font-bold text-[10px] cursor-pointer">Apply</button>
+                  </div>
                 </div>
-              </div>
-            `).join('') : `<p class="text-xs text-slate-400 py-1.5">No affordable skill upgrades — hold Skill Medals for your next milestone.</p>`}
-            ${hiddenSkillCount > 0 ? `<p class="text-[11px] text-slate-500 pt-0.5">+ ${hiddenSkillCount} more affordable skill upgrade${hiddenSkillCount > 1 ? 's' : ''} included in the budget split above.</p>` : ''}
+              `).join('') : `<p class="text-xs text-slate-400">Add EW Shards or Choice Chests above to plan Exclusive Weapon upgrades.</p>`}
+            </div>
           </div>
         `;
 
@@ -3315,9 +3319,7 @@
             if (!res.secondary) return;
             if (btn.dataset.enableBp === 'leg') res.secondary.toggles.legendaryBP = true;
             if (btn.dataset.enableBp === 'myth') res.secondary.toggles.mythicBP = true;
-            saveState();
-            renderSpendPlanner();
-            renderApp();
+            saveState(); renderSpendPlanner(); renderApp();
             showToast(`Enabled ${btn.dataset.enableBp === 'leg' ? 'Legendary' : 'Mythic'} BP for ${res.secondary.name}.`);
           });
         });
@@ -3326,22 +3328,16 @@
           btn.addEventListener('click', () => {
             const item = res.gearPlan[parseInt(btn.dataset.applyGear, 10)];
             if (!item) return;
-            if (item.dotsOnly) {
-              setHeroGearDots(item.squadId, item.heroId, item.slotId, 4);
+            if (item.kind === 'dots') {
+              setHeroGearDots(item.squadId, item.heroId, item.slotId, item.targetDots);
             } else {
               setHeroGearToLevel(item.squadId, item.heroId, item.slotId, item.milestoneId);
             }
-
-            const oreInput = document.getElementById('planner-ore');
-            const legInput = document.getElementById('planner-leg-bp');
-            const mythInput = document.getElementById('planner-myth-bp');
-            oreInput.value = String(Math.max(0, Math.round((parseFloat(oreInput.value) || 0) - item.cost.oreK)));
-            legInput.value = String(Math.max(0, (parseInt(legInput.value, 10) || 0) - item.cost.legBP));
-            mythInput.value = String(Math.max(0, (parseInt(mythInput.value, 10) || 0) - item.cost.mythBP));
-
-            saveState();
-            renderSpendPlanner();
-            renderApp();
+            p.ore = Math.max(0, Math.round((parseFloat(p.ore) || 0) - item.cost.oreK));
+            p.legBP = Math.max(0, (parseInt(p.legBP, 10) || 0) - item.cost.legBP);
+            p.mythBP = Math.max(0, (parseInt(p.mythBP, 10) || 0) - item.cost.mythBP);
+            syncPlannerInputsFromState();
+            saveState(); renderSpendPlanner(); renderApp();
             showToast(`Applied ${item.heroName} ${item.slotLabel} → ${item.milestoneLabel}.`);
           });
         });
@@ -3352,47 +3348,66 @@
             if (!item) return;
             const sq = state.squads.find(s => s.id === item.squadId);
             if (!sq) return;
-            const maxSkill = getHeroMaxSkill(sq, item.heroId);
-            setHeroSkillToLevel(item.squadId, item.heroId, item.slotId, item.milestoneId, maxSkill);
+            setHeroSkillToLevel(item.squadId, item.heroId, item.slotId, item.level, getHeroMaxSkill(sq, item.heroId));
+            p.medals = Math.max(0, Math.round((parseFloat(p.medals) || 0) - item.costK));
+            syncPlannerInputsFromState();
+            saveState(); renderSpendPlanner(); renderApp();
+            showToast(`Applied ${item.heroName} ${item.slotLabel} → ${item.badge}.`);
+          });
+        });
 
-            const medalsInput = document.getElementById('planner-medals');
-            medalsInput.value = String(Math.max(0, Math.round((parseFloat(medalsInput.value) || 0) - item.medalsK)));
+        body.querySelectorAll('[data-apply-ew]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const item = res.ewPlan[parseInt(btn.dataset.applyEw, 10)];
+            if (!item) return;
+            setHeroEWToLevel(item.squadId, item.heroId, item.milestoneId);
 
-            saveState();
-            renderSpendPlanner();
-            renderApp();
-            showToast(`Applied ${item.heroName} ${item.slotLabel} → ${item.milestoneLabel}.`);
+            if (item.usedHero > 0) {
+              const leftH = Math.max(0, (parseInt(p.ewHero[item.heroId], 10) || 0) - item.usedHero);
+              if (leftH > 0) p.ewHero[item.heroId] = leftH; else delete p.ewHero[item.heroId];
+            }
+            if (item.usedBoxes) {
+              for (const [sKey, amt] of Object.entries(item.usedBoxes)) {
+                const leftB = Math.max(0, (parseInt(p.ewBoxes[sKey], 10) || 0) - amt);
+                if (leftB > 0) p.ewBoxes[sKey] = leftB; else delete p.ewBoxes[sKey];
+              }
+            }
+            if (item.usedUniv > 0) p.ewUniv = Math.max(0, (parseInt(p.ewUniv, 10) || 0) - item.usedUniv);
+            if (item.usedDual > 0) p.ewDualBox = Math.max(0, (parseInt(p.ewDualBox, 10) || 0) - item.usedDual);
+
+            syncPlannerInputsFromState();
+            renderPlannerEWSources();
+            saveState(); renderSpendPlanner(); renderApp();
+            showToast(`Applied ${item.heroName} EW → ${item.milestoneLabel}.`);
           });
         });
       }
 
       function openSpendPlanner() {
+        syncPlannerInputsFromState();
+        renderPlannerEWSources();
         renderSpendPlanner();
         document.getElementById('modal-spend-planner').classList.remove('hidden');
       }
 
       // =========================================================================
-      // 10. BACKUP MODAL (FILE + JSON OPTION)
+      // 10. BACKUP MODAL, CONFIRMATION & TOAST UTILITIES
       // =========================================================================
       let backupMode = 'export';
-
       function openBackupModal(mode) {
         backupMode = mode;
         const title = document.getElementById('backup-modal-title');
         const actions = document.getElementById('backup-file-actions');
         const textarea = document.getElementById('backup-textarea');
         const primaryBtn = document.getElementById('btn-backup-primary');
-        const summary = document.getElementById('backup-summary');
-        summary.classList.add('hidden');
+        document.getElementById('backup-summary').classList.add('hidden');
 
         if (mode === 'export') {
           title.textContent = 'Export Backup';
           textarea.value = JSON.stringify(state, null, 2);
           textarea.readOnly = true;
           primaryBtn.textContent = 'Copy JSON';
-          actions.innerHTML = `
-            <button id="btn-download-json" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 cursor-pointer">Download .json File</button>
-          `;
+          actions.innerHTML = `<button id="btn-download-json" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 cursor-pointer">Download .json File</button>`;
           document.getElementById('btn-download-json').addEventListener('click', () => {
             const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
@@ -3422,13 +3437,9 @@
             reader.readAsText(file);
           });
         }
-
         document.getElementById('modal-backup').classList.remove('hidden');
       }
 
-      // =========================================================================
-      // 11. CUSTOM CONFIRMATION & TOAST UTILITIES
-      // =========================================================================
       let confirmCallback = null;
       function openConfirm(title, message, onOk) {
         document.getElementById('confirm-title').textContent = title;
@@ -3454,85 +3465,68 @@
       }
 
       function escapeHtml(str) {
-        return String(str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       }
 
       // =========================================================================
-      // 12. INITIALIZATION (ONE-TIME EVENT BINDINGS)
+      // 11. INITIALIZATION
       // =========================================================================
       function init() {
         populateQuickSetStaticOptions();
 
         document.getElementById('select-hq').addEventListener('change', e => {
           state.hqLevel = parseInt(e.target.value, 10) || 30;
-          saveState();
-          renderApp();
+          saveState(); renderApp();
         });
         document.getElementById('select-season').addEventListener('change', e => {
           state.season = parseInt(e.target.value, 10);
-          saveState();
-          renderApp();
+          saveState(); renderApp();
         });
         document.getElementById('btn-open-export').addEventListener('click', () => openBackupModal('export'));
         document.getElementById('btn-open-import').addEventListener('click', () => openBackupModal('import'));
         document.getElementById('btn-open-spend-planner').addEventListener('click', openSpendPlanner);
 
-        document.getElementById('btn-close-spend-planner').addEventListener('click', () => document.getElementById('modal-spend-planner').classList.add('hidden'));
-        document.getElementById('btn-done-spend-planner').addEventListener('click', () => document.getElementById('modal-spend-planner').classList.add('hidden'));
+        ['btn-close-spend-planner', 'btn-done-spend-planner'].forEach(id => {
+          document.getElementById(id).addEventListener('click', () => document.getElementById('modal-spend-planner').classList.add('hidden'));
+        });
         document.querySelectorAll('[data-planner-mode]').forEach(btn => {
           btn.addEventListener('click', () => {
-            plannerMode = btn.dataset.plannerMode;
-            renderSpendPlanner();
+            getPlannerState().mode = btn.dataset.plannerMode === 'balanced' ? 'balanced' : 'strict';
+            saveState(); renderSpendPlanner();
           });
         });
-        ['planner-ore', 'planner-leg-bp', 'planner-myth-bp', 'planner-medals'].forEach(id => {
-          document.getElementById(id).addEventListener('input', renderSpendPlanner);
+        [
+          ['planner-ore', 'ore', parseFloat],
+          ['planner-leg-bp', 'legBP', v => parseInt(v, 10)],
+          ['planner-myth-bp', 'mythBP', v => parseInt(v, 10)],
+          ['planner-medals', 'medals', parseFloat]
+        ].forEach(([elId, key, parser]) => {
+          document.getElementById(elId).addEventListener('input', e => {
+            getPlannerState()[key] = Math.max(0, parser(e.target.value) || 0);
+            saveState(); renderSpendPlanner();
+          });
         });
 
-        document.getElementById('btn-view-squads').addEventListener('click', () => {
-          state.activeView = 'squads';
-          saveState();
-          renderApp();
-        });
-        document.getElementById('btn-view-tech').addEventListener('click', () => {
-          state.activeView = 'tech';
-          saveState();
-          renderApp();
-        });
+        document.getElementById('btn-view-squads').addEventListener('click', () => { state.activeView = 'squads'; saveState(); renderApp(); });
+        document.getElementById('btn-view-tech').addEventListener('click', () => { state.activeView = 'tech'; saveState(); renderApp(); });
 
         document.getElementById('input-squad-name').addEventListener('input', updateSaveSquadBtn);
-        document.getElementById('btn-close-squad-editor').addEventListener('click', () => document.getElementById('modal-squad-editor').classList.add('hidden'));
-        document.getElementById('btn-cancel-squad-editor').addEventListener('click', () => document.getElementById('modal-squad-editor').classList.add('hidden'));
+        ['btn-close-squad-editor', 'btn-cancel-squad-editor'].forEach(id => {
+          document.getElementById(id).addEventListener('click', () => document.getElementById('modal-squad-editor').classList.add('hidden'));
+        });
         document.getElementById('btn-save-squad').addEventListener('click', () => {
           const name = document.getElementById('input-squad-name').value.trim();
           if (!name || !editorState.slots.every(Boolean)) return;
-
           const priority = document.getElementById('select-editor-priority').value || 'main';
           const techSquadSlot = parseInt(document.getElementById('select-editor-tech-slot').value, 10) || 1;
-
           if (editorState.editingId) {
             const sq = state.squads.find(s => s.id === editorState.editingId);
-            if (sq) {
-              sq.name = name;
-              sq.slots = [...editorState.slots];
-              sq.priority = priority;
-              sq.techSquadSlot = techSquadSlot;
-            }
+            if (sq) { sq.name = name; sq.slots = [...editorState.slots]; sq.priority = priority; sq.techSquadSlot = techSquadSlot; }
           } else {
             const newId = 'sq_' + Date.now().toString(36);
             state.squads.push({
-              id: newId,
-              name,
-              slots: [...editorState.slots],
-              priority,
-              techSquadSlot,
-              gearMode: 'Balanced',
-              droneChipSet: 'None',
-              droneChipMode: 'Simple',
+              id: newId, name, slots: [...editorState.slots], priority, techSquadSlot,
+              gearMode: 'Balanced', droneChipSet: 'None', droneChipMode: 'Simple',
               droneChips: defaultDroneChips(),
               toggles: { legendaryBP: true, mythicBP: true, ewEnabled: true },
               swapDismissal: null
@@ -3545,12 +3539,13 @@
           showToast('Squad saved.');
         });
 
-        document.getElementById('qs-ew-level').addEventListener('change', syncQuickSetSkillCaps);
-        ['qs-gear-gun', 'qs-gear-armor', 'qs-gear-chip', 'qs-gear-radar'].forEach(id => {
-          document.getElementById(id).addEventListener('change', syncQuickSetGearDots);
+        ['gun', 'armor', 'chip', 'radar'].forEach(slot => {
+          document.getElementById(`qs-gear-${slot}`).addEventListener('change', syncQuickSetGearDots);
         });
-        document.getElementById('btn-close-qs').addEventListener('click', () => document.getElementById('modal-quick-set').classList.add('hidden'));
-        document.getElementById('btn-qs-cancel').addEventListener('click', () => document.getElementById('modal-quick-set').classList.add('hidden'));
+        document.getElementById('qs-ew-level').addEventListener('change', syncQuickSetSkillCaps);
+        ['btn-close-qs', 'btn-qs-cancel'].forEach(id => {
+          document.getElementById(id).addEventListener('click', () => document.getElementById('modal-quick-set').classList.add('hidden'));
+        });
         document.getElementById('btn-qs-clear').addEventListener('click', () => {
           if (!activeQuickSet) return;
           clearHeroProgress(activeQuickSet.squadId, activeQuickSet.heroId);
@@ -3566,17 +3561,14 @@
           const hero = HERO_MAP[heroId];
           if (!squad || !hero) return;
 
-          setHeroGearToLevel(squadId, heroId, 'gun', document.getElementById('qs-gear-gun').value);
-          setHeroGearDots(squadId, heroId, 'gun', document.getElementById('qs-dots-gun').value);
-          setHeroGearToLevel(squadId, heroId, 'armor', document.getElementById('qs-gear-armor').value);
-          setHeroGearDots(squadId, heroId, 'armor', document.getElementById('qs-dots-armor').value);
-          setHeroGearToLevel(squadId, heroId, 'chip', document.getElementById('qs-gear-chip').value);
-          setHeroGearDots(squadId, heroId, 'chip', document.getElementById('qs-dots-chip').value);
-          setHeroGearToLevel(squadId, heroId, 'radar', document.getElementById('qs-gear-radar').value);
-          setHeroGearDots(squadId, heroId, 'radar', document.getElementById('qs-dots-radar').value);
+          ['gun', 'armor', 'chip', 'radar'].forEach(slot => {
+            const gVal = document.getElementById(`qs-gear-${slot}`).value;
+            const dVal = document.getElementById(`qs-dots-${slot}`).value;
+            setHeroGearToLevel(squadId, heroId, slot, gVal);
+            setHeroGearDots(squadId, heroId, slot, dVal);
+          });
 
-          const ewAllowed = squad.toggles.ewEnabled && hero.ewSeason && state.season >= hero.ewSeason;
-          if (ewAllowed) {
+          if (squad.toggles.ewEnabled && hero.ewSeason && state.season >= hero.ewSeason) {
             setHeroEWToLevel(squadId, heroId, document.getElementById('qs-ew-level').value);
           }
 
@@ -3595,20 +3587,20 @@
           showToast(`${hero.name} updated.`);
         });
 
-        const closeChips = () => {
-          document.getElementById('modal-drone-chips').classList.add('hidden');
-          renderApp();
-        };
-        document.getElementById('btn-close-chips').addEventListener('click', closeChips);
-        document.getElementById('btn-save-chips').addEventListener('click', closeChips);
+        ['btn-close-chips', 'btn-save-chips'].forEach(id => {
+          document.getElementById(id).addEventListener('click', () => {
+            document.getElementById('modal-drone-chips').classList.add('hidden');
+            renderApp();
+          });
+        });
 
-        const closeGearOverview = () => document.getElementById('modal-gear-overview').classList.add('hidden');
-        document.getElementById('btn-close-gear-overview').addEventListener('click', closeGearOverview);
-        document.getElementById('btn-done-gear-overview').addEventListener('click', closeGearOverview);
+        ['btn-close-gear-overview', 'btn-done-gear-overview'].forEach(id => {
+          document.getElementById(id).addEventListener('click', () => document.getElementById('modal-gear-overview').classList.add('hidden'));
+        });
 
-        const closeBackup = () => document.getElementById('modal-backup').classList.add('hidden');
-        document.getElementById('btn-close-backup').addEventListener('click', closeBackup);
-        document.getElementById('btn-cancel-backup').addEventListener('click', closeBackup);
+        ['btn-close-backup', 'btn-cancel-backup'].forEach(id => {
+          document.getElementById(id).addEventListener('click', () => document.getElementById('modal-backup').classList.add('hidden'));
+        });
         document.getElementById('btn-backup-primary').addEventListener('click', () => {
           const textarea = document.getElementById('backup-textarea');
           if (backupMode === 'export') {
@@ -3621,12 +3613,7 @@
             }
           } else {
             let parsed;
-            try {
-              parsed = JSON.parse(textarea.value);
-            } catch (e) {
-              showToast('Invalid JSON format.', 'error');
-              return;
-            }
+            try { parsed = JSON.parse(textarea.value); } catch (e) { showToast('Invalid JSON format.', 'error'); return; }
             openConfirm('Replace Current State?', 'Importing will replace your current squads and progress.', () => {
               const res = sanitizeState(parsed);
               state = res.state;
