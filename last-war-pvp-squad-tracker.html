@@ -325,7 +325,7 @@
       <div class="flex items-center justify-between px-4 py-3 border-b border-borderdim">
         <div class="min-w-0 pr-2">
           <h2 id="lbl-sp-title" class="text-sm sm:text-base font-bold text-white truncate">Spend Planner</h2>
-          <p id="lbl-sp-sub" class="text-[11px] text-slate-400 truncate">Main vs. Secondary Ore, Blueprints, Skill Medals &amp; EW Shards</p>
+          <p id="lbl-sp-sub" class="text-[11px] text-slate-400 truncate">Main vs. 2nd &amp; 3rd Ore, Blueprints, Skill Medals &amp; EW Shards</p>
         </div>
         <button id="btn-close-spend-planner" type="button" class="text-slate-400 hover:text-white p-1 rounded-lg cursor-pointer shrink-0">✕</button>
       </div>
@@ -421,7 +421,7 @@
       'use strict';
 
       // =========================================================================
-      // 0. I18N DICTIONARY (EN / FR / IT / ES) — Internal keys remain unchanged
+      // 0. I18N DICTIONARY (EN / FR / IT / ES)
       // =========================================================================
       const I18N = {
         en: {
@@ -457,11 +457,11 @@
           edHelp: 'Tap a slot to select (tap again to deselect). Tap two filled slots to swap. Tap an available hero below to assign.',
           availRoster: 'Available Roster', seasonGated: 'Season-gated',
           spTitle: 'Spend Planner',
-          spSub: 'Main vs. Secondary Ore, Blueprints, Skill Medals & EW Shards',
+          spSub: 'Main vs. 2nd & 3rd Ore, Blueprints, Skill Medals & EW Shards',
           spStrict: 'Strict Main', spBalanced: 'Balanced (2-March)',
           spApprox: 'Uses approx. milestone costs',
-          spStrictDesc: 'Strict Main: Funnels Blueprints, core Ore, Skill Medals, and EW Shards into your 1st march first. Secondary only gets leftover Ore when Main is waiting on Blueprints.',
-          spBalancedDesc: 'Balanced (2-March): Lets your 2nd march grab cheap, high-ROI upgrades (★2 Radars/Guns, Lv. 10–20 core skills, EW Lv. 10 spikes) ahead of Main late cleanup.',
+          spStrictDesc: 'Strict Main: Funnels Blueprints, core Ore, Skill Medals, and EW Shards into your 1st march first. 2nd and 3rd squads only receive leftover overflow.',
+          spBalancedDesc: 'Balanced (2-March): Lets your 2nd march grab cheap, high-ROI upgrades ahead of Main late cleanup. 3rd squad remains low-priority overflow.',
           oreLabel: 'Upgrade Ore (k)', legBPLabel: 'Legendary BP', mythBPLabel: 'Mythic BP', medalsLabel: 'Skill Medals (k)',
           ewSummary: 'Exclusive Weapon Shards & Choice Chests',
           gearOrder: 'Gear Spend Order', skillOrder: 'Skill Medal Spend Order', ewOrder: 'Exclusive Weapon Spend Order',
@@ -510,11 +510,11 @@
           edHelp: 'Touchez un emplacement pour sélectionner. Touchez deux emplacements pleins pour échanger.',
           availRoster: 'Héros disponibles', seasonGated: 'Selon la saison',
           spTitle: 'Planificateur de dépenses',
-          spSub: 'Minerai, Plans, Médailles & Fragments d’Arme exclusive (Principale vs Secondaire)',
+          spSub: 'Minerai, Plans, Médailles & Fragments d’Arme exclusive (1re / 2e / 3e)',
           spStrict: 'Principale stricte', spBalanced: 'Équilibré (2 marches)',
           spApprox: 'Coûts approximatifs par palier',
-          spStrictDesc: 'Principale stricte : Concentre les Plans, Minerai, Médailles et Fragments sur votre 1re escouade.',
-          spBalancedDesc: 'Équilibré : Permet à la 2e escouade de prendre les paliers rentables (★2, compétences Niv. 10–20, Arme Ex. 10).',
+          spStrictDesc: 'Principale stricte : Concentre les ressources sur la 1re escouade. Les 2e et 3e ne reçoivent que le surplus.',
+          spBalancedDesc: 'Équilibré : Permet à la 2e escouade de prendre les paliers rentables. La 3e reste en surplus basse priorité.',
           oreLabel: 'Minerai (k)', legBPLabel: 'Plan légendaire', mythBPLabel: 'Plan mythique', medalsLabel: 'Médailles comp. (k)',
           ewSummary: 'Fragments d’Arme exclusive & Coffres au choix',
           gearOrder: 'Ordre d’équipement', skillOrder: 'Ordre des compétences', ewOrder: 'Ordre des Armes exclusives',
@@ -563,11 +563,11 @@
           edHelp: 'Tocca uno slot per selezionare. Tocca due slot pieni per scambiarli.',
           availRoster: 'Eroi disponibili', seasonGated: 'Per stagione',
           spTitle: 'Pianificatore risorse',
-          spSub: 'Minerale, Progetti, Medaglie & Frammenti Arma esclusiva',
+          spSub: 'Minerale, Progetti, Medaglie & Frammenti (1ª / 2ª / 3ª)',
           spStrict: 'Principale stretta', spBalanced: 'Bilanciato (2 marce)',
           spApprox: 'Costi approssimativi per traguardo',
-          spStrictDesc: 'Principale stretta: Concentra Progetti, Minerale, Medaglie e Frammenti sulla 1ª squadra.',
-          spBalancedDesc: 'Bilanciato: Permette alla 2ª squadra di prendere potenziamenti convenienti (★2, abilità Lv. 10–20, Arma Es. 10).',
+          spStrictDesc: 'Principale stretta: Concentra le risorse sulla 1ª squadra. La 2ª e la 3ª ricevono solo gli avanzi.',
+          spBalancedDesc: 'Bilanciato: Permette alla 2ª squadra potenziamenti convenienti. La 3ª resta a bassa priorità.',
           oreLabel: 'Minerale (k)', legBPLabel: 'Progetto legg.', mythBPLabel: 'Progetto mitico', medalsLabel: 'Medaglie abilità (k)',
           ewSummary: 'Frammenti Arma esclusiva & Bauli a scelta',
           gearOrder: 'Ordine equipaggiamento', skillOrder: 'Ordine abilità', ewOrder: 'Ordine Armi esclusive',
@@ -616,11 +616,11 @@
           edHelp: 'Toca un espacio para seleccionar. Toca dos espacios llenos para intercambiar.',
           availRoster: 'Héroes disponibles', seasonGated: 'Por temporada',
           spTitle: 'Planificador de gasto',
-          spSub: 'Mineral, Planos, Medallas y Fragmentos de Arma exclusiva',
+          spSub: 'Mineral, Planos, Medallas y Fragmentos (1.º / 2.º / 3.º)',
           spStrict: 'Principal estricta', spBalanced: 'Equilibrado (2 marchas)',
           spApprox: 'Costos aproximados por hito',
-          spStrictDesc: 'Principal estricta: Concentra Planos, Mineral, Medallas y Fragmentos en tu 1.er escuadrón.',
-          spBalancedDesc: 'Equilibrado: Permite al 2.º escuadrón tomar mejoras rentables (★2, habilidades Nv. 10–20, Arma Ex. 10).',
+          spStrictDesc: 'Principal estricta: Concentra los recursos en el 1.er escuadrón. El 2.º y 3.º solo reciben sobrantes.',
+          spBalancedDesc: 'Equilibrado: Permite al 2.º escuadrón tomar mejoras rentables. El 3.º queda como baja prioridad.',
           oreLabel: 'Mineral (k)', legBPLabel: 'Plano legend.', mythBPLabel: 'Plano mítico', medalsLabel: 'Medallas hab. (k)',
           ewSummary: 'Fragmentos de Arma exclusiva y Cofres',
           gearOrder: 'Orden de equipo', skillOrder: 'Orden de habilidades', ewOrder: 'Orden de Armas exclusivas',
@@ -717,8 +717,6 @@
       };
 
       const ROLE_LABELS = { carry: 'Carry', hybrid: 'Hybrid', support: 'Support', frontTank: 'Front' };
-      const PRIORITY_LABELS = { main: 'Main', secondary: '2nd', flex: '3rd' };
-
       const AFFINITY_COLORS = {
         Tank: 'text-sky-300 bg-sky-500/15 border-sky-500/30',
         Air: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30',
@@ -806,7 +804,6 @@
       const EW_LEVELS = [1, 3, 6, 9, 10, 12, 15, 18, 20, 21, 24, 27, 30];
       const AWAKEN_LEVELS = ['unlocked', '1', '2', '3', '4', '5'];
       const SKILL_SLOTS = ['basic', 'tactics', 'passive'];
-      const SKILL_LABELS = { basic: 'Basic', tactics: 'Tactics', passive: 'Passive' };
 
       const DRONE_CHIPS_META = [
         { key: 'lethalFirestorm', posClass: 'chip-pos-firestorm', name: 'Lethal Firestorm', role: 'Attack Skill', desc: 'Boosts ATK & back-line output' },
@@ -881,9 +878,7 @@
 
       function sanitizeState(raw) {
         const base = defaultState();
-        let restoredKeys = 0;
-        let skippedKeys = 0;
-
+        let restoredKeys = 0, skippedKeys = 0;
         if (!raw || typeof raw !== 'object') return { state: base, restoredKeys: 0, skippedKeys: 0 };
 
         base.lang = ['en', 'fr', 'it', 'es'].includes(raw.lang) ? raw.lang : 'en';
@@ -922,20 +917,17 @@
             else skippedKeys++;
           }
         }
-
         if (raw.gearDots && typeof raw.gearDots === 'object') {
           for (const [k, v] of Object.entries(raw.gearDots)) {
             const n = Math.min(4, Math.max(0, parseInt(v, 10) || 0));
             if (n > 0 && typeof k === 'string' && k.split('::').length === 3) base.gearDots[k] = n;
           }
         }
-
         if (raw.techProgress && typeof raw.techProgress === 'object') {
           for (const [k, v] of Object.entries(raw.techProgress)) {
             if (v === true && typeof k === 'string' && k.startsWith('tech::')) { base.techProgress[k] = true; restoredKeys++; }
           }
         }
-
         if (raw.planner && typeof raw.planner === 'object') {
           base.planner.mode = raw.planner.mode === 'balanced' ? 'balanced' : 'strict';
           base.planner.ore = Math.max(0, parseFloat(raw.planner.ore) || 0);
@@ -958,7 +950,6 @@
             }
           }
         }
-
         return { state: base, restoredKeys, skippedKeys };
       }
 
@@ -967,9 +958,7 @@
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return defaultState();
           return sanitizeState(JSON.parse(raw)).state;
-        } catch (e) {
-          return defaultState();
-        }
+        } catch (e) { return defaultState(); }
       }
 
       let state = loadState();
@@ -1000,13 +989,11 @@
         for (const lvl of EW_LEVELS) if (state.progress[makeKey(squadId, heroId, 'ew', 'ew', lvl)]) max = lvl;
         return max;
       }
-
       function getHeroMaxSkill(squad, heroId) {
         const hero = HERO_MAP[heroId];
         if (!hero || !squad.toggles.ewEnabled || !hero.ewSeason || state.season < hero.ewSeason) return 30;
         return Math.min(40, 30 + Math.floor(getHeroEWLevel(squad.id, heroId) / 3));
       }
-
       function getHeroSkillLevel(squadId, heroId, skillSlot) {
         let max = 0;
         for (const lvl of [10, 20, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]) {
@@ -1014,7 +1001,6 @@
         }
         return max;
       }
-
       function getHeroGearLevel(squadId, heroId, gearSlot) {
         let best = 'none', bestRank = 0;
         for (const g of GEAR_LEVELS) {
@@ -1024,25 +1010,20 @@
         }
         return best;
       }
-
       function getHeroGearDots(squadId, heroId, gearSlot) {
         if (!canHaveGearDots(getHeroGearLevel(squadId, heroId, gearSlot))) return 0;
         return Math.min(4, Math.max(0, parseInt(state.gearDots[makeDotKey(squadId, heroId, gearSlot)], 10) || 0));
       }
-
       function setHeroGearDots(squadId, heroId, gearSlot, dots) {
         const key = makeDotKey(squadId, heroId, gearSlot);
         const val = canHaveGearDots(getHeroGearLevel(squadId, heroId, gearSlot)) ? Math.min(4, Math.max(0, parseInt(dots, 10) || 0)) : 0;
-        if (val > 0) state.gearDots[key] = val;
-        else delete state.gearDots[key];
+        if (val > 0) state.gearDots[key] = val; else delete state.gearDots[key];
       }
-
       function getHeroAwakenLevel(squadId, heroId) {
         let best = null;
         for (const lvl of AWAKEN_LEVELS) if (state.progress[makeKey(squadId, heroId, 'awaken', 'awaken', lvl)]) best = lvl;
         return best;
       }
-
       function setHeroGearToLevel(squadId, heroId, gearSlot, targetId) {
         for (const g of GEAR_LEVELS) if (g.id !== 'none') delete state.progress[makeKey(squadId, heroId, 'gear', gearSlot, g.id)];
         delete state.gearDots[makeDotKey(squadId, heroId, gearSlot)];
@@ -1050,7 +1031,6 @@
         if (targetRank === 0) return;
         for (const g of GEAR_LEVELS) if (g.rank > 0 && g.rank <= targetRank) state.progress[makeKey(squadId, heroId, 'gear', gearSlot, g.id)] = true;
       }
-
       function setHeroSkillToLevel(squadId, heroId, skillSlot, targetLvl, maxSkill) {
         const clamped = Math.min(maxSkill, Math.max(0, parseInt(targetLvl, 10) || 0));
         for (const m of [10, 20, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]) {
@@ -1058,7 +1038,6 @@
           if (clamped >= m) state.progress[makeKey(squadId, heroId, 'skill', skillSlot, m)] = true;
         }
       }
-
       function setHeroEWToLevel(squadId, heroId, targetLvl) {
         const lvl = parseInt(targetLvl, 10) || 0;
         for (const m of EW_LEVELS) {
@@ -1066,7 +1045,6 @@
           if (lvl >= m) state.progress[makeKey(squadId, heroId, 'ew', 'ew', m)] = true;
         }
       }
-
       function setHeroAwakenToLevel(squadId, heroId, targetVal) {
         for (const m of AWAKEN_LEVELS) delete state.progress[makeKey(squadId, heroId, 'awaken', 'awaken', m)];
         if (!targetVal || targetVal === 'locked') return;
@@ -1074,13 +1052,11 @@
         if (idx === -1) return;
         for (let i = 0; i <= idx; i++) state.progress[makeKey(squadId, heroId, 'awaken', 'awaken', AWAKEN_LEVELS[i])] = true;
       }
-
       function clearHeroProgress(squadId, heroId) {
         const prefix = `${squadId}::${heroId}::`;
         for (const k of Object.keys(state.progress)) if (k.startsWith(prefix)) delete state.progress[k];
         for (const k of Object.keys(state.gearDots)) if (k.startsWith(prefix)) delete state.gearDots[k];
       }
-
       function deriveAffinity(slots) {
         const counts = { Tank: 0, Air: 0, Missile: 0 };
         let filled = 0;
@@ -1102,7 +1078,6 @@
         const s = Math.max(0, Math.min(10, parseInt(stars, 10) || 0));
         return s * 1.2 + (s >= 2 ? 2.0 : 0) + (s >= 5 ? 3.5 : 0) + (s >= 8 ? 5.0 : 0);
       }
-
       function getHeroChipBonuses(squad, hero) {
         let atkBonus = 0, defBonus = 0;
         if (squad.droneChipMode === 'Simple') {
@@ -1447,13 +1422,23 @@
         return sorted[0][1] > 0 ? sorted[0][0] : 'Tank';
       }
 
-      function getAccountTechContext() {
+      function getPrioritySquads() {
         const squads = state.squads;
-        const mainSquad = squads.find(s => s.priority === 'main') || squads[0] || null;
-        const secSquad = squads.find(s => s.id !== mainSquad?.id && s.priority === 'secondary') || squads.find(s => s.id !== mainSquad?.id) || null;
+        const main = squads.find(s => s.priority === 'main') || squads[0] || null;
+        const secondary = squads.find(s => s.id !== main?.id && s.priority === 'secondary')
+          || squads.find(s => s.id !== main?.id) || null;
+        const third = squads.find(s => s.id !== main?.id && s.id !== secondary?.id) || null;
+        return { main, secondary, third };
+      }
+
+      function getAccountTechContext() {
+        const { main: mainSquad, secondary: secSquad, third: thirdSquad } = getPrioritySquads();
         const mainType = mainSquad ? getDominantAffinityType(mainSquad.slots) : 'Tank';
         const secTypeRaw = secSquad ? getDominantAffinityType(secSquad.slots) : null;
         const secType = (secTypeRaw && secTypeRaw !== mainType) ? secTypeRaw : null;
+        const thirdTypeRaw = thirdSquad ? getDominantAffinityType(thirdSquad.slots) : null;
+        const thirdType = (thirdTypeRaw && thirdTypeRaw !== mainType && thirdTypeRaw !== secType) ? thirdTypeRaw : null;
+
         let mainFlexDef = null, mainFlexOff = null;
         if (mainSquad) {
           for (const fh of mainSquad.slots.map(id => HERO_MAP[id]).filter(h => h && h.affinity !== mainType)) {
@@ -1463,9 +1448,9 @@
         }
         const assignedSlots = new Map();
         const reg = (sq, rank) => { if (!sq) return; const n = sq.techSquadSlot || 1; if (!assignedSlots.has(n) || rank < assignedSlots.get(n).rank) assignedSlots.set(n, { slotNum: n, rank, squadName: sq.name }); };
-        reg(mainSquad, 1); reg(secSquad, 2);
+        reg(mainSquad, 1); reg(secSquad, 2); reg(thirdSquad, 3);
         if (assignedSlots.size === 0) assignedSlots.set(1, { slotNum: 1, rank: 1, squadName: 'Main Squad' });
-        return { mainSquad, secSquad, mainType, secType, mainFlexDef, mainFlexOff, assignedSlots: Array.from(assignedSlots.values()).sort((a, b) => a.rank - b.rank) };
+        return { mainSquad, secSquad, thirdSquad, mainType, secType, thirdType, mainFlexDef, mainFlexOff, assignedSlots: Array.from(assignedSlots.values()).sort((a, b) => a.rank - b.rank) };
       }
 
       function buildTechChecklist() {
@@ -1474,10 +1459,13 @@
         const sf80Done = Boolean(tp['tech::sf::80']);
         const items = [];
         const push = (key, cat, label, badge, group, score, opts = {}) => items.push({ key, cat, label, badge, group, score, synergyTag: opts.synergyTag || '', locked: Boolean(opts.locked), checked: opts.locked ? false : Boolean(tp[key]) });
+
         for (const s of ctx.assignedSlots) {
-          const g = s.rank === 1 ? 'now' : 'next', bs = s.rank === 1 ? 960 : 560;
-          push(`tech::sq${s.slotNum}::core`, 'core', `Squad ${s.slotNum} Tech · Core Combat`, `${s.rank === 1 ? 'Main' : '2nd'} · 50%`, g, bs + 20);
-          push(`tech::sq${s.slotNum}::max`, 'core', `Squad ${s.slotNum} Tech · Full Tree`, `${s.rank === 1 ? 'Main' : '2nd'} · 100%`, g, bs);
+          const g = s.rank === 1 ? 'now' : s.rank === 2 ? 'next' : 'later';
+          const bs = s.rank === 1 ? 960 : s.rank === 2 ? 560 : 280;
+          const rTag = s.rank === 1 ? 'Main' : s.rank === 2 ? '2nd' : '3rd';
+          push(`tech::sq${s.slotNum}::core`, 'core', `Squad ${s.slotNum} Tech · Core Combat`, `${rTag} · 50%`, g, bs + 20);
+          push(`tech::sq${s.slotNum}::max`, 'core', `Squad ${s.slotNum} Tech · Full Tree`, `${rTag} · 100%`, g, bs);
         }
         push('tech::sf::unitx', 'core', 'Special Forces · Unit X (T10)', 'T10', 'now', 930);
         push('tech::sf::morale', 'core', 'Special Forces · Morale (Lv. 10)', 'PvP Core', 'now', 900);
@@ -1488,12 +1476,18 @@
         push('tech::hero::bottom4', 'hero', 'Hero · Bottom 4 Global Nodes', 'All', 'now', 845);
         push(`tech::hero::${ctx.mainType.toLowerCase()}_g2`, 'hero', `Hero · ${ctx.mainType} · Group 2`, 'Main · G2', 'now', 835);
         if (ctx.mainFlexDef) push(`tech::hero::flex_def_${ctx.mainFlexDef.type.toLowerCase()}`, 'hero', `Hero · ${ctx.mainFlexDef.type} HP & DEF`, `4+1 ${ctx.mainFlexDef.heroName}`, 'next', 700, { synergyTag: '⚡' });
+        if (ctx.secType) push(`tech::hero::${ctx.secType.toLowerCase()}_g1`, 'hero', `Hero · ${ctx.secType} · Group 1 & 2`, '2nd', 'next', 620);
+        if (ctx.thirdType) push(`tech::hero::${ctx.thirdType.toLowerCase()}_g1`, 'hero', `Hero · ${ctx.thirdType} · Group 1 & 2`, '3rd', 'later', 260);
+
         if (!sf80Done) push(`tech::mast::${ctx.mainType.toLowerCase()}::locked`, 'mastery', `${ctx.mainType} Mastery (20% → 100%)`, '🔒 Req SF 80%', 'now', 790, { locked: true });
         else {
           push(`tech::mast::${ctx.mainType.toLowerCase()}::20`, 'mastery', `${ctx.mainType} Mastery · 20%–40%`, 'Main', 'now', 790);
           push(`tech::mast::${ctx.mainType.toLowerCase()}::60`, 'mastery', `${ctx.mainType} Mastery · 60%–80%`, 'Main', 'next', 680);
           push(`tech::mast::${ctx.mainType.toLowerCase()}::100`, 'mastery', `${ctx.mainType} Mastery · 100%`, 'Later', 'later', 340);
+          if (ctx.secType) push(`tech::mast::${ctx.secType.toLowerCase()}::20`, 'mastery', `${ctx.secType} Mastery · 20%–40%`, '2nd', 'next', 675);
+          if (ctx.thirdType) push(`tech::mast::${ctx.thirdType.toLowerCase()}::20`, 'mastery', `${ctx.thirdType} Mastery · 20%–40%`, '3rd', 'later', 240);
         }
+
         const filtered = state.techFilter === 'all' ? items : items.filter(i => i.cat === state.techFilter);
         const sortDesc = (a, b) => b.score - a.score;
         const makeSecs = list => [
@@ -1548,6 +1542,7 @@
             <div class="flex flex-wrap items-center gap-1.5 mb-3">
               <span class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">Main: ${ctx.mainType}</span>
               ${ctx.secType ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">2nd: ${ctx.secType}</span>` : ''}
+              ${ctx.thirdType ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-slate-700/60 text-slate-300 border border-slate-600/60">3rd: ${ctx.thirdType}</span>` : ''}
             </div>
             <div class="space-y-1.5">
               <span class="block text-[11px] font-semibold text-slate-400">${t('nextTech')}</span>
@@ -1933,20 +1928,8 @@
       }
 
       // =========================================================================
-      // 9C. SPEND PLANNER
+      // 9C. SPEND PLANNER (MAIN + 2ND + LOW-PRIORITY 3RD OVERFLOW)
       // =========================================================================
-      function getMainAndSecondarySquads() {
-        const main = state.squads.find(s => s.priority === 'main') || state.squads[0] || null;
-        const secondary = state.squads.find(s => s.id !== main?.id && s.priority === 'secondary') || state.squads.find(s => s.id !== main?.id) || null;
-        return { main, secondary };
-      }
-
-      function computeSquadCoreTierScore(squad) {
-        if (!squad) return 0; let sum = 0, count = 0;
-        for (const hId of squad.slots) { const h = HERO_MAP[hId]; if (!h) continue; for (const sl of (h.role === 'carry' ? ['radar', 'armor', 'gun'] : ['radar', 'armor'])) { sum += GEAR_RANK_MAP[getHeroGearLevel(squad.id, hId, sl)] || 0; count++; } }
-        return count ? sum / count : 0;
-      }
-
       function syncPlannerInputsFromState() {
         const p = getPlannerState();
         ['ore', 'legBP', 'mythBP', 'medals'].forEach((k, i) => { const el = document.getElementById(['planner-ore', 'planner-leg-bp', 'planner-myth-bp', 'planner-medals'][i]); if (el) el.value = String(p[k]); });
@@ -1965,11 +1948,13 @@
 
       function renderPlannerEWSources() {
         const container = document.getElementById('planner-ew-sources'); if (!container) return;
-        const p = getPlannerState(), { main, secondary } = getMainAndSecondarySquads();
+        const p = getPlannerState(), { main, secondary, third } = getPrioritySquads();
         const orderedSquads = [];
         if (main) orderedSquads.push({ sq: main, tag: 'Main' });
         if (secondary) orderedSquads.push({ sq: secondary, tag: '2nd' });
-        for (const sq of state.squads) if (sq.id !== main?.id && sq.id !== secondary?.id) orderedSquads.push({ sq, tag: '3rd' });
+        if (third) orderedSquads.push({ sq: third, tag: '3rd' });
+        for (const sq of state.squads) if (sq.id !== main?.id && sq.id !== secondary?.id && sq.id !== third?.id) orderedSquads.push({ sq, tag: '3rd' });
+
         const eligibleHeroes = [], seenIds = new Set();
         for (const { sq, tag } of orderedSquads) for (const hId of sq.slots) {
           if (seenIds.has(hId)) continue;
@@ -2004,14 +1989,25 @@
         return baseOre;
       }
 
+      function renderRoleTagPill(roleTag) {
+        if (roleTag === 'Main') return `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30 mr-1.5">Main</span>`;
+        if (roleTag === '2nd') return `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 mr-1.5">2nd</span>`;
+        return `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-700/60 text-slate-300 border border-slate-600/60 mr-1.5">3rd</span>`;
+      }
+
       function buildSpendPlan() {
         const p = getPlannerState(), plannerMode = p.mode === 'balanced' ? 'balanced' : 'strict';
         let remOre = Math.max(0, parseFloat(p.ore) || 0), remLeg = Math.max(0, parseInt(p.legBP, 10) || 0), remMyth = Math.max(0, parseInt(p.mythBP, 10) || 0), remMedals = Math.max(0, parseFloat(p.medals) || 0);
         let remEWUniv = Math.max(0, parseInt(p.ewUniv, 10) || 0), remEWDual = Math.max(0, parseInt(p.ewDualBox, 10) || 0);
         const remEWBoxes = { ...(p.ewBoxes || {}) }, remEWHero = { ...(p.ewHero || {}) };
-        const { main, secondary } = getMainAndSecondarySquads();
-        const alerts = [];
-        const split = { mainOre: 0, secOre: 0, mainLeg: 0, secLeg: 0, mainMyth: 0, secMyth: 0, mainMedals: 0, secMedals: 0, mainEW: 0, secEW: 0 };
+        const { main, secondary, third } = getPrioritySquads();
+        const split = {
+          mainOre: 0, secOre: 0, thirdOre: 0,
+          mainLeg: 0, secLeg: 0, thirdLeg: 0,
+          mainMyth: 0, secMyth: 0, thirdMyth: 0,
+          mainMedals: 0, secMedals: 0, thirdMedals: 0,
+          mainEW: 0, secEW: 0, thirdEW: 0
+        };
 
         const gearCandidates = [];
         const addGear = (sq, roleTag) => {
@@ -2023,11 +2019,15 @@
             const curGearId = getHeroGearLevel(sq.id, r.heroId, r.slotId), curDots = getHeroGearDots(sq.id, r.heroId, r.slotId);
             const rawCost = GEAR_COSTS[r.level] || { oreK: 20, legBP: 0, mythBP: 0 };
             const adjOreK = computeRemainingMilestoneOreK(curGearId, curDots, r.level);
-            const tierBase = roleTag === 'Main' ? (sec.id === 'now' ? 2000 : sec.id === 'next' ? 1500 : 700) : (plannerMode === 'balanced' && (r.level === 'g2' || r.level === '40' || r.level === '20') && sec.id === 'now' ? 1200 : sec.id === 'now' ? 900 : 500);
+            let tierBase;
+            if (roleTag === 'Main') tierBase = sec.id === 'now' ? 2000 : sec.id === 'next' ? 1500 : 700;
+            else if (roleTag === '2nd') tierBase = plannerMode === 'balanced' && (r.level === 'g2' || r.level === '40' || r.level === '20') && sec.id === 'now' ? 1200 : sec.id === 'now' ? 900 : 500;
+            else tierBase = sec.id === 'now' ? 350 : sec.id === 'next' ? 220 : 100;
             gearCandidates.push({ kind: 'milestone', squadId: sq.id, roleTag, heroId: r.heroId, heroName: HERO_MAP[r.heroId].name, slotId: r.slotId, slotLabel: getGearSlotShortName(r.slotId), curGearId, curDots, milestoneId: r.level, milestoneLabel: r.badge, group: sec.id, cost: { oreK: adjOreK, legBP: rawCost.legBP, mythBP: rawCost.mythBP }, rankScore: tierBase + r.score * 0.1 });
           }
         };
-        addGear(main, 'Main'); addGear(secondary, '2nd'); gearCandidates.sort((a, b) => b.rankScore - a.rankScore);
+        addGear(main, 'Main'); addGear(secondary, '2nd'); addGear(third, '3rd');
+        gearCandidates.sort((a, b) => b.rankScore - a.rankScore);
 
         const gearPlan = [], bpBlocked = [];
         let holdLeg = null, holdMyth = null;
@@ -2035,10 +2035,11 @@
           if (c.cost.legBP > 0 && remLeg < c.cost.legBP) { if (!holdLeg && c.roleTag === 'Main' && c.group !== 'later') holdLeg = c; if (canHaveGearDots(c.curGearId) && c.curDots < 4 && c.group !== 'later') bpBlocked.push(c); continue; }
           if (c.cost.mythBP > 0 && remMyth < c.cost.mythBP) { if (!holdMyth && c.roleTag === 'Main' && c.group !== 'later') holdMyth = c; if (canHaveGearDots(c.curGearId) && c.curDots < 4 && c.group !== 'later') bpBlocked.push(c); continue; }
           if (remOre < c.cost.oreK) continue;
-          if (plannerMode === 'strict' && c.roleTag === '2nd' && ((holdLeg && c.cost.legBP > 0) || (holdMyth && c.cost.mythBP > 0))) continue;
+          if (plannerMode === 'strict' && c.roleTag !== 'Main' && ((holdLeg && c.cost.legBP > 0) || (holdMyth && c.cost.mythBP > 0))) continue;
           remOre -= c.cost.oreK; remLeg -= c.cost.legBP; remMyth -= c.cost.mythBP; gearPlan.push(c);
           if (c.roleTag === 'Main') { split.mainOre += c.cost.oreK; split.mainLeg += c.cost.legBP; split.mainMyth += c.cost.mythBP; }
-          else { split.secOre += c.cost.oreK; split.secLeg += c.cost.legBP; split.secMyth += c.cost.mythBP; }
+          else if (c.roleTag === '2nd') { split.secOre += c.cost.oreK; split.secLeg += c.cost.legBP; split.secMyth += c.cost.mythBP; }
+          else { split.thirdOre += c.cost.oreK; split.thirdLeg += c.cost.legBP; split.thirdMyth += c.cost.mythBP; }
         }
         for (const b of bpBlocked) {
           if (remOre <= 0) break;
@@ -2048,7 +2049,9 @@
           const targetDots = b.curDots + aff, spentOre = Math.round(aff * orePerDot);
           remOre -= spentOre;
           gearPlan.push({ kind: 'dots', squadId: b.squadId, roleTag: b.roleTag, heroId: b.heroId, heroName: b.heroName, slotId: b.slotId, slotLabel: b.slotLabel, targetDots, milestoneLabel: `${getGearShortLabel(b.curGearId)} · ${targetDots}/4 (No BP)`, cost: { oreK: spentOre, legBP: 0, mythBP: 0 } });
-          if (b.roleTag === 'Main') split.mainOre += spentOre; else split.secOre += spentOre;
+          if (b.roleTag === 'Main') split.mainOre += spentOre;
+          else if (b.roleTag === '2nd') split.secOre += spentOre;
+          else split.thirdOre += spentOre;
         }
 
         const skillCandidates = [];
@@ -2056,24 +2059,32 @@
           if (!sq) return; const seen = new Set();
           for (const sec of buildSkillsChecklist(sq)) for (const r of sec.rows) {
             if (r.locked || r.checked) continue; const sk = `${r.heroId}::${r.slotId}`; if (seen.has(sk)) continue; seen.add(sk);
-            skillCandidates.push({ squadId: sq.id, roleTag, heroId: r.heroId, heroName: HERO_MAP[r.heroId].name, slotId: r.slotId, slotLabel: getSkillSlotName(r.slotId), level: r.level, badge: r.badge, group: sec.id, costK: SKILL_MEDAL_COSTS_K[r.level] || 20, rankScore: (roleTag === 'Main' ? (sec.id === 'now' ? 2000 : 1400) : (plannerMode === 'balanced' && sec.id === 'now' ? 1500 : 900)) + r.score * 50 });
+            let tierBase;
+            if (roleTag === 'Main') tierBase = sec.id === 'now' ? 2000 : 1400;
+            else if (roleTag === '2nd') tierBase = plannerMode === 'balanced' && sec.id === 'now' ? 1500 : 900;
+            else tierBase = sec.id === 'now' ? 350 : 180;
+            skillCandidates.push({ squadId: sq.id, roleTag, heroId: r.heroId, heroName: HERO_MAP[r.heroId].name, slotId: r.slotId, slotLabel: getSkillSlotName(r.slotId), level: r.level, badge: r.badge, group: sec.id, costK: SKILL_MEDAL_COSTS_K[r.level] || 20, rankScore: tierBase + r.score * 50 });
           }
         };
-        addSkill(main, 'Main'); addSkill(secondary, '2nd'); skillCandidates.sort((a, b) => b.rankScore - a.rankScore);
+        addSkill(main, 'Main'); addSkill(secondary, '2nd'); addSkill(third, '3rd');
+        skillCandidates.sort((a, b) => b.rankScore - a.rankScore);
         const skillPlan = []; let holdSkill = null;
         for (const sk of skillCandidates) {
           if (remMedals < sk.costK) { if (!holdSkill && sk.roleTag === 'Main' && sk.group !== 'later') holdSkill = sk; continue; }
-          if (plannerMode === 'strict' && holdSkill && sk.roleTag === '2nd') continue;
+          if (plannerMode === 'strict' && holdSkill && sk.roleTag !== 'Main') continue;
           remMedals -= sk.costK; skillPlan.push(sk);
-          if (sk.roleTag === 'Main') split.mainMedals += sk.costK; else split.secMedals += sk.costK;
+          if (sk.roleTag === 'Main') split.mainMedals += sk.costK;
+          else if (sk.roleTag === '2nd') split.secMedals += sk.costK;
+          else split.thirdMedals += sk.costK;
         }
 
         const ewCandidates = [];
         const addEW = (sq, roleTag) => {
           if (!sq || !sq.toggles.ewEnabled) return; const seen = new Set();
-          for (const sec of buildEWChecklist(sq)) { if (sec.id === 'locked') continue; for (const r of sec.rows) { if (r.locked || r.checked || seen.has(r.heroId)) continue; seen.add(r.heroId); ewCandidates.push({ squadId: sq.id, roleTag, heroId: r.heroId, heroName: HERO_MAP[r.heroId].name, milestoneId: r.level, milestoneLabel: r.badge, isUnlock: r.level === 1, group: sec.id, shardCost: EW_STEP_SHARDS[r.level] || 50, rankScore: (roleTag === 'Main' ? (sec.id === 'spike' ? 2000 : 1500) : 1000) - (HERO_MAP[r.heroId].ewRank || 5) * 15 }); } }
+          for (const sec of buildEWChecklist(sq)) { if (sec.id === 'locked') continue; for (const r of sec.rows) { if (r.locked || r.checked || seen.has(r.heroId)) continue; seen.add(r.heroId); const tierBase = roleTag === 'Main' ? (sec.id === 'spike' ? 2000 : 1500) : roleTag === '2nd' ? 1000 : 300; ewCandidates.push({ squadId: sq.id, roleTag, heroId: r.heroId, heroName: HERO_MAP[r.heroId].name, milestoneId: r.level, milestoneLabel: r.badge, isUnlock: r.level === 1, group: sec.id, shardCost: EW_STEP_SHARDS[r.level] || 50, rankScore: tierBase - (HERO_MAP[r.heroId].ewRank || 5) * 15 }); } }
         };
-        addEW(main, 'Main'); addEW(secondary, '2nd'); ewCandidates.sort((a, b) => b.rankScore - a.rankScore);
+        addEW(main, 'Main'); addEW(secondary, '2nd'); addEW(third, '3rd');
+        ewCandidates.sort((a, b) => b.rankScore - a.rankScore);
         const ewPlan = [];
         for (const ew of ewCandidates) {
           const availHero = parseInt(remEWHero[ew.heroId], 10) || 0;
@@ -2090,9 +2101,11 @@
           for (const [bId, amt] of Object.entries(usedBoxes)) remEWBoxes[bId] = (parseInt(remEWBoxes[bId], 10) || 0) - amt;
           const parts = []; if (usedHero > 0) parts.push(`${usedHero} Hero`); if (usedUniv > 0) parts.push(`${usedUniv} Univ`); if (usedDual > 0) parts.push(`${usedDual} Dual`); for (const [bId, amt] of Object.entries(usedBoxes)) parts.push(`${amt} Chest ${bId}`);
           ewPlan.push({ ...ew, usedHero, usedUniv, usedDual, usedBoxes, sourceSummary: parts.join(' + ') });
-          if (ew.roleTag === 'Main') split.mainEW += ew.shardCost; else split.secEW += ew.shardCost;
+          if (ew.roleTag === 'Main') split.mainEW += ew.shardCost;
+          else if (ew.roleTag === '2nd') split.secEW += ew.shardCost;
+          else split.thirdEW += ew.shardCost;
         }
-        return { main, secondary, alerts, gearPlan, skillPlan, ewPlan, split, remOre, remLeg, remMyth, remMedals, remEWUniv, remEWDual };
+        return { main, secondary, third, gearPlan, skillPlan, ewPlan, split, remOre, remLeg, remMyth, remMedals, remEWUniv, remEWDual };
       }
 
       function renderSpendPlanner() {
@@ -2105,14 +2118,15 @@
         });
         if (!res.main) { body.innerHTML = `<p class="text-xs text-slate-400">${t('noSquadsTitle')}</p>`; return; }
         body.innerHTML = `
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div class="bg-card border border-borderdim rounded-xl p-3 space-y-1"><div class="text-[10px] font-bold uppercase text-sky-300">Main · ${escapeHtml(res.main.name)}</div><div class="text-xs text-slate-200">Ore: <b>${Math.round(res.split.mainOre)}k</b> · L: <b>${res.split.mainLeg}</b> · M: <b>${res.split.mainMyth}</b></div><div class="text-[11px] text-slate-300">Medals: <b>${Math.round(res.split.mainMedals)}k</b> · EW: <b>${res.split.mainEW}</b></div></div>
-            <div class="bg-card border border-borderdim rounded-xl p-3 space-y-1"><div class="text-[10px] font-bold uppercase text-emerald-300">2nd · ${res.secondary ? escapeHtml(res.secondary.name) : '—'}</div><div class="text-xs text-slate-200">Ore: <b>${Math.round(res.split.secOre)}k</b> · L: <b>${res.split.secLeg}</b> · M: <b>${res.split.secMyth}</b></div><div class="text-[11px] text-slate-300">Medals: <b>${Math.round(res.split.secMedals)}k</b> · EW: <b>${res.split.secEW}</b></div></div>
+          <div class="grid grid-cols-1 ${res.third ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-2.5">
+            <div class="bg-card border border-borderdim rounded-xl p-3 space-y-1"><div class="text-[10px] font-bold uppercase text-sky-300 truncate">Main · ${escapeHtml(res.main.name)}</div><div class="text-xs text-slate-200">Ore: <b>${Math.round(res.split.mainOre)}k</b> · L: <b>${res.split.mainLeg}</b> · M: <b>${res.split.mainMyth}</b></div><div class="text-[11px] text-slate-300">Medals: <b>${Math.round(res.split.mainMedals)}k</b> · EW: <b>${res.split.mainEW}</b></div></div>
+            <div class="bg-card border border-borderdim rounded-xl p-3 space-y-1"><div class="text-[10px] font-bold uppercase text-emerald-300 truncate">2nd · ${res.secondary ? escapeHtml(res.secondary.name) : '—'}</div><div class="text-xs text-slate-200">Ore: <b>${Math.round(res.split.secOre)}k</b> · L: <b>${res.split.secLeg}</b> · M: <b>${res.split.secMyth}</b></div><div class="text-[11px] text-slate-300">Medals: <b>${Math.round(res.split.secMedals)}k</b> · EW: <b>${res.split.secEW}</b></div></div>
+            ${res.third ? `<div class="bg-card border border-borderdim rounded-xl p-3 space-y-1"><div class="text-[10px] font-bold uppercase text-slate-300 truncate">3rd · ${escapeHtml(res.third.name)}</div><div class="text-xs text-slate-200">Ore: <b>${Math.round(res.split.thirdOre)}k</b> · L: <b>${res.split.thirdLeg}</b> · M: <b>${res.split.thirdMyth}</b></div><div class="text-[11px] text-slate-300">Medals: <b>${Math.round(res.split.thirdMedals)}k</b> · EW: <b>${res.split.thirdEW}</b></div></div>` : ''}
           </div>
           <div class="px-3 py-2 rounded-xl bg-slate-900/70 border border-slate-800 text-[11px] text-slate-400">${t('remaining')} <span class="text-slate-200 font-semibold">${Math.round(res.remOre)}k Ore · ${res.remLeg} L · ${res.remMyth} M · ${Math.round(res.remMedals)}k Medals</span></div>
-          <div><h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">${t('gearOrder')}</h3><div class="space-y-1.5">${res.gearPlan.slice(0, 10).map((item, idx) => `<div class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-xl px-3 py-2 text-xs"><div class="min-w-0"><span class="text-amber-400 font-bold mr-1.5">${idx + 1}.</span><span class="text-white font-semibold">${escapeHtml(item.heroName)}</span> <span class="text-slate-400">· ${escapeHtml(item.slotLabel)} → <b class="text-amber-300">${item.milestoneLabel}</b></span></div><button type="button" data-apply-gear="${idx}" class="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold text-[10px] cursor-pointer">${t('apply')}</button></div>`).join('') || '—'}</div></div>
-          <div><h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">${t('skillOrder')}</h3><div class="space-y-1.5">${res.skillPlan.slice(0, 8).map((item, idx) => `<div class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-xl px-3 py-2 text-xs"><div class="min-w-0"><span class="text-emerald-400 font-bold mr-1.5">${idx + 1}.</span><span class="text-white font-semibold">${escapeHtml(item.heroName)}</span> <span class="text-slate-400">· ${escapeHtml(item.slotLabel)} → <b class="text-emerald-300">${item.badge}</b></span></div><button type="button" data-apply-skill="${idx}" class="px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 font-bold text-[10px] cursor-pointer">${t('apply')}</button></div>`).join('') || '—'}</div></div>
-          <div><h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">${t('ewOrder')}</h3><div class="space-y-1.5">${res.ewPlan.slice(0, 8).map((item, idx) => `<div class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-xl px-3 py-2 text-xs"><div class="min-w-0"><span class="text-purple-400 font-bold mr-1.5">${idx + 1}.</span><span class="text-white font-semibold">${escapeHtml(item.heroName)}</span> <span class="text-slate-400">→ <b class="text-purple-300">${item.milestoneLabel}</b></span><div class="text-[10px] text-slate-500">${escapeHtml(item.sourceSummary)}</div></div><button type="button" data-apply-ew="${idx}" class="px-2.5 py-1 rounded-lg bg-purple-500 text-slate-950 font-bold text-[10px] cursor-pointer">${t('apply')}</button></div>`).join('') || '—'}</div></div>
+          <div><h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">${t('gearOrder')}</h3><div class="space-y-1.5">${res.gearPlan.slice(0, 12).map((item, idx) => `<div class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-xl px-3 py-2 text-xs"><div class="min-w-0"><span class="text-amber-400 font-bold mr-1.5">${idx + 1}.</span>${renderRoleTagPill(item.roleTag)}<span class="text-white font-semibold">${escapeHtml(item.heroName)}</span> <span class="text-slate-400">· ${escapeHtml(item.slotLabel)} → <b class="text-amber-300">${item.milestoneLabel}</b></span></div><button type="button" data-apply-gear="${idx}" class="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold text-[10px] cursor-pointer shrink-0">${t('apply')}</button></div>`).join('') || '—'}</div></div>
+          <div><h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">${t('skillOrder')}</h3><div class="space-y-1.5">${res.skillPlan.slice(0, 10).map((item, idx) => `<div class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-xl px-3 py-2 text-xs"><div class="min-w-0"><span class="text-emerald-400 font-bold mr-1.5">${idx + 1}.</span>${renderRoleTagPill(item.roleTag)}<span class="text-white font-semibold">${escapeHtml(item.heroName)}</span> <span class="text-slate-400">· ${escapeHtml(item.slotLabel)} → <b class="text-emerald-300">${item.badge}</b></span></div><button type="button" data-apply-skill="${idx}" class="px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 font-bold text-[10px] cursor-pointer shrink-0">${t('apply')}</button></div>`).join('') || '—'}</div></div>
+          <div><h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">${t('ewOrder')}</h3><div class="space-y-1.5">${res.ewPlan.slice(0, 8).map((item, idx) => `<div class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-xl px-3 py-2 text-xs"><div class="min-w-0"><span class="text-purple-400 font-bold mr-1.5">${idx + 1}.</span>${renderRoleTagPill(item.roleTag)}<span class="text-white font-semibold">${escapeHtml(item.heroName)}</span> <span class="text-slate-400">→ <b class="text-purple-300">${item.milestoneLabel}</b></span><div class="text-[10px] text-slate-500">${escapeHtml(item.sourceSummary)}</div></div><button type="button" data-apply-ew="${idx}" class="px-2.5 py-1 rounded-lg bg-purple-500 text-slate-950 font-bold text-[10px] cursor-pointer shrink-0">${t('apply')}</button></div>`).join('') || '—'}</div></div>
         `;
         body.querySelectorAll('[data-apply-gear]').forEach(btn => btn.addEventListener('click', () => {
           const item = res.gearPlan[parseInt(btn.dataset.applyGear, 10)]; if (!item) return;
