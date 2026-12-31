@@ -475,7 +475,10 @@
           secNow: 'Now — High Impact', secNext: 'Next — Mid Impact', secLater: 'Later — Endgame Cleanup',
           skNow: 'Now / Core', skNext: 'Next / Scaling', skLater: 'Later / Low ROI',
           ewSpike: 'Unlock & Lv. 10 Spike', ewCore: 'Core Lv. 20', ewLate: 'Late Tempo Lv. 30', ewLocked: 'Locked / Future Seasons',
-          shardsWord: 'shards'
+          shardsWord: 'shards',
+          saveForNext: 'Save for next priority:',
+          optionalBelow: 'Optional lower-priority upgrades below',
+          needsWord: 'needs'
         },
         fr: {
           title: 'Last War — Suivi d’Escouade PvP',
@@ -528,7 +531,10 @@
           secNow: 'Maintenant — Fort impact', secNext: 'Ensuite — Impact moyen', secLater: 'Plus tard — Finition',
           skNow: 'Maintenant / Base', skNext: 'Ensuite / Scaling', skLater: 'Plus tard / Faible ROI',
           ewSpike: 'Déblocage & Pic Niv. 10', ewCore: 'Noyau Niv. 20', ewLate: 'Fin de jeu Niv. 30', ewLocked: 'Verrouillé / Saisons futures',
-          shardsWord: 'fragments'
+          shardsWord: 'fragments',
+          saveForNext: 'Économiser pour la priorité suivante :',
+          optionalBelow: 'Améliorations optionnelles moins prioritaires ci-dessous',
+          needsWord: 'requis'
         },
         it: {
           title: 'Last War — Tracker Squadra PvP',
@@ -581,7 +587,10 @@
           secNow: 'Ora — Alto impatto', secNext: 'Dopo — Impatto medio', secLater: 'Più tardi — Pulizia finale',
           skNow: 'Ora / Base', skNext: 'Dopo / Scaling', skLater: 'Più tardi / Basso ROI',
           ewSpike: 'Sblocco & Picco Lv. 10', ewCore: 'Core Lv. 20', ewLate: 'Endgame Lv. 30', ewLocked: 'Bloccato / Stagioni future',
-          shardsWord: 'frammenti'
+          shardsWord: 'frammenti',
+          saveForNext: 'Risparmia per la prossima priorità:',
+          optionalBelow: 'Potenziamenti opzionali a priorità inferiore sotto',
+          needsWord: 'richiede'
         },
         es: {
           title: 'Last War — Gestor Escuadrón PvP',
@@ -634,7 +643,10 @@
           secNow: 'Ahora — Alto impacto', secNext: 'Siguiente — Medio impacto', secLater: 'Después — Limpieza final',
           skNow: 'Ahora / Base', skNext: 'Siguiente / Escala', skLater: 'Después / Bajo ROI',
           ewSpike: 'Desbloqueo y Pico Nv. 10', ewCore: 'Núcleo Nv. 20', ewLate: 'Final Nv. 30', ewLocked: 'Bloqueado / Temporadas futuras',
-          shardsWord: 'fragmentos'
+          shardsWord: 'fragmentos',
+          saveForNext: 'Ahorrar para la siguiente prioridad:',
+          optionalBelow: 'Mejoras opcionales de menor prioridad abajo',
+          needsWord: 'requiere'
         }
       };
 
@@ -2009,103 +2021,256 @@
           mainEW: 0, secEW: 0, thirdEW: 0
         };
 
-        const gearCandidates = [];
+        // --- GEAR: Chained sequential priority queue + fall-through detection ---
+        const gearQueues = new Map();
         const addGear = (sq, roleTag) => {
           if (!sq) return;
-          const seen = new Set();
-          for (const sec of buildGearChecklist(sq)) for (const r of sec.rows) {
-            if (r.locked || r.checked) continue;
-            const pk = `${r.heroId}::${r.slotId}`; if (seen.has(pk)) continue; seen.add(pk);
-            const curGearId = getHeroGearLevel(sq.id, r.heroId, r.slotId), curDots = getHeroGearDots(sq.id, r.heroId, r.slotId);
-            const rawCost = GEAR_COSTS[r.level] || { oreK: 20, legBP: 0, mythBP: 0 };
-            const adjOreK = computeRemainingMilestoneOreK(curGearId, curDots, r.level);
-            let tierBase;
-            if (roleTag === 'Main') tierBase = sec.id === 'now' ? 2000 : sec.id === 'next' ? 1500 : 700;
-            else if (roleTag === '2nd') tierBase = plannerMode === 'balanced' && (r.level === 'g2' || r.level === '40' || r.level === '20') && sec.id === 'now' ? 1200 : sec.id === 'now' ? 900 : 500;
-            else tierBase = sec.id === 'now' ? 350 : sec.id === 'next' ? 220 : 100;
-            gearCandidates.push({ kind: 'milestone', squadId: sq.id, roleTag, heroId: r.heroId, heroName: HERO_MAP[r.heroId].name, slotId: r.slotId, slotLabel: getGearSlotShortName(r.slotId), curGearId, curDots, milestoneId: r.level, milestoneLabel: r.badge, group: sec.id, cost: { oreK: adjOreK, legBP: rawCost.legBP, mythBP: rawCost.mythBP }, rankScore: tierBase + r.score * 0.1 });
+          for (const sec of buildGearChecklist(sq)) {
+            for (const r of sec.rows) {
+              if (r.locked || r.checked) continue;
+              const qKey = `${sq.id}::${r.heroId}::${r.slotId}`;
+              if (!gearQueues.has(qKey)) {
+                gearQueues.set(qKey, {
+                  curGearId: getHeroGearLevel(sq.id, r.heroId, r.slotId),
+                  curDots: getHeroGearDots(sq.id, r.heroId, r.slotId),
+                  ptr: 0,
+                  steps: []
+                });
+              }
+              let tierBase;
+              if (roleTag === 'Main') tierBase = sec.id === 'now' ? 2000 : sec.id === 'next' ? 1500 : 700;
+              else if (roleTag === '2nd') tierBase = plannerMode === 'balanced' && (r.level === 'g2' || r.level === '40' || r.level === '20') && sec.id === 'now' ? 1200 : sec.id === 'now' ? 900 : 500;
+              else tierBase = sec.id === 'now' ? 350 : sec.id === 'next' ? 220 : 100;
+              gearQueues.get(qKey).steps.push({
+                kind: 'milestone', squadId: sq.id, roleTag, heroId: r.heroId, heroName: HERO_MAP[r.heroId].name,
+                slotId: r.slotId, slotLabel: getGearSlotShortName(r.slotId),
+                milestoneId: r.level, milestoneLabel: r.badge, group: sec.id,
+                rankScore: tierBase + r.score * 0.1
+              });
+            }
           }
         };
         addGear(main, 'Main'); addGear(secondary, '2nd'); addGear(third, '3rd');
-        gearCandidates.sort((a, b) => b.rankScore - a.rankScore);
+        for (const q of gearQueues.values()) {
+          q.steps.sort((a, b) => (GEAR_RANK_MAP[a.milestoneId] || 0) - (GEAR_RANK_MAP[b.milestoneId] || 0));
+        }
 
-        const gearPlan = [], bpBlocked = [];
-        let holdLeg = null, holdMyth = null;
-        for (const c of gearCandidates) {
-          if (c.cost.legBP > 0 && remLeg < c.cost.legBP) { if (!holdLeg && c.roleTag === 'Main' && c.group !== 'later') holdLeg = c; if (canHaveGearDots(c.curGearId) && c.curDots < 4 && c.group !== 'later') bpBlocked.push(c); continue; }
-          if (c.cost.mythBP > 0 && remMyth < c.cost.mythBP) { if (!holdMyth && c.roleTag === 'Main' && c.group !== 'later') holdMyth = c; if (canHaveGearDots(c.curGearId) && c.curDots < 4 && c.group !== 'later') bpBlocked.push(c); continue; }
-          if (remOre < c.cost.oreK) continue;
-          if (plannerMode === 'strict' && c.roleTag !== 'Main' && ((holdLeg && c.cost.legBP > 0) || (holdMyth && c.cost.mythBP > 0))) continue;
-          remOre -= c.cost.oreK; remLeg -= c.cost.legBP; remMyth -= c.cost.mythBP; gearPlan.push(c);
+        const gearPlan = [], bpBlockedMap = new Map();
+        let holdLeg = null, holdMyth = null, firstBlockedGear = null;
+        for (let iter = 0; iter < 12; iter++) {
+          const fronts = [];
+          for (const [qKey, q] of gearQueues.entries()) {
+            if (q.ptr >= q.steps.length) continue;
+            const step = q.steps[q.ptr];
+            const rawCost = GEAR_COSTS[step.milestoneId] || { oreK: 20, legBP: 0, mythBP: 0 };
+            const adjOreK = computeRemainingMilestoneOreK(q.curGearId, q.curDots, step.milestoneId);
+            fronts.push({
+              qKey, q,
+              cand: {
+                ...step,
+                curGearId: q.curGearId,
+                curDots: q.curDots,
+                cost: { oreK: adjOreK, legBP: rawCost.legBP, mythBP: rawCost.mythBP }
+              }
+            });
+          }
+          fronts.sort((a, b) => b.cand.rankScore - a.cand.rankScore);
+
+          let picked = null;
+          for (const entry of fronts) {
+            const c = entry.cand;
+            if (c.cost.legBP > 0 && remLeg < c.cost.legBP) {
+              if (!firstBlockedGear) firstBlockedGear = c;
+              if (!holdLeg && c.roleTag === 'Main' && c.group !== 'later') holdLeg = c;
+              if (canHaveGearDots(c.curGearId) && c.curDots < 4 && c.group !== 'later' && !bpBlockedMap.has(entry.qKey)) bpBlockedMap.set(entry.qKey, c);
+              continue;
+            }
+            if (c.cost.mythBP > 0 && remMyth < c.cost.mythBP) {
+              if (!firstBlockedGear) firstBlockedGear = c;
+              if (!holdMyth && c.roleTag === 'Main' && c.group !== 'later') holdMyth = c;
+              if (canHaveGearDots(c.curGearId) && c.curDots < 4 && c.group !== 'later' && !bpBlockedMap.has(entry.qKey)) bpBlockedMap.set(entry.qKey, c);
+              continue;
+            }
+            if (remOre < c.cost.oreK) {
+              if (!firstBlockedGear) firstBlockedGear = c;
+              continue;
+            }
+            if (plannerMode === 'strict' && c.roleTag !== 'Main' && ((holdLeg && c.cost.legBP > 0) || (holdMyth && c.cost.mythBP > 0))) continue;
+            picked = entry;
+            break;
+          }
+          if (!picked) break;
+          const c = picked.cand;
+          remOre -= c.cost.oreK; remLeg -= c.cost.legBP; remMyth -= c.cost.mythBP;
+          gearPlan.push({ ...c, isLowerPriority: Boolean(firstBlockedGear) });
+          picked.q.curGearId = c.milestoneId;
+          picked.q.curDots = 0;
+          picked.q.ptr++;
           if (c.roleTag === 'Main') { split.mainOre += c.cost.oreK; split.mainLeg += c.cost.legBP; split.mainMyth += c.cost.mythBP; }
           else if (c.roleTag === '2nd') { split.secOre += c.cost.oreK; split.secLeg += c.cost.legBP; split.secMyth += c.cost.mythBP; }
           else { split.thirdOre += c.cost.oreK; split.thirdLeg += c.cost.legBP; split.thirdMyth += c.cost.mythBP; }
         }
-        for (const b of bpBlocked) {
+
+        for (const b of bpBlockedMap.values()) {
           if (remOre <= 0) break;
           const orePerDot = (DOT_TIER_ORE_K[b.curGearId] || 15) / 4;
           const aff = Math.min(4 - b.curDots, Math.floor(remOre / orePerDot));
           if (aff <= 0) continue;
           const targetDots = b.curDots + aff, spentOre = Math.round(aff * orePerDot);
           remOre -= spentOre;
-          gearPlan.push({ kind: 'dots', squadId: b.squadId, roleTag: b.roleTag, heroId: b.heroId, heroName: b.heroName, slotId: b.slotId, slotLabel: b.slotLabel, targetDots, milestoneLabel: `${getGearShortLabel(b.curGearId)} · ${targetDots}/4 (No BP)`, cost: { oreK: spentOre, legBP: 0, mythBP: 0 } });
+          const isSameAsBlocked = firstBlockedGear && firstBlockedGear.squadId === b.squadId && firstBlockedGear.heroId === b.heroId && firstBlockedGear.slotId === b.slotId;
+          gearPlan.push({
+            kind: 'dots', squadId: b.squadId, roleTag: b.roleTag, heroId: b.heroId, heroName: b.heroName,
+            slotId: b.slotId, slotLabel: b.slotLabel, targetDots,
+            milestoneLabel: `${getGearShortLabel(b.curGearId)} · ${targetDots}/4 (No BP)`,
+            cost: { oreK: spentOre, legBP: 0, mythBP: 0 },
+            isLowerPriority: Boolean(firstBlockedGear) && !isSameAsBlocked
+          });
           if (b.roleTag === 'Main') split.mainOre += spentOre;
           else if (b.roleTag === '2nd') split.secOre += spentOre;
           else split.thirdOre += spentOre;
         }
 
-        const skillCandidates = [];
+        // --- SKILLS: Chained sequential priority queue + fall-through detection ---
+        const skillQueues = new Map();
         const addSkill = (sq, roleTag) => {
-          if (!sq) return; const seen = new Set();
-          for (const sec of buildSkillsChecklist(sq)) for (const r of sec.rows) {
-            if (r.locked || r.checked) continue; const sk = `${r.heroId}::${r.slotId}`; if (seen.has(sk)) continue; seen.add(sk);
-            let tierBase;
-            if (roleTag === 'Main') tierBase = sec.id === 'now' ? 2000 : 1400;
-            else if (roleTag === '2nd') tierBase = plannerMode === 'balanced' && sec.id === 'now' ? 1500 : 900;
-            else tierBase = sec.id === 'now' ? 350 : 180;
-            skillCandidates.push({ squadId: sq.id, roleTag, heroId: r.heroId, heroName: HERO_MAP[r.heroId].name, slotId: r.slotId, slotLabel: getSkillSlotName(r.slotId), level: r.level, badge: r.badge, group: sec.id, costK: SKILL_MEDAL_COSTS_K[r.level] || 20, rankScore: tierBase + r.score * 50 });
+          if (!sq) return;
+          for (const sec of buildSkillsChecklist(sq)) {
+            for (const r of sec.rows) {
+              if (r.locked || r.checked) continue;
+              const qKey = `${sq.id}::${r.heroId}::${r.slotId}`;
+              if (!skillQueues.has(qKey)) skillQueues.set(qKey, { ptr: 0, steps: [] });
+              let tierBase;
+              if (roleTag === 'Main') tierBase = sec.id === 'now' ? 2000 : 1400;
+              else if (roleTag === '2nd') tierBase = plannerMode === 'balanced' && sec.id === 'now' ? 1500 : 900;
+              else tierBase = sec.id === 'now' ? 350 : 180;
+              skillQueues.get(qKey).steps.push({
+                squadId: sq.id, roleTag, heroId: r.heroId, heroName: HERO_MAP[r.heroId].name,
+                slotId: r.slotId, slotLabel: getSkillSlotName(r.slotId),
+                level: r.level, badge: r.badge, group: sec.id,
+                costK: SKILL_MEDAL_COSTS_K[r.level] || 20,
+                rankScore: tierBase + r.score * 50
+              });
+            }
           }
         };
         addSkill(main, 'Main'); addSkill(secondary, '2nd'); addSkill(third, '3rd');
-        skillCandidates.sort((a, b) => b.rankScore - a.rankScore);
-        const skillPlan = []; let holdSkill = null;
-        for (const sk of skillCandidates) {
-          if (remMedals < sk.costK) { if (!holdSkill && sk.roleTag === 'Main' && sk.group !== 'later') holdSkill = sk; continue; }
-          if (plannerMode === 'strict' && holdSkill && sk.roleTag !== 'Main') continue;
-          remMedals -= sk.costK; skillPlan.push(sk);
+        for (const q of skillQueues.values()) q.steps.sort((a, b) => a.level - b.level);
+
+        const skillPlan = [];
+        let holdSkill = null, firstBlockedSkill = null;
+        for (let iter = 0; iter < 10; iter++) {
+          const fronts = [];
+          for (const q of skillQueues.values()) {
+            if (q.ptr < q.steps.length) fronts.push({ q, cand: q.steps[q.ptr] });
+          }
+          fronts.sort((a, b) => b.cand.rankScore - a.cand.rankScore);
+
+          let picked = null;
+          for (const entry of fronts) {
+            const sk = entry.cand;
+            if (remMedals < sk.costK) {
+              if (!firstBlockedSkill) firstBlockedSkill = sk;
+              if (!holdSkill && sk.roleTag === 'Main' && sk.group !== 'later') holdSkill = sk;
+              continue;
+            }
+            if (plannerMode === 'strict' && holdSkill && sk.roleTag !== 'Main') continue;
+            picked = entry;
+            break;
+          }
+          if (!picked) break;
+          const sk = picked.cand;
+          remMedals -= sk.costK;
+          skillPlan.push({ ...sk, isLowerPriority: Boolean(firstBlockedSkill) });
+          picked.q.ptr++;
           if (sk.roleTag === 'Main') split.mainMedals += sk.costK;
           else if (sk.roleTag === '2nd') split.secMedals += sk.costK;
           else split.thirdMedals += sk.costK;
         }
 
-        const ewCandidates = [];
+        // --- EXCLUSIVE WEAPONS: Chained sequential priority queue + fall-through detection ---
+        const ewQueues = new Map();
         const addEW = (sq, roleTag) => {
-          if (!sq || !sq.toggles.ewEnabled) return; const seen = new Set();
-          for (const sec of buildEWChecklist(sq)) { if (sec.id === 'locked') continue; for (const r of sec.rows) { if (r.locked || r.checked || seen.has(r.heroId)) continue; seen.add(r.heroId); const tierBase = roleTag === 'Main' ? (sec.id === 'spike' ? 2000 : 1500) : roleTag === '2nd' ? 1000 : 300; ewCandidates.push({ squadId: sq.id, roleTag, heroId: r.heroId, heroName: HERO_MAP[r.heroId].name, milestoneId: r.level, milestoneLabel: r.badge, isUnlock: r.level === 1, group: sec.id, shardCost: EW_STEP_SHARDS[r.level] || 50, rankScore: tierBase - (HERO_MAP[r.heroId].ewRank || 5) * 15 }); } }
+          if (!sq || !sq.toggles.ewEnabled) return;
+          for (const sec of buildEWChecklist(sq)) {
+            if (sec.id === 'locked') continue;
+            for (const r of sec.rows) {
+              if (r.locked || r.checked) continue;
+              const qKey = `${sq.id}::${r.heroId}`;
+              if (!ewQueues.has(qKey)) ewQueues.set(qKey, { ptr: 0, steps: [] });
+              let tierBase;
+              if (roleTag === 'Main') tierBase = sec.id === 'spike' ? 2200 : sec.id === 'core' ? 1800 : 1400;
+              else if (roleTag === '2nd') tierBase = sec.id === 'spike' ? 1100 : sec.id === 'core' ? 900 : 700;
+              else tierBase = sec.id === 'spike' ? 400 : sec.id === 'core' ? 300 : 200;
+              ewQueues.get(qKey).steps.push({
+                squadId: sq.id, roleTag, heroId: r.heroId, heroName: HERO_MAP[r.heroId].name,
+                milestoneId: r.level, milestoneLabel: r.badge, isUnlock: r.level === 1,
+                group: sec.id, shardCost: EW_STEP_SHARDS[r.level] || 50,
+                rankScore: tierBase - (HERO_MAP[r.heroId].ewRank || 5) * 15
+              });
+            }
+          }
         };
         addEW(main, 'Main'); addEW(secondary, '2nd'); addEW(third, '3rd');
-        ewCandidates.sort((a, b) => b.rankScore - a.rankScore);
+        for (const q of ewQueues.values()) q.steps.sort((a, b) => a.milestoneId - b.milestoneId);
+
         const ewPlan = [];
-        for (const ew of ewCandidates) {
-          const availHero = parseInt(remEWHero[ew.heroId], 10) || 0;
-          const eligibleChests = EW_CHOICE_CHESTS.filter(c => c.season <= state.season && c.heroes.includes(ew.heroId));
-          const availChest = eligibleChests.reduce((sum, c) => sum + (parseInt(remEWBoxes[c.id], 10) || 0), 0);
-          const availUniv = ew.isUnlock ? 0 : remEWUniv, availDual = ew.isUnlock ? 0 : remEWDual;
-          if (availHero + availUniv + availDual + availChest < ew.shardCost) continue;
+        let firstBlockedEW = null;
+        for (let iter = 0; iter < 8; iter++) {
+          const fronts = [];
+          for (const q of ewQueues.values()) {
+            if (q.ptr < q.steps.length) fronts.push({ q, cand: q.steps[q.ptr] });
+          }
+          fronts.sort((a, b) => b.cand.rankScore - a.cand.rankScore);
+
+          let picked = null;
+          for (const entry of fronts) {
+            const ew = entry.cand;
+            const availHero = parseInt(remEWHero[ew.heroId], 10) || 0;
+            const eligibleChests = EW_CHOICE_CHESTS.filter(c => c.season <= state.season && c.heroes.includes(ew.heroId));
+            const availChest = eligibleChests.reduce((sum, c) => sum + (parseInt(remEWBoxes[c.id], 10) || 0), 0);
+            const availUniv = ew.isUnlock ? 0 : remEWUniv, availDual = ew.isUnlock ? 0 : remEWDual;
+            if (availHero + availUniv + availDual + availChest < ew.shardCost) {
+              if (!firstBlockedEW) firstBlockedEW = ew;
+              continue;
+            }
+            picked = { ...entry, availHero, eligibleChests, availUniv, availDual };
+            break;
+          }
+          if (!picked) break;
+          const { q, cand: ew, availHero, eligibleChests, availUniv, availDual } = picked;
           const usedHero = Math.min(availHero, ew.shardCost); let need = ew.shardCost - usedHero;
           const usedUniv = ew.isUnlock ? 0 : Math.min(availUniv, need); need -= usedUniv;
           const usedDual = ew.isUnlock ? 0 : Math.min(availDual, need); need -= usedDual;
           const usedBoxes = {};
-          for (const chest of eligibleChests) { if (need <= 0) break; const curB = parseInt(remEWBoxes[chest.id], 10) || 0; if (curB <= 0) continue; const take = Math.min(curB, need); usedBoxes[chest.id] = take; need -= take; }
+          for (const chest of eligibleChests) {
+            if (need <= 0) break;
+            const curB = parseInt(remEWBoxes[chest.id], 10) || 0;
+            if (curB <= 0) continue;
+            const take = Math.min(curB, need);
+            usedBoxes[chest.id] = take;
+            need -= take;
+          }
           remEWHero[ew.heroId] = availHero - usedHero; remEWUniv -= usedUniv; remEWDual -= usedDual;
           for (const [bId, amt] of Object.entries(usedBoxes)) remEWBoxes[bId] = (parseInt(remEWBoxes[bId], 10) || 0) - amt;
-          const parts = []; if (usedHero > 0) parts.push(`${usedHero} Hero`); if (usedUniv > 0) parts.push(`${usedUniv} Univ`); if (usedDual > 0) parts.push(`${usedDual} Dual`); for (const [bId, amt] of Object.entries(usedBoxes)) parts.push(`${amt} Chest ${bId}`);
-          ewPlan.push({ ...ew, usedHero, usedUniv, usedDual, usedBoxes, sourceSummary: parts.join(' + ') });
+          const parts = [];
+          if (usedHero > 0) parts.push(`${usedHero} Hero`);
+          if (usedUniv > 0) parts.push(`${usedUniv} Univ`);
+          if (usedDual > 0) parts.push(`${usedDual} Dual`);
+          for (const [bId, amt] of Object.entries(usedBoxes)) parts.push(`${amt} Chest ${bId}`);
+          ewPlan.push({ ...ew, usedHero, usedUniv, usedDual, usedBoxes, sourceSummary: parts.join(' + '), isLowerPriority: Boolean(firstBlockedEW) });
+          q.ptr++;
           if (ew.roleTag === 'Main') split.mainEW += ew.shardCost;
           else if (ew.roleTag === '2nd') split.secEW += ew.shardCost;
           else split.thirdEW += ew.shardCost;
         }
-        return { main, secondary, third, gearPlan, skillPlan, ewPlan, split, remOre, remLeg, remMyth, remMedals, remEWUniv, remEWDual };
+
+        return {
+          main, secondary, third,
+          gearPlan, skillPlan, ewPlan,
+          firstBlockedGear, firstBlockedSkill, firstBlockedEW,
+          split, remOre, remLeg, remMyth, remMedals, remEWUniv, remEWDual
+        };
       }
 
       function renderSpendPlanner() {
@@ -2117,6 +2282,44 @@
           btn.className = `px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${btn.dataset.plannerMode === plannerMode ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' : 'bg-slate-900 text-slate-400 border-slate-700'}`;
         });
         if (!res.main) { body.innerHTML = `<p class="text-xs text-slate-400">${t('noSquadsTitle')}</p>`; return; }
+
+        const formatGearNeed = (c) => {
+          const parts = [];
+          if (c.cost.oreK > 0) parts.push(`${c.cost.oreK}k Ore`);
+          if (c.cost.legBP > 0) parts.push(`${c.cost.legBP} L`);
+          if (c.cost.mythBP > 0) parts.push(`${c.cost.mythBP} M`);
+          return parts.join(' + ');
+        };
+
+        const renderPriorityDivider = (targetLabel, needText, showOptionalHint = true) => `
+          <div class="my-2 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] leading-snug">
+            <div class="font-semibold text-amber-200">${t('saveForNext')} <span class="text-white">${escapeHtml(targetLabel)}</span> <span class="text-amber-300">(${t('needsWord')} ${escapeHtml(needText)})</span></div>
+            ${showOptionalHint ? `<div class="text-[10px] text-slate-400 mt-0.5">${t('optionalBelow')}</div>` : ''}
+          </div>
+        `;
+
+        const renderPlanList = (items, blockedLabel, blockedNeed, renderRowFn) => {
+          if (!items.length) {
+            return blockedLabel ? renderPriorityDivider(blockedLabel, blockedNeed, false) : `<div class="text-xs text-slate-500">—</div>`;
+          }
+          let dividerShown = false;
+          return items.map((item, idx) => {
+            let prefix = '';
+            if (item.isLowerPriority && !dividerShown && blockedLabel) {
+              dividerShown = true;
+              prefix = renderPriorityDivider(blockedLabel, blockedNeed, true);
+            }
+            return prefix + renderRowFn(item, idx);
+          }).join('');
+        };
+
+        const gearBlockedLabel = res.firstBlockedGear ? `${res.firstBlockedGear.heroName} · ${res.firstBlockedGear.slotLabel} → ${res.firstBlockedGear.milestoneLabel}` : '';
+        const gearBlockedNeed = res.firstBlockedGear ? formatGearNeed(res.firstBlockedGear) : '';
+        const skillBlockedLabel = res.firstBlockedSkill ? `${res.firstBlockedSkill.heroName} · ${res.firstBlockedSkill.slotLabel} → ${res.firstBlockedSkill.badge}` : '';
+        const skillBlockedNeed = res.firstBlockedSkill ? `${res.firstBlockedSkill.costK}k Medals` : '';
+        const ewBlockedLabel = res.firstBlockedEW ? `${res.firstBlockedEW.heroName} → ${res.firstBlockedEW.milestoneLabel}` : '';
+        const ewBlockedNeed = res.firstBlockedEW ? `${res.firstBlockedEW.shardCost} ${t('shardsWord')}` : '';
+
         body.innerHTML = `
           <div class="grid grid-cols-1 ${res.third ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-2.5">
             <div class="bg-card border border-borderdim rounded-xl p-3 space-y-1"><div class="text-[10px] font-bold uppercase text-sky-300 truncate">Main · ${escapeHtml(res.main.name)}</div><div class="text-xs text-slate-200">Ore: <b>${Math.round(res.split.mainOre)}k</b> · L: <b>${res.split.mainLeg}</b> · M: <b>${res.split.mainMyth}</b></div><div class="text-[11px] text-slate-300">Medals: <b>${Math.round(res.split.mainMedals)}k</b> · EW: <b>${res.split.mainEW}</b></div></div>
@@ -2124,9 +2327,39 @@
             ${res.third ? `<div class="bg-card border border-borderdim rounded-xl p-3 space-y-1"><div class="text-[10px] font-bold uppercase text-slate-300 truncate">3rd · ${escapeHtml(res.third.name)}</div><div class="text-xs text-slate-200">Ore: <b>${Math.round(res.split.thirdOre)}k</b> · L: <b>${res.split.thirdLeg}</b> · M: <b>${res.split.thirdMyth}</b></div><div class="text-[11px] text-slate-300">Medals: <b>${Math.round(res.split.thirdMedals)}k</b> · EW: <b>${res.split.thirdEW}</b></div></div>` : ''}
           </div>
           <div class="px-3 py-2 rounded-xl bg-slate-900/70 border border-slate-800 text-[11px] text-slate-400">${t('remaining')} <span class="text-slate-200 font-semibold">${Math.round(res.remOre)}k Ore · ${res.remLeg} L · ${res.remMyth} M · ${Math.round(res.remMedals)}k Medals</span></div>
-          <div><h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">${t('gearOrder')}</h3><div class="space-y-1.5">${res.gearPlan.slice(0, 12).map((item, idx) => `<div class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-xl px-3 py-2 text-xs"><div class="min-w-0"><span class="text-amber-400 font-bold mr-1.5">${idx + 1}.</span>${renderRoleTagPill(item.roleTag)}<span class="text-white font-semibold">${escapeHtml(item.heroName)}</span> <span class="text-slate-400">· ${escapeHtml(item.slotLabel)} → <b class="text-amber-300">${item.milestoneLabel}</b></span></div><button type="button" data-apply-gear="${idx}" class="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold text-[10px] cursor-pointer shrink-0">${t('apply')}</button></div>`).join('') || '—'}</div></div>
-          <div><h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">${t('skillOrder')}</h3><div class="space-y-1.5">${res.skillPlan.slice(0, 10).map((item, idx) => `<div class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-xl px-3 py-2 text-xs"><div class="min-w-0"><span class="text-emerald-400 font-bold mr-1.5">${idx + 1}.</span>${renderRoleTagPill(item.roleTag)}<span class="text-white font-semibold">${escapeHtml(item.heroName)}</span> <span class="text-slate-400">· ${escapeHtml(item.slotLabel)} → <b class="text-emerald-300">${item.badge}</b></span></div><button type="button" data-apply-skill="${idx}" class="px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 font-bold text-[10px] cursor-pointer shrink-0">${t('apply')}</button></div>`).join('') || '—'}</div></div>
-          <div><h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">${t('ewOrder')}</h3><div class="space-y-1.5">${res.ewPlan.slice(0, 8).map((item, idx) => `<div class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-xl px-3 py-2 text-xs"><div class="min-w-0"><span class="text-purple-400 font-bold mr-1.5">${idx + 1}.</span>${renderRoleTagPill(item.roleTag)}<span class="text-white font-semibold">${escapeHtml(item.heroName)}</span> <span class="text-slate-400">→ <b class="text-purple-300">${item.milestoneLabel}</b></span><div class="text-[10px] text-slate-500">${escapeHtml(item.sourceSummary)}</div></div><button type="button" data-apply-ew="${idx}" class="px-2.5 py-1 rounded-lg bg-purple-500 text-slate-950 font-bold text-[10px] cursor-pointer shrink-0">${t('apply')}</button></div>`).join('') || '—'}</div></div>
+          <div>
+            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">${t('gearOrder')}</h3>
+            <div class="space-y-1.5">
+              ${renderPlanList(res.gearPlan.slice(0, 12), gearBlockedLabel, gearBlockedNeed, (item, idx) => `
+                <div class="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs border ${item.isLowerPriority ? 'bg-slate-900/45 border-slate-800/60 opacity-80' : 'bg-slate-900/80 border-slate-800'}">
+                  <div class="min-w-0"><span class="text-amber-400 font-bold mr-1.5">${idx + 1}.</span>${renderRoleTagPill(item.roleTag)}<span class="text-white font-semibold">${escapeHtml(item.heroName)}</span> <span class="text-slate-400">· ${escapeHtml(item.slotLabel)} → <b class="text-amber-300">${item.milestoneLabel}</b></span></div>
+                  <button type="button" data-apply-gear="${idx}" class="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold text-[10px] cursor-pointer shrink-0">${t('apply')}</button>
+                </div>
+              `)}
+            </div>
+          </div>
+          <div>
+            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">${t('skillOrder')}</h3>
+            <div class="space-y-1.5">
+              ${renderPlanList(res.skillPlan.slice(0, 10), skillBlockedLabel, skillBlockedNeed, (item, idx) => `
+                <div class="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs border ${item.isLowerPriority ? 'bg-slate-900/45 border-slate-800/60 opacity-80' : 'bg-slate-900/80 border-slate-800'}">
+                  <div class="min-w-0"><span class="text-emerald-400 font-bold mr-1.5">${idx + 1}.</span>${renderRoleTagPill(item.roleTag)}<span class="text-white font-semibold">${escapeHtml(item.heroName)}</span> <span class="text-slate-400">· ${escapeHtml(item.slotLabel)} → <b class="text-emerald-300">${item.badge}</b></span></div>
+                  <button type="button" data-apply-skill="${idx}" class="px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 font-bold text-[10px] cursor-pointer shrink-0">${t('apply')}</button>
+                </div>
+              `)}
+            </div>
+          </div>
+          <div>
+            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">${t('ewOrder')}</h3>
+            <div class="space-y-1.5">
+              ${renderPlanList(res.ewPlan.slice(0, 8), ewBlockedLabel, ewBlockedNeed, (item, idx) => `
+                <div class="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs border ${item.isLowerPriority ? 'bg-slate-900/45 border-slate-800/60 opacity-80' : 'bg-slate-900/80 border-slate-800'}">
+                  <div class="min-w-0"><span class="text-purple-400 font-bold mr-1.5">${idx + 1}.</span>${renderRoleTagPill(item.roleTag)}<span class="text-white font-semibold">${escapeHtml(item.heroName)}</span> <span class="text-slate-400">→ <b class="text-purple-300">${item.milestoneLabel}</b></span><div class="text-[10px] text-slate-500">${escapeHtml(item.sourceSummary)}</div></div>
+                  <button type="button" data-apply-ew="${idx}" class="px-2.5 py-1 rounded-lg bg-purple-500 text-slate-950 font-bold text-[10px] cursor-pointer shrink-0">${t('apply')}</button>
+                </div>
+              `)}
+            </div>
+          </div>
         `;
         body.querySelectorAll('[data-apply-gear]').forEach(btn => btn.addEventListener('click', () => {
           const item = res.gearPlan[parseInt(btn.dataset.applyGear, 10)]; if (!item) return;
