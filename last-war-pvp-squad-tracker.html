@@ -478,7 +478,13 @@
           shardsWord: 'shards',
           saveForNext: 'Save for next priority:',
           optionalBelow: 'Optional lower-priority upgrades below',
-          needsWord: 'needs'
+          needsWord: 'needs',
+          enableLegBP: 'Enable Leg BP',
+          enableMythBP: 'Enable Myth BP',
+          enableEW: 'Enable EW',
+          readyLegBP: 'Ready for Legendary BP on {target}: {src} core gear is ★4+, so ★2 pieces now beat low-ROI upgrades.',
+          readyMythBP: 'Ready for Mythic BP on {target}: {src} is near Mythic while {target} has ★2–★4 pieces waiting.',
+          readyEW: 'Ready for Exclusive Weapons on {target}: {src} EWs average Lv. 20+.'
         },
         fr: {
           title: 'Last War — Suivi d’Escouade PvP',
@@ -534,7 +540,13 @@
           shardsWord: 'fragments',
           saveForNext: 'Économiser pour la priorité suivante :',
           optionalBelow: 'Améliorations optionnelles moins prioritaires ci-dessous',
-          needsWord: 'requis'
+          needsWord: 'requis',
+          enableLegBP: 'Activer Plan lég.',
+          enableMythBP: 'Activer Plan myth.',
+          enableEW: 'Activer Arme Ex.',
+          readyLegBP: 'Prêt pour les Plans légendaires sur {target} : l’équipement clé de {src} est ★4+.',
+          readyMythBP: 'Prêt pour les Plans mythiques sur {target} : {src} approche du Mythique et {target} a des pièces ★2–★4.',
+          readyEW: 'Prêt pour les Armes exclusives sur {target} : les Armes exclusives de {src} sont en moyenne Niv. 20+.'
         },
         it: {
           title: 'Last War — Tracker Squadra PvP',
@@ -590,7 +602,13 @@
           shardsWord: 'frammenti',
           saveForNext: 'Risparmia per la prossima priorità:',
           optionalBelow: 'Potenziamenti opzionali a priorità inferiore sotto',
-          needsWord: 'richiede'
+          needsWord: 'richiede',
+          enableLegBP: 'Attiva Prog. legg.',
+          enableMythBP: 'Attiva Prog. mit.',
+          enableEW: 'Attiva Arma Es.',
+          readyLegBP: 'Pronto per Progetti leggendari su {target}: l’equipaggiamento base di {src} è ★4+.',
+          readyMythBP: 'Pronto per Progetti mitici su {target}: {src} è vicino al Mitico e {target} ha pezzi ★2–★4.',
+          readyEW: 'Pronto per Armi esclusive su {target}: le Armi esclusive di {src} hanno una media di Lv. 20+.'
         },
         es: {
           title: 'Last War — Gestor Escuadrón PvP',
@@ -646,7 +664,13 @@
           shardsWord: 'fragmentos',
           saveForNext: 'Ahorrar para la siguiente prioridad:',
           optionalBelow: 'Mejoras opcionales de menor prioridad abajo',
-          needsWord: 'requiere'
+          needsWord: 'requiere',
+          enableLegBP: 'Activar Plano leg.',
+          enableMythBP: 'Activar Plano mít.',
+          enableEW: 'Activar Arma Ex.',
+          readyLegBP: 'Listo para Planos legendarios en {target}: el equipo clave de {src} es ★4+.',
+          readyMythBP: 'Listo para Planos míticos en {target}: {src} está cerca de Mítico y {target} tiene piezas ★2–★4.',
+          readyEW: 'Listo para Armas exclusivas en {target}: las Armas exclusivas de {src} promedian Nv. 20+.'
         }
       };
 
@@ -2007,12 +2031,66 @@
         return `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-700/60 text-slate-300 border border-slate-600/60 mr-1.5">3rd</span>`;
       }
 
+      function computeSquadCoreTierScore(squad) {
+        if (!squad) return 0;
+        let sum = 0, count = 0;
+        for (const hId of squad.slots) {
+          const h = HERO_MAP[hId]; if (!h) continue;
+          const slotsToCheck = h.role === 'carry' ? ['radar', 'armor', 'gun'] : ['radar', 'armor'];
+          for (const sl of slotsToCheck) {
+            sum += GEAR_RANK_MAP[getHeroGearLevel(squad.id, hId, sl)] || 0;
+            count++;
+          }
+        }
+        return count ? sum / count : 0;
+      }
+
+      function computeSquadAvgEWLevel(squad) {
+        if (!squad) return { avg: 0, count: 0 };
+        let sum = 0, count = 0;
+        for (const hId of squad.slots) {
+          const h = HERO_MAP[hId];
+          if (!h || !h.ewSeason || state.season < h.ewSeason) continue;
+          sum += getHeroEWLevel(squad.id, hId);
+          count++;
+        }
+        return { avg: count ? sum / count : 0, count };
+      }
+
+      function evaluateSquadUnlockAlerts(main, secondary, third) {
+        const alerts = [];
+        const fmt = (key, srcName, targetName) => t(key).replace(/\{src\}/g, srcName).replace(/\{target\}/g, targetName);
+        const checkPair = (src, target) => {
+          if (!src || !target) return;
+          const srcCoreAvg = computeSquadCoreTierScore(src);
+          const targetCoreAvg = computeSquadCoreTierScore(target);
+          if (!target.toggles.legendaryBP && srcCoreAvg >= 5.2) {
+            alerts.push({ squadId: target.id, squadName: target.name, type: 'leg', text: fmt('readyLegBP', src.name, target.name), actionLabel: t('enableLegBP') });
+          }
+          if (!target.toggles.mythicBP && srcCoreAvg >= 6.6 && targetCoreAvg >= 4.0) {
+            alerts.push({ squadId: target.id, squadName: target.name, type: 'myth', text: fmt('readyMythBP', src.name, target.name), actionLabel: t('enableMythBP') });
+          }
+          if (!target.toggles.ewEnabled && src.toggles.ewEnabled && state.season >= 1) {
+            const srcEW = computeSquadAvgEWLevel(src);
+            const targetEW = computeSquadAvgEWLevel(target);
+            if (srcEW.count > 0 && targetEW.count > 0 && srcEW.avg >= 20) {
+              alerts.push({ squadId: target.id, squadName: target.name, type: 'ew', text: fmt('readyEW', src.name, target.name), actionLabel: t('enableEW') });
+            }
+          }
+        };
+        checkPair(main, secondary);
+        checkPair(secondary, third);
+        return alerts;
+      }
+
       function buildSpendPlan() {
         const p = getPlannerState(), plannerMode = p.mode === 'balanced' ? 'balanced' : 'strict';
         let remOre = Math.max(0, parseFloat(p.ore) || 0), remLeg = Math.max(0, parseInt(p.legBP, 10) || 0), remMyth = Math.max(0, parseInt(p.mythBP, 10) || 0), remMedals = Math.max(0, parseFloat(p.medals) || 0);
         let remEWUniv = Math.max(0, parseInt(p.ewUniv, 10) || 0), remEWDual = Math.max(0, parseInt(p.ewDualBox, 10) || 0);
         const remEWBoxes = { ...(p.ewBoxes || {}) }, remEWHero = { ...(p.ewHero || {}) };
         const { main, secondary, third } = getPrioritySquads();
+        const alerts = evaluateSquadUnlockAlerts(main, secondary, third);
+
         const split = {
           mainOre: 0, secOre: 0, thirdOre: 0,
           mainLeg: 0, secLeg: 0, thirdLeg: 0,
@@ -2038,31 +2116,30 @@
                 });
               }
               let tierBase;
-              if (roleTag === 'Main') tierBase = sec.id === 'now' ? 2000 : sec.id === 'next' ? 1500 : 700;
-              else if (roleTag === '2nd') tierBase = plannerMode === 'balanced' && (r.level === 'g2' || r.level === '40' || r.level === '20') && sec.id === 'now' ? 1200 : sec.id === 'now' ? 900 : 500;
+              if (roleTag === 'Main') tierBase = sec.id === 'now' ? 2000 : sec.id === 'next' ? 1500 : 800;
+              else if (roleTag === '2nd') tierBase = plannerMode === 'balanced' && sec.id === 'now' ? 1600 : sec.id === 'now' ? 1000 : sec.id === 'next' ? 750 : 400;
               else tierBase = sec.id === 'now' ? 350 : sec.id === 'next' ? 220 : 100;
               gearQueues.get(qKey).steps.push({
-                kind: 'milestone', squadId: sq.id, roleTag, heroId: r.heroId, heroName: HERO_MAP[r.heroId].name,
-                slotId: r.slotId, slotLabel: getGearSlotShortName(r.slotId),
+                squadId: sq.id, roleTag, heroId: r.heroId, heroName: HERO_MAP[r.heroId].name,
+                slotId: r.slotId, slotLabel: getGearSlotFullName(r.slotId),
                 milestoneId: r.level, milestoneLabel: r.badge, group: sec.id,
-                rankScore: tierBase + r.score * 0.1
+                rankScore: tierBase + r.score
               });
             }
           }
         };
         addGear(main, 'Main'); addGear(secondary, '2nd'); addGear(third, '3rd');
-        for (const q of gearQueues.values()) {
-          q.steps.sort((a, b) => (GEAR_RANK_MAP[a.milestoneId] || 0) - (GEAR_RANK_MAP[b.milestoneId] || 0));
-        }
+        for (const q of gearQueues.values()) q.steps.sort((a, b) => (GEAR_RANK_MAP[a.milestoneId] || 0) - (GEAR_RANK_MAP[b.milestoneId] || 0));
 
-        const gearPlan = [], bpBlockedMap = new Map();
+        const gearPlan = [];
         let holdLeg = null, holdMyth = null, firstBlockedGear = null;
+        const bpBlockedMap = new Map();
         for (let iter = 0; iter < 12; iter++) {
           const fronts = [];
           for (const [qKey, q] of gearQueues.entries()) {
             if (q.ptr >= q.steps.length) continue;
             const step = q.steps[q.ptr];
-            const rawCost = GEAR_COSTS[step.milestoneId] || { oreK: 20, legBP: 0, mythBP: 0 };
+            const rawCost = GEAR_COSTS[step.milestoneId] || { oreK: 30, legBP: 0, mythBP: 0 };
             const adjOreK = computeRemainingMilestoneOreK(q.curGearId, q.curDots, step.milestoneId);
             fronts.push({
               qKey, q,
@@ -2266,7 +2343,7 @@
         }
 
         return {
-          main, secondary, third,
+          main, secondary, third, alerts,
           gearPlan, skillPlan, ewPlan,
           firstBlockedGear, firstBlockedSkill, firstBlockedEW,
           split, remOre, remLeg, remMyth, remMedals, remEWUniv, remEWDual
@@ -2321,6 +2398,16 @@
         const ewBlockedNeed = res.firstBlockedEW ? `${res.firstBlockedEW.shardCost} ${t('shardsWord')}` : '';
 
         body.innerHTML = `
+          ${res.alerts && res.alerts.length ? `
+            <div class="space-y-2">
+              ${res.alerts.map(a => `
+                <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border text-xs ${a.type === 'ew' ? 'bg-purple-500/10 border-purple-500/35 text-purple-200' : 'bg-amber-500/10 border-amber-500/35 text-amber-200'}">
+                  <span class="flex-1 min-w-[200px]">${escapeHtml(a.text)}</span>
+                  <button type="button" data-enable-toggle="${a.type}" data-enable-squad="${escapeHtml(a.squadId)}" class="px-2.5 py-1 rounded-lg font-bold text-[11px] cursor-pointer shrink-0 ${a.type === 'ew' ? 'bg-purple-500 hover:bg-purple-400 text-slate-950' : 'bg-amber-500 hover:bg-amber-400 text-slate-950'}">${escapeHtml(a.actionLabel)}</button>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
           <div class="grid grid-cols-1 ${res.third ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-2.5">
             <div class="bg-card border border-borderdim rounded-xl p-3 space-y-1"><div class="text-[10px] font-bold uppercase text-sky-300 truncate">Main · ${escapeHtml(res.main.name)}</div><div class="text-xs text-slate-200">Ore: <b>${Math.round(res.split.mainOre)}k</b> · L: <b>${res.split.mainLeg}</b> · M: <b>${res.split.mainMyth}</b></div><div class="text-[11px] text-slate-300">Medals: <b>${Math.round(res.split.mainMedals)}k</b> · EW: <b>${res.split.mainEW}</b></div></div>
             <div class="bg-card border border-borderdim rounded-xl p-3 space-y-1"><div class="text-[10px] font-bold uppercase text-emerald-300 truncate">2nd · ${res.secondary ? escapeHtml(res.secondary.name) : '—'}</div><div class="text-xs text-slate-200">Ore: <b>${Math.round(res.split.secOre)}k</b> · L: <b>${res.split.secLeg}</b> · M: <b>${res.split.secMyth}</b></div><div class="text-[11px] text-slate-300">Medals: <b>${Math.round(res.split.secMedals)}k</b> · EW: <b>${res.split.secEW}</b></div></div>
@@ -2361,6 +2448,15 @@
             </div>
           </div>
         `;
+        body.querySelectorAll('[data-enable-toggle]').forEach(btn => btn.addEventListener('click', () => {
+          const sq = state.squads.find(s => s.id === btn.dataset.enableSquad); if (!sq) return;
+          const kind = btn.dataset.enableToggle;
+          if (kind === 'leg') sq.toggles.legendaryBP = true;
+          else if (kind === 'myth') sq.toggles.mythicBP = true;
+          else if (kind === 'ew') sq.toggles.ewEnabled = true;
+          saveState(); renderPlannerEWSources(); renderSpendPlanner(); renderApp();
+          showToast(`${btn.textContent} · ${sq.name}`);
+        }));
         body.querySelectorAll('[data-apply-gear]').forEach(btn => btn.addEventListener('click', () => {
           const item = res.gearPlan[parseInt(btn.dataset.applyGear, 10)]; if (!item) return;
           if (item.kind === 'dots') setHeroGearDots(item.squadId, item.heroId, item.slotId, item.targetDots); else setHeroGearToLevel(item.squadId, item.heroId, item.slotId, item.milestoneId);
