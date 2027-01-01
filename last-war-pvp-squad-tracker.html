@@ -1024,7 +1024,7 @@
       }
       function getHeroMaxSkill(sq, hId) {
         const hero = HERO_MAP[hId];
-        if (!hero || !sq || !sq.toggles.ewEnabled || !hero.ewSeason || state.season < hero.ewSeason) return 30;
+        if (!hero || !sq || !hero.ewSeason || state.season < hero.ewSeason) return 30;
         return Math.min(40, 30 + Math.floor(getHeroEWLevel(sq.id, hId) / 3));
       }
       function getHeroSkillLevel(sqId, hId, s) {
@@ -1123,7 +1123,7 @@
         const armR = GEAR_RANK_MAP[getHeroGearLevel(squad.id, heroId, 'armor')] || 0;
         const gunR = GEAR_RANK_MAP[getHeroGearLevel(squad.id, heroId, 'gun')] || 0;
         const chpR = GEAR_RANK_MAP[getHeroGearLevel(squad.id, heroId, 'chip')] || 0;
-        const ew = squad.toggles.ewEnabled && hero.ewSeason && state.season >= hero.ewSeason ? getHeroEWLevel(squad.id, heroId) : 0;
+        const ew = hero.ewSeason && state.season >= hero.ewSeason ? getHeroEWLevel(squad.id, heroId) : 0;
         let chipB = 0;
         if (squad.droneChipMode === 'Simple') {
           if (squad.droneChipSet === hero.affinity) chipB = 12;
@@ -2054,7 +2054,7 @@
         if (!h) return '';
         const isSwapTarget = swapInfo && (swapInfo.a === slotIdx || swapInfo.b === slotIdx);
         const sc = computeHeroCombatScores(squad, heroId);
-        const ewLvl = squad.toggles.ewEnabled && h.ewSeason && state.season >= h.ewSeason ? getHeroEWLevel(squad.id, heroId) : 0;
+        const ewLvl = h.ewSeason && state.season >= h.ewSeason ? getHeroEWLevel(squad.id, heroId) : 0;
 
         return `
           <button type="button" data-qs-hero="${heroId}" class="text-left bg-card hover:bg-slate-800/90 border ${
@@ -2483,7 +2483,7 @@
         const sq = state.squads.find(s => s.id === activeQuickSet.sqId);
         const h = HERO_MAP[activeQuickSet.hId];
         const ewVal = parseInt(document.getElementById('qs-ew-level').value, 10) || 0;
-        const cap = (sq && sq.toggles.ewEnabled && h && h.ewSeason && state.season >= h.ewSeason)
+        const cap = (sq && h && h.ewSeason && state.season >= h.ewSeason)
           ? Math.min(40, 30 + Math.floor(ewVal / 3)) : 30;
         document.getElementById('qs-max-skill-badge').textContent = `Max Skill Lv. ${cap}`;
         const opts = [0, 10, 20, 30];
@@ -2508,7 +2508,7 @@
         });
 
         const ewSec = document.getElementById('qs-ew-section');
-        if (h.ewSeason && state.season >= h.ewSeason && squad.toggles.ewEnabled) {
+        if (h.ewSeason && state.season >= h.ewSeason) {
           ewSec.classList.remove('hidden');
           document.getElementById('qs-ew-level').value = String(getHeroEWLevel(squad.id, heroId));
         } else {
@@ -3068,13 +3068,18 @@
             setHeroGearToLevel(sqId, hId, sl, document.getElementById(`qs-gear-${sl}`).value);
             setHeroGearDots(sqId, hId, sl, document.getElementById(`qs-dots-${sl}`).value);
           });
-          setHeroEWToLevel(sqId, hId, document.getElementById('qs-ew-level').value);
           const sq = state.squads.find(s => s.id === sqId);
+          const h = HERO_MAP[hId];
+          if (h && h.ewSeason && state.season >= h.ewSeason) {
+            setHeroEWToLevel(sqId, hId, document.getElementById('qs-ew-level').value);
+          }
           const cap = getHeroMaxSkill(sq, hId);
           SKILL_SLOTS.forEach(sl => {
             setHeroSkillToLevel(sqId, hId, sl, document.getElementById(`qs-skill-${sl}`).value, cap);
           });
-          setHeroAwakenToLevel(sqId, hId, document.getElementById('qs-awaken-level').value);
+          if (h && h.awakenSeason && state.season >= h.awakenSeason) {
+            setHeroAwakenToLevel(sqId, hId, document.getElementById('qs-awaken-level').value);
+          }
           saveState();
           document.getElementById('modal-quick-set').classList.add('hidden');
           renderApp();
