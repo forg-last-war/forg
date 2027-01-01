@@ -1133,17 +1133,48 @@
 
       function evaluateFormationSwap(squad) {
         const scores = squad.slots.map(id => computeHeroCombatScores(squad, id));
-        const avg = scores.reduce((a, b) => a + b.frontDEF, 0) / 5;
+        const avgDEF = scores.reduce((a, b) => a + b.frontDEF, 0) / 5;
         let best = null, bestGain = 0;
         for (let f = 0; f < 2; f++) {
+          const frontHero = HERO_MAP[squad.slots[f]];
+          const frontSc = scores[f];
+          if (!frontHero) continue;
+          const frontIsFragile = frontSc.frontDEF < avgDEF * 0.90;
+
           for (let b = 2; b < 5; b++) {
-            const gain = (scores[b].frontScore * SLOT_PRESSURE[f] + scores[f].backScore)
-              - (scores[f].frontScore * SLOT_PRESSURE[f] + scores[b].backScore);
-            if (scores[b].frontDEF >= avg * 0.85 && gain > 24 && gain > bestGain) {
+            const backHero = HERO_MAP[squad.slots[b]];
+            const backSc = scores[b];
+            if (!backHero) continue;
+
+            const defDiff = backSc.frontDEF - frontSc.frontDEF;
+            const atkDiff = frontSc.backATK - backSc.backATK;
+
+            // Never push a hero with lower DEF into the front unless the front hero is genuinely fragile
+            // and the back hero is a dedicated frontTank with comparable/better DEF.
+            const validDefUpgrade = defDiff >= 15;
+            const validTankProtection = backHero.role === 'frontTank' && frontHero.role !== 'frontTank' && (defDiff >= 0 || (frontIsFragile && defDiff >= -10));
+            if (!validDefUpgrade && !validTankProtection) continue;
+
+            // Avoid pulling a tank-geared front hero out for a Support unless the Support is drastically tankier
+            if (backHero.role === 'support' && defDiff < 30) continue;
+
+            const gain = (backSc.frontScore * SLOT_PRESSURE[f] + frontSc.backScore)
+              - (frontSc.frontScore * SLOT_PRESSURE[f] + backSc.backScore);
+
+            if (backSc.frontDEF >= avgDEF * 0.85 && gain > 24 && gain > bestGain) {
               bestGain = gain;
+              const reasons = [];
+              if (defDiff > 0) {
+                reasons.push(`+${defDiff} front DEF (${backSc.frontDEF} vs ${frontSc.frontDEF})`);
+              } else {
+                reasons.push(`Front-tank role (DEF ${backSc.frontDEF} vs ${frontSc.frontDEF})`);
+              }
+              if (atkDiff >= 20 && (frontHero.role === 'carry' || frontHero.role === 'hybrid')) {
+                reasons.push(`protects ${frontHero.name}'s backline ATK (${frontSc.backATK} vs ${backSc.backATK})`);
+              }
               best = {
                 a: f, b,
-                reason: `${HERO_MAP[squad.slots[b]].name} (${SLOT_NAMES[b]}) has stronger front readiness than ${HERO_MAP[squad.slots[f]].name} (${SLOT_NAMES[f]})`
+                reason: `${backHero.name} (${SLOT_NAMES[b]}) ↔ ${frontHero.name} (${SLOT_NAMES[f]}): ${reasons.join(' & ')}`
               };
             }
           }
@@ -2002,11 +2033,8 @@
         const h = HERO_MAP[heroId];
         if (!h) return '';
         const isSwapTarget = swapInfo && (swapInfo.a === slotIdx || swapInfo.b === slotIdx);
-        const gunLvl = getHeroGearLevel(squad.id, heroId, 'gun');
-        const armLvl = getHeroGearLevel(squad.id, heroId, 'armor');
-        const radLvl = getHeroGearLevel(squad.id, heroId, 'radar');
+        const sc = computeHeroCombatScores(squad, heroId);
         const ewLvl = squad.toggles.ewEnabled && h.ewSeason && state.season >= h.ewSeason ? getHeroEWLevel(squad.id, heroId) : 0;
-        const shortG = id => id === 'none' ? '—' : id === 'ur0' ? 'UR0' : id === 'm5' ? 'M5' : id.startsWith('g') ? `★${id.slice(1)}` : id;
 
         return `
           <button type="button" data-qs-hero="${heroId}" class="text-left bg-card hover:bg-slate-800/90 border ${
@@ -2021,9 +2049,8 @@
               ${ewLvl ? `<span class="text-purple-300 font-semibold">EW ${ewLvl}</span>` : `<span class="text-slate-500">${SLOT_NAMES[slotIdx].split('-')[0]}</span>`}
             </div>
             <div class="flex flex-wrap gap-1 text-[9px] font-semibold">
-              <span class="px-1.5 py-0.5 rounded bg-slate-900 text-slate-300 border border-slate-800">R:${shortG(radLvl)}</span>
-              <span class="px-1.5 py-0.5 rounded bg-slate-900 text-slate-300 border border-slate-800">A:${shortG(armLvl)}</span>
-              <span class="px-1.5 py-0.5 rounded bg-slate-900 text-slate-300 border border-slate-800">G:${shortG(gunLvl)}</span>
+              <span class="px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-300 border border-sky-500/25">DEF ${sc.frontDEF}</span>
+              <span class="px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-300 border border-rose-500/25">ATK ${sc.backATK}</span>
             </div>
           </button>
         `;
