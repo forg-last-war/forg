@@ -486,7 +486,7 @@
           readyEWStranded: 'Unused hero-specific EW shards for {target}: enable EW to spend them without using Universal shards.',
           univShards: 'Universal EW Shards',
           dualBox: 'UR Hero / EW Universal Chest',
-          choiceChests: 'EW Choice Chests (I–X)',
+          choiceChests: 'Choice Chests (EW I–X / Hero III–XII)',
           heroShards: 'Hero-Specific EW Shards (All Squads)',
           noPlanGear: 'Not enough Ore / BP for the next gear step — consider holding.',
           noPlanSkill: 'Not enough Skill Medals for the next milestone.',
@@ -557,7 +557,7 @@
           readyEWStranded: 'Fragments spécifiques inutilisés pour {target} : activez les Armes exclusives pour les utiliser sans fragments universels.',
           univShards: 'Fragments Universels',
           dualBox: 'Coffre UR Héros / Arme Ex.',
-          choiceChests: 'Coffres au choix (I–X)',
+          choiceChests: 'Coffres au choix (Arme Ex. I–X / Héros III–XII)',
           heroShards: 'Fragments spécifiques (Toutes escouades)',
           noPlanGear: 'Pas assez de Minerai / Plans pour le palier suivant.',
           noPlanSkill: 'Pas assez de Médailles de compétence pour le palier suivant.',
@@ -628,7 +628,7 @@
           readyEWStranded: 'Frammenti specifici inutilizzati per {target}: attiva le Armi esclusive per usarli senza frammenti universali.',
           univShards: 'Frammenti Universali',
           dualBox: 'Baule UR Eroe / Arma Es.',
-          choiceChests: 'Bauli a scelta (I–X)',
+          choiceChests: 'Bauli a scelta (Arma Es. I–X / Eroe III–XII)',
           heroShards: 'Frammenti specifici (Tutte le squadre)',
           noPlanGear: 'Minerale / Progetti insufficienti per il prossimo passo.',
           noPlanSkill: 'Medaglie abilità insufficienti per la prossima soglia.',
@@ -699,7 +699,7 @@
           readyEWStranded: 'Fragmentos específicos sin usar para {target}: activa Armas exclusivas para usarlos sin fragmentos universales.',
           univShards: 'Fragmentos Universales',
           dualBox: 'Cofre UR Héroe / Arma Ex.',
-          choiceChests: 'Cofres de elección (I–X)',
+          choiceChests: 'Cofres de elección (Arma Ex. I–X / Héroe III–XII)',
           heroShards: 'Fragmentos específicos (Todos escuadrones)',
           noPlanGear: 'No hay suficiente Mineral / Planos para el siguiente paso.',
           noPlanSkill: 'No hay suficientes Medallas de habilidad para el siguiente hito.',
@@ -814,16 +814,16 @@
         return total;
       }
       const EW_CHOICE_CHESTS = [
-        { id: 'c1',  roman: 'I',    label: 'Chest I',    heroes: ['kimberly', 'dva', 'tesla'] },
-        { id: 'c2',  roman: 'II',   label: 'Chest II',   heroes: ['kimberly', 'dva', 'tesla', 'murphy', 'carlie', 'swift'] },
-        { id: 'c3',  roman: 'III',  label: 'Chest III',  heroes: ['kimberly', 'dva', 'tesla', 'murphy', 'carlie', 'swift', 'marshall'] },
-        { id: 'c4',  roman: 'IV',   label: 'Chest IV',   heroes: ['kimberly', 'dva', 'tesla', 'murphy', 'carlie', 'swift', 'marshall', 'schuyler', 'mcgregor'] },
-        { id: 'c5',  roman: 'V',    label: 'Chest V',    heroes: ['kimberly', 'dva', 'tesla', 'murphy', 'carlie', 'swift', 'marshall', 'schuyler', 'mcgregor', 'lucius'] },
-        { id: 'c6',  roman: 'VI',   label: 'Chest VI',   heroes: ['kimberly', 'dva', 'tesla', 'murphy', 'carlie', 'swift', 'marshall', 'schuyler', 'mcgregor', 'lucius', 'adam', 'williams'] },
-        { id: 'c7',  roman: 'VII',  label: 'Chest VII',  heroes: ['kimberly', 'dva', 'tesla', 'murphy', 'carlie', 'swift', 'marshall', 'schuyler', 'mcgregor', 'lucius', 'adam', 'williams', 'fiona'] },
-        { id: 'c8',  roman: 'VIII', label: 'Chest VIII', heroes: ['kimberly', 'dva', 'tesla', 'murphy', 'carlie', 'swift', 'marshall', 'schuyler', 'mcgregor', 'lucius', 'adam', 'williams', 'fiona', 'stetmann', 'morrison'] },
-        { id: 'c9',  roman: 'IX',   label: 'Chest IX',   heroes: ['kimberly', 'dva', 'tesla', 'murphy', 'carlie', 'swift', 'marshall', 'schuyler', 'mcgregor', 'lucius', 'adam', 'williams', 'fiona', 'stetmann', 'morrison'] },
-        { id: 'c10', roman: 'X',    label: 'Chest X',    heroes: ['kimberly', 'dva', 'tesla', 'murphy', 'carlie', 'swift', 'marshall', 'schuyler', 'mcgregor', 'lucius', 'adam', 'williams', 'fiona', 'stetmann', 'morrison'] }
+        { id: 'c1',  roman: 'I',    heroRoman: 'III',  label: 'EW I / Hero III',    heroes: ['kimberly', 'dva'] },
+        { id: 'c2',  roman: 'II',   heroRoman: 'IV',   label: 'EW II / Hero IV',    heroes: ['kimberly', 'dva', 'tesla'] },
+        { id: 'c3',  roman: 'III',  heroRoman: 'V',    label: 'EW III / Hero V',    heroes: ['kimberly', 'dva', 'tesla', 'murphy', 'carlie'] },
+        { id: 'c4',  roman: 'IV',   heroRoman: 'VI',   label: 'EW IV / Hero VI',    heroes: ['kimberly', 'dva', 'tesla', 'murphy', 'carlie', 'swift'] },
+        { id: 'c5',  roman: 'V',    heroRoman: 'VII',  label: 'EW V / Hero VII',    heroes: ['kimberly', 'dva', 'tesla', 'murphy', 'carlie', 'swift', 'marshall', 'schuyler'] },
+        { id: 'c6',  roman: 'VI',   heroRoman: 'VIII', label: 'EW VI / Hero VIII',  heroes: ['kimberly', 'dva', 'tesla', 'murphy', 'carlie', 'swift', 'marshall', 'schuyler', 'mcgregor'] },
+        { id: 'c7',  roman: 'VII',  heroRoman: 'IX',   label: 'EW VII / Hero IX',   heroes: ['kimberly', 'dva', 'tesla', 'murphy', 'carlie', 'swift', 'marshall', 'schuyler', 'mcgregor', 'williams', 'lucius'] },
+        { id: 'c8',  roman: 'VIII', heroRoman: 'X',    label: 'EW VIII / Hero X',   heroes: ['kimberly', 'dva', 'tesla', 'murphy', 'carlie', 'swift', 'marshall', 'schuyler', 'mcgregor', 'williams', 'lucius', 'adam'] },
+        { id: 'c9',  roman: 'IX',   heroRoman: 'XI',   label: 'EW IX / Hero XI',    heroes: ['kimberly', 'dva', 'tesla', 'murphy', 'carlie', 'swift', 'marshall', 'schuyler', 'mcgregor', 'williams', 'lucius', 'adam', 'fiona', 'stetmann'] },
+        { id: 'c10', roman: 'X',    heroRoman: 'XII',  label: 'EW X / Hero XII',    heroes: ['kimberly', 'dva', 'tesla', 'murphy', 'carlie', 'swift', 'marshall', 'schuyler', 'mcgregor', 'williams', 'lucius', 'adam', 'fiona', 'stetmann', 'morrison'] }
       ];
 
       const AWAKEN_LEVELS = ['unlocked', '1', '2', '3', '4', '5'];
@@ -1529,8 +1529,11 @@
         return alerts;
       }
 
-      // Compute EW shard allocation for one step (Hero-Specific -> Universal -> Dual Chest -> oldest/narrowest Choice Chest)
-      // Lv. 1 unlock requires Hero-Specific or Choice Chest shards (no Universal / Dual Chest).
+      // Compute EW shard allocation for one step:
+      // 1. Hero-specific shards (least flexible, already bound to this hero)
+      // 2. Choice Chests sorted by fewest heroes inside first (narrowest pool -> widest pool)
+      // 3. Universal EW Shards (most flexible EW currency; not valid for Lv. 1 unlock)
+      // 4. UR Hero / EW Universal Dual Chest (most flexible overall; not valid for Lv. 1 unlock)
       function tryAllocateEWShards(heroId, cost, isUnlock, pool) {
         let need = cost;
         const used = { hero: 0, univ: 0, dual: 0, boxes: {} };
@@ -1540,16 +1543,9 @@
           const take = Math.min(hAvail, need);
           used.hero = take; need -= take;
         }
-        if (!isUnlock && need > 0 && pool.ewUniv > 0) {
-          const take = Math.min(pool.ewUniv, need);
-          used.univ = take; need -= take;
-        }
-        if (!isUnlock && need > 0 && pool.ewDual > 0) {
-          const take = Math.min(pool.ewDual, need);
-          used.dual = take; need -= take;
-        }
         if (need > 0) {
-          for (const chest of EW_CHOICE_CHESTS) {
+          const chestsByFewest = [...EW_CHOICE_CHESTS].sort((a, b) => a.heroes.length - b.heroes.length);
+          for (const chest of chestsByFewest) {
             if (!chest.heroes.includes(heroId)) continue;
             const cAvail = Math.max(0, parseInt(pool.ewBoxes[chest.id], 10) || 0);
             if (cAvail > 0 && need > 0) {
@@ -1557,6 +1553,14 @@
               used.boxes[chest.id] = take; need -= take;
             }
           }
+        }
+        if (!isUnlock && need > 0 && pool.ewUniv > 0) {
+          const take = Math.min(pool.ewUniv, need);
+          used.univ = take; need -= take;
+        }
+        if (!isUnlock && need > 0 && pool.ewDual > 0) {
+          const take = Math.min(pool.ewDual, need);
+          used.dual = take; need -= take;
         }
         if (need > 0) return null;
         return used;
@@ -1574,12 +1578,13 @@
       function formatEWBreakdown(heroName, used) {
         const parts = [];
         if (used.hero) parts.push(`${used.hero} ${heroName}`);
-        if (used.univ) parts.push(`${used.univ} Univ`);
-        if (used.dual) parts.push(`${used.dual} Dual`);
-        for (const [cid, amt] of Object.entries(used.boxes)) {
-          const c = EW_CHOICE_CHESTS.find(x => x.id === cid);
-          if (amt && c) parts.push(`${amt} ${c.label}`);
+        const chestsByFewest = [...EW_CHOICE_CHESTS].sort((a, b) => a.heroes.length - b.heroes.length);
+        for (const c of chestsByFewest) {
+          const amt = used.boxes[c.id];
+          if (amt) parts.push(`Open ${amt} ${c.label}`);
         }
+        if (used.univ) parts.push(`${used.univ} Univ EW`);
+        if (used.dual) parts.push(`Open ${used.dual} Dual Chest`);
         return parts.join(' + ');
       }
 
@@ -2716,9 +2721,15 @@
             <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">${escapeHtml(t('choiceChests'))}</div>
             <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
               ${EW_CHOICE_CHESTS.map(c => `
-                <label class="flex items-center justify-between gap-1 bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5" title="${c.heroes.map(id => HERO_MAP[id]?.name).join(', ')}">
-                  <span class="flex items-center gap-1 text-[10px] font-semibold text-slate-300 truncate">${svgChoiceChest(c.roman)}<span>${c.roman}</span></span>
-                  <input type="number" min="0" step="10" data-ew-box="${c.id}" value="${parseInt(p.ewBoxes[c.id], 10) || 0}" class="w-12 bg-slate-800 border border-slate-700 rounded px-1 py-0.5 text-[11px] font-semibold text-white text-right focus:outline-none focus:border-purple-400" />
+                <label class="flex items-center justify-between gap-1 bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5" title="${c.label}: ${c.heroes.map(id => HERO_MAP[id]?.name).join(', ')}">
+                  <span class="flex items-center gap-1.5 min-w-0">
+                    ${svgChoiceChest(c.roman)}
+                    <span class="leading-tight min-w-0">
+                      <span class="block text-[10px] font-bold text-slate-200 truncate">EW ${c.roman}</span>
+                      <span class="block text-[9px] text-slate-400 truncate">Hero ${c.heroRoman}</span>
+                    </span>
+                  </span>
+                  <input type="number" min="0" step="10" data-ew-box="${c.id}" value="${parseInt(p.ewBoxes[c.id], 10) || 0}" class="w-11 shrink-0 bg-slate-800 border border-slate-700 rounded px-1 py-0.5 text-[11px] font-semibold text-white text-right focus:outline-none focus:border-purple-400" />
                 </label>
               `).join('')}
             </div>
